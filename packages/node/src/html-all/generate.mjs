@@ -1,18 +1,6 @@
 'use strict';
 
-// The metadata of `all.html`
-const HEAD = {
-  api: 'all',
-  path: '/all',
-  basename: 'all',
-  synthetic: true,
-  heading: {
-    type: 'heading',
-    depth: 1,
-    children: [{ type: 'text', value: 'All' }],
-    data: { name: 'All', text: 'All', slug: 'all' },
-  },
-};
+import { ALL_PAGE_HEAD } from './constants.mjs';
 
 /**
  * Whether a page is part of `all.html`: the module pages, minus the index.
@@ -37,7 +25,7 @@ const buildAllPage = (parts, order) => {
   const pages = order.map(api => byApi.get(api));
 
   return {
-    data: HEAD,
+    data: ALL_PAGE_HEAD,
     headings: pages.flatMap(({ headings }) => headings),
     parts: pages.map(({ data }) => data.api),
   };
@@ -70,7 +58,7 @@ export async function* generate(input) {
           missing.delete(data.api);
         }
 
-        pages.push({ manifest: [...item.manifest, HEAD] });
+        pages.push({ manifest: [...item.manifest, ALL_PAGE_HEAD] });
 
         continue;
       }
