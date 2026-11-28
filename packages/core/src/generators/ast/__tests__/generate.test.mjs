@@ -6,6 +6,7 @@ import { after, before, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 import { loadGenerator } from '#generators/loader.mjs';
+import { createIncrementalStore } from '#incremental/index.mjs';
 import { setConfig } from '#utils/configuration/index.mjs';
 import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
 
@@ -258,5 +259,63 @@ describe('generate', () => {
         ['a.md', 'm.md', 'z.md'].map(name => `${parent}/${name}`)
       )
     );
+  });
+
+  it('only parses the files whose content changed in an incremental build', async () => {
+    const input = join(dir, 'incremental');
+    const output = join(dir, 'incremental-output');
+    await mkdir(input);
+
+    await writeFile(join(input, 'a.md'), '# A\n');
+    await writeFile(join(input, 'b.md'), '# B\n');
+
+    await setConfig({
+      target: ['ast'],
+      input: [toPosixPath(join(input, '*.md'))],
+    });
+
+    /**
+     * Runs an incremental build, through a worker that parses on this thread
+     * and notes which files it was given.
+     */
+    const build = async () => {
+      const parsed = [];
+
+      const worker = {
+        async *stream(batches) {
+          for await (const files of batches) {
+            parsed.push(...files.map(([path]) => path.split('/').at(-1)));
+
+            yield await processChunk(files, [...files.keys()]);
+          }
+        },
+      };
+
+      const store = createIncrementalStore({ enabled: true });
+      const incremental = await store.section(ast, { output });
+      const chunks = await Array.fromAsync(
+        generate(undefined, worker, { incremental })
+      );
+
+      await store.save();
+
+      return {
+        parsed,
+        headings: chunks.flat().map(({ tree }) => tree.children[0].depth),
+      };
+    };
+
+    assert.deepStrictEqual(await build(), {
+      parsed: ['a.md', 'b.md'],
+      headings: [1, 1],
+    });
+    assert.deepStrictEqual(await build(), { parsed: [], headings: [1, 1] });
+
+    await writeFile(join(input, 'b.md'), '## B\n');
+
+    assert.deepStrictEqual(await build(), {
+      parsed: ['b.md'],
+      headings: [1, 2],
+    });
   });
 });

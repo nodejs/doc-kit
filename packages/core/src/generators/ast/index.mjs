@@ -15,6 +15,8 @@ export default {
 
   hasParallelProcessor: true,
 
+  incremental: { lazy: 'tree' },
+
   markdown: {
     remarkPlugins: [
       'remark-parse',

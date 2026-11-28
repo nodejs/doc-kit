@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -192,5 +192,38 @@ describe('Vite page compilation', () => {
 
     assert.strictEqual(library.answer, 42);
     assert.strictEqual(typeof library.h, 'function');
+  });
+});
+
+describe('Vite inputs', () => {
+  it('collects modules, imported stylesheets, inlined assets and `.env` files', async context => {
+    // The files are collected by their real paths
+    const root = await realpath(
+      await mkdtemp(join(tmpdir(), 'doc-kit-vite-inputs-'))
+    );
+    context.after(() => rm(root, { recursive: true, force: true }));
+
+    const entry = join(root, 'entry.css');
+    const imported = join(root, 'imported.css');
+    const icon = join(root, 'icon.svg');
+
+    await writeFile(entry, '@import "./imported.css";');
+    await writeFile(imported, '.icon { background: url("./icon.svg") }');
+    await writeFile(icon, '<svg xmlns="http://www.w3.org/2000/svg"/>');
+
+    const inputs = new Set();
+
+    await buildServer({
+      entry: `import ${JSON.stringify(entry)};`,
+      virtualImports: {},
+      outDir: join(root, 'out'),
+      config: getConfig('html'),
+      vite: { root },
+      inputs,
+    });
+
+    for (const file of [entry, imported, icon, join(root, '.env')]) {
+      assert.ok(inputs.has(file), file);
+    }
   });
 });

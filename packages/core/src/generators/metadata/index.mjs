@@ -18,6 +18,8 @@ export default {
 
   streamsInput: true,
 
+  incremental: { lazy: 'content' },
+
   markdown: {
     remarkPlugins: [
       'remark-parse',

@@ -1,4 +1,5 @@
 import type { MetadataEntry } from '@doc-kit/core/generators/metadata/types';
+import type { IncrementalSection } from '@doc-kit/core/incremental/types';
 import type { GlobalConfiguration } from '@doc-kit/core/utils/configuration/types';
 import type NavBar from '@node-core/ui-components/Containers/NavBar';
 import type SideBar from '@node-core/ui-components/Containers/Sidebar';
@@ -58,6 +59,45 @@ export type ClientAssets = {
   stylesheets: Array<string>;
   // Fonts to preload, so text does not wait on the stylesheet to request them.
   fonts?: Array<string>;
+  // Every file the build wrote, so an incremental build can remove the ones a
+  // later build doesn't write. Without it, only the files above are tracked.
+  emitted?: Array<string>;
+};
+
+// The built component library and client assets
+export type Bundles = {
+  assets: ClientAssets;
+  // The library's module, relative to its directory
+  libraryPath: string;
+  // A hash of the built library
+  digest: string;
+  // How every file the bundles depend on was when they were built, by path:
+  // its size and change time, or `null` for one that doesn't exist
+  // Missing when one of them was edited during the build
+  files?: Record<string, string | null>;
+};
+
+// What an incremental build keeps of its bundles for the next one
+export type BundleRecord = Bundles & {
+  // A hash of what the bundler was asked to build
+  key: string;
+  // The description of each page in the documentation index, by the page's key
+  descriptions: Record<string, string>;
+};
+
+export type BundleOptions = {
+  // Every page's metadata, in the site's order
+  heads: Array<MetadataEntry>;
+  config: ResolvedWebConfiguration;
+  // The generator's temporary directory
+  outDir: string;
+  // The sources of the component library and of the client entry
+  library: string;
+  client: string;
+  loadBundler: () => Promise<WebBundler>;
+  incremental: IncrementalSection;
+  // Whether the previous build's bundles can be used
+  reusable: boolean;
 };
 
 export type ServerBundleOptions = {
