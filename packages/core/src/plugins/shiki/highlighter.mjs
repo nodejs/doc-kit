@@ -259,6 +259,32 @@ const importHighlighter = async ({
   });
 
   /**
+   * Follows the configured aliases from a language, each once, so circular ones
+   * end. Without one, it takes the default alias, if any.
+   *
+   * @param {string} languageId
+   * @returns {string}
+   */
+  const followAliases = languageId => {
+    const followed = new Set();
+
+    let language = languageId;
+    let key = language.toLowerCase();
+
+    while (aliases.has(key) && !followed.has(key)) {
+      followed.add(key);
+      language = aliases.get(key);
+      key = language.toLowerCase();
+    }
+
+    if (followed.size === 0) {
+      return DEFAULT_ALIASES.get(key) ?? language;
+    }
+
+    return language;
+  };
+
+  /**
    * Resolves the language code is highlighted as, through the aliases, falling
    * back to plain text for unknown ones. A bundled language is registered the
    * first time it's resolved.
@@ -271,22 +297,7 @@ const importHighlighter = async ({
       return FALLBACK_LANGUAGE;
     }
 
-    const followed = new Set();
-
-    let language = languageId;
-    let key = language.toLowerCase();
-
-    // Each configured alias once, so circular ones end
-    while (aliases.has(key) && !followed.has(key)) {
-      followed.add(key);
-      language = aliases.get(key);
-      key = language.toLowerCase();
-    }
-
-    if (followed.size === 0) {
-      language = DEFAULT_ALIASES.get(language.toLowerCase()) ?? language;
-    }
-
+    const language = followAliases(languageId);
     const instance = load().shiki;
     const loaded = instance.getLoadedLanguages();
 
