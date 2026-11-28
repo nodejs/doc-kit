@@ -33,6 +33,16 @@ pages whose content it shows, which come before it in the input, and its
 `headings`. Its program imports theirs, so they are not built again. Node.js's
 `html-all` generator (`@node-core/doc-kit`) adds `all.html` this way.
 
+### Incremental builds
+
+With [`experimentalIncremental`](https://doc-kit.nodejs.org/configuration#execution-options)
+on, a page is only rendered again when it changes, or, for a composed page,
+when one of its parts does. A change to what all pages share (a component, a
+dependency, the template, the `html` configuration or the list of pages)
+renders every page again.
+
+The component library and the client assets are still bundled on every build.
+
 ## Configuring
 
 Several options are
@@ -565,9 +575,11 @@ module's imports as they are, as the library they point to may not exist yet.
   share one Preact.
 - `buildClient(options)` {Function} Bundles the client entry into
   `config.output` and returns a promise of the assets every page loads:
-  `{ scripts, preloads, stylesheets, fonts }`, as paths relative to the output
-  directory. `preloads` are the chunks the scripts import statically, rendered
-  as `modulepreload` hints, and `fonts` (optional) are fonts to preload.
+  `{ scripts, preloads, stylesheets, fonts, emitted }`, as paths relative to
+  the output directory. `preloads` are the chunks the scripts import
+  statically, rendered as `modulepreload` hints, and `fonts` (optional) are
+  fonts to preload. `emitted` (optional) is every file the build wrote, which
+  a later [incremental build](#incremental-builds) removes once they are unused.
   - `entry` {string} The client program every page shares.
   - `virtualImports` {Object} In-memory modules to make available, by module
     ID, `#theme/config` included.
