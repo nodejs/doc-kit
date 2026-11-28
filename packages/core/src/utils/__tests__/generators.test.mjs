@@ -5,8 +5,6 @@ import {
   getEntryDescription,
   groupNodesByModule,
   getVersionFromSemVer,
-  coerceSemVer,
-  getCompatibleVersions,
   once,
 } from '../generators.mjs';
 
@@ -98,45 +96,6 @@ describe('getVersionFromSemVer', () => {
     const version = { major: 18, minor: 5, patch: 2 };
     const result = getVersionFromSemVer(version);
     assert.equal(result, '18.5.x');
-  });
-});
-
-describe('coerceSemVer', () => {
-  it('returns valid semver unchanged', () => {
-    const result = coerceSemVer('1.2.3');
-    assert.equal(result.version, '1.2.3');
-  });
-
-  it('coerces invalid version to fallback', () => {
-    const result = coerceSemVer('invalid');
-    assert.equal(result.version, '0.0.0');
-  });
-
-  it('handles null input', () => {
-    const result = coerceSemVer(null);
-    assert.equal(result.version, '0.0.0');
-  });
-});
-
-describe('getCompatibleVersions', () => {
-  it('filters releases by major version', () => {
-    const releases = [
-      { version: { major: 16 } },
-      { version: { major: 18 } },
-      { version: { major: 20 } },
-    ];
-
-    const result = getCompatibleVersions('18.0.0', releases);
-    assert.equal(result.length, 2);
-    assert.equal(result[0].version.major, 18);
-    assert.equal(result[1].version.major, 20);
-  });
-
-  it('includes all releases when introduced version is old', () => {
-    const releases = [{ version: { major: 16 } }, { version: { major: 18 } }];
-
-    const result = getCompatibleVersions('14.0.0', releases);
-    assert.equal(result.length, 2);
   });
 });
 
