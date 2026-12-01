@@ -54,7 +54,7 @@
   "dependencies": {
     "@node-core/rehype-shiki": "^1.5.1",
     "@swc/html-wasm": "^1.16.20",
-    "@swc/wasm": "^1.15.46",
+    "@swc/wasm": "^1.16.22",
     "acorn": "^8.19.0",
     "cosmiconfig": "^10.0.1",
     "github-slugger": "^2.0.0",
@@ -67,7 +67,7 @@
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "remark-stringify": "^11.0.0",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "shiki": "^4.5.0",
     "unified": "^11.0.5",
     "unist-builder": "^4.0.0",
@@ -81,7 +81,7 @@
   "devDependencies": {
     "ajv": "^8.20.0",
     "dedent": "^1.7.2",
-    "hast-util-to-html": "^9.0.5",
+    "hast-util-to-html": "^9.0.7",
     "hast-util-to-string": "^3.0.1"
   },
   "peerDependencies": {
