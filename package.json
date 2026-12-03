@@ -47,9 +47,9 @@
     "eslint-plugin-react-x": "5.30.6",
     "husky": "9.1.7",
     "json-schema-to-typescript": "^16.0.0",
-    "lint-staged": "17.6.0",
-    "oxfmt": "0.74.0",
-    "oxlint": "1.89.0",
+    "lint-staged": "17.6.2",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
     "wrangler": "4.168.0"
   }
 }
