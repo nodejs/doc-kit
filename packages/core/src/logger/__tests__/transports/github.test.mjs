@@ -1,3 +1,4 @@
+import { EOL } from 'node:os';
 import { describe, it } from 'node:test';
 
 import { LogLevel } from '../../constants.mjs';
@@ -24,7 +25,7 @@ describe('github', () => {
     t.assert.nthCalledWith(
       process.stdout.write,
       1,
-      '::debug::[00:00:00.000] \x1B[34mDEBUG\x1B[39m: Test message\n'
+      '::debug::[00:00:00.000] \x1B[34mDEBUG\x1B[39m: Test message' + EOL
     );
   });
 
@@ -47,7 +48,7 @@ describe('github', () => {
     t.assert.nthCalledWith(
       process.stdout.write,
       1,
-      '::notice ::[00:00:00.000] \x1B[32mINFO\x1B[39m: Test message\n'
+      '::notice ::[00:00:00.000] \x1B[32mINFO\x1B[39m: Test message' + EOL
     );
   });
 
@@ -71,7 +72,7 @@ describe('github', () => {
     t.assert.nthCalledWith(
       process.stdout.write,
       1,
-      '::error ::[00:00:00.000] \x1B[35mERROR\x1B[39m: Test message\n'
+      '::error ::[00:00:00.000] \x1B[35mERROR\x1B[39m: Test message' + EOL
     );
   });
 
@@ -95,7 +96,7 @@ describe('github', () => {
     t.assert.nthCalledWith(
       process.stdout.write,
       1,
-      '::error ::[00:00:00.000] \x1B[31mFATAL\x1B[39m: Test message\n'
+      '::error ::[00:00:00.000] \x1B[31mFATAL\x1B[39m: Test message' + EOL
     );
   });
 
@@ -128,7 +129,8 @@ describe('github', () => {
     t.assert.nthCalledWith(
       process.stdout.write,
       1,
-      '::notice file=test.md,line=1,endLine=1::[00:00:00.000] \x1B[32mINFO\x1B[39m: Test message\n'
+      '::notice file=test.md,line=1,endLine=1::[00:00:00.000] \x1B[32mINFO\x1B[39m: Test message' +
+        EOL
     );
   });
 
@@ -162,7 +164,8 @@ describe('github', () => {
     t.assert.nthCalledWith(
       process.stdout.write,
       1,
-      '::notice file=a%2Cb%3Ac%25.md,line=1,endLine=2::[00:00:00.000] \x1B[32mINFO\x1B[39m: 100%25: a, b%0D%0Ac\n'
+      '::notice file=a%2Cb%3Ac%25.md,line=1,endLine=2::[00:00:00.000] \x1B[32mINFO\x1B[39m: 100%25: a, b%0D%0Ac' +
+        EOL
     );
   });
 
@@ -186,7 +189,8 @@ describe('github', () => {
     t.assert.nthCalledWith(
       process.stdout.write,
       1,
-      '::notice ::[00:00:00.000] \x1B[32mINFO\x1B[39m (child1): Test message\n'
+      '::notice ::[00:00:00.000] \x1B[32mINFO\x1B[39m (child1): Test message' +
+        EOL
     );
   });
 
@@ -210,7 +214,7 @@ describe('github', () => {
     t.assert.nthCalledWith(
       process.stdout.write,
       1,
-      '::notice ::[00:00:00.000] INFO: Test message\n'
+      '::notice ::[00:00:00.000] INFO: Test message' + EOL
     );
   });
 });

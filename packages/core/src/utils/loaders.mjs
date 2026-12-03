@@ -59,10 +59,15 @@ export const resolveSpecifier = (specifier, filePath) => {
 export const importFromURL = async url => {
   const useJSONAssertion = extname(String(url)) === '.json';
 
-  const parsed = toParsedURL(url);
+  // An absolute Windows path parses as a URL with its drive letter as the
+  // protocol, so check for one first
+  const target =
+    typeof url === 'string' && isAbsolute(url)
+      ? pathToFileURL(url)
+      : (toParsedURL(url) ?? pathToFileURL(join(process.cwd(), String(url))));
 
   const imported = await import(
-    parsed ?? pathToFileURL(isAbsolute(url) ? url : join(process.cwd(), url)),
+    target,
     useJSONAssertion ? { with: { type: 'json' } } : {}
   );
 
