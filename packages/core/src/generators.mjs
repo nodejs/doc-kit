@@ -9,6 +9,7 @@ import { resolvePipeline } from './generators/pipeline.mjs';
 import logger from './logger/index.mjs';
 import createWorkerPool from './threading/index.mjs';
 import createParallelWorker from './threading/parallel.mjs';
+import { once } from './utils/generators.mjs';
 import { loadMarkdownPlugins } from './utils/markdown/plugins.mjs';
 import { isAsyncIterable } from './utils/misc.mjs';
 
@@ -28,17 +29,33 @@ const createGenerator = () => {
   let pool;
 
   /**
-   * Gets the collected input from a dependency generator.
+   * Gets the input from a dependency generator, collected or streamed.
    *
    * @param {string | undefined} dependsOn - Resolved dependency specifier
+   * @param {boolean} [streamsInput] - Whether to give it as an async iterable
+   * of its chunks
+   * @param {number} threads - The number of threads the run uses
    * @returns {Promise<unknown>}
    */
-  const getDependencyInput = async dependsOn => {
+  const getDependencyInput = async (dependsOn, streamsInput, threads) => {
     if (!dependsOn) {
       return undefined;
     }
 
-    return cache.consume(dependsOn);
+    if (!streamsInput) {
+      return cache.consume(dependsOn);
+    }
+
+    if (threads > 1) {
+      return cache.stream(dependsOn);
+    }
+
+    // With one thread nothing runs alongside, so streaming would only keep
+    // every stage's data alive at once: the input is collected whole first,
+    // and given as its only chunk
+    const whole = await cache.consume(dependsOn);
+
+    return once(whole);
   };
 
   /**
@@ -57,7 +74,7 @@ const createGenerator = () => {
     }
 
     const generator = generators.get(specifier);
-    const { name, generate, hasParallelProcessor } = generator;
+    const { name, generate, hasParallelProcessor, streamsInput } = generator;
 
     const dependsOn = inputOf.get(specifier);
 
@@ -75,7 +92,11 @@ const createGenerator = () => {
     cache.store(
       specifier,
       (async () => {
-        const dependencyInput = await getDependencyInput(dependsOn);
+        const dependencyInput = await getDependencyInput(
+          dependsOn,
+          streamsInput,
+          configuration.threads
+        );
 
         generatorsLogger.debug(`Starting "${name}"`);
 
@@ -91,8 +112,8 @@ const createGenerator = () => {
         // input while the generator runs, and the generator can let it go
         return generate(dependencyInput, await worker);
       })().then(result => {
-        // For streaming generators, "Completed" is logged when the cache
-        // finishes collecting, not here when the generator returns
+        // A streaming generator returns before it has produced anything, so
+        // it isn't complete here
         if (!isAsyncIterable(result)) {
           generatorsLogger.debug(`Completed "${name}"`);
         }
@@ -106,10 +127,12 @@ const createGenerator = () => {
    * Runs all requested generators with their dependencies.
    *
    * @param {import('./utils/configuration/types').Configuration} configuration - Runtime options
-   * @returns {Promise<unknown[]>} Results of all requested generators
+   * @returns {Promise<unknown[] | undefined>} Results of all requested
+   * generators, or `undefined` with `discardResults`, which lets each go as
+   * soon as it is produced
    */
   const runGenerators = async configuration => {
-    const { target, threads } = configuration;
+    const { target, threads, discardResults } = configuration;
 
     // Resolve shorthand names and load the full dependency closure up front,
     // so scheduling below is fully synchronous.
@@ -141,15 +164,14 @@ const createGenerator = () => {
       scheduleGenerator(specifier, generators, inputOf, configuration);
     }
 
-    // Start all collections in parallel (don't await sequentially). Consuming
-    // through the shared path lets the final read also trigger eviction.
-    const results = await Promise.all(
-      targets.map(specifier => cache.consume(specifier))
-    );
+    // Start all reads in parallel (don't await sequentially). Reading through
+    // the shared path lets the final read also trigger eviction.
+    const read = discardResults ? cache.drain : cache.consume;
+    const collected = await Promise.all(targets.map(read));
 
     await pool.destroy();
 
-    return results;
+    return discardResults ? undefined : collected;
   };
 
   return { runGenerators };

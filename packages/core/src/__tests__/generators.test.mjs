@@ -16,6 +16,9 @@ const streamOf = chunk =>
     yield chunk;
   })();
 
+// Opened by `stream-reader` once it has read `gated-source`'s first chunk
+const gate = Promise.withResolvers();
+
 // Synthetic generators keyed by specifier (any string works as a specifier)
 const syntheticGenerators = {
   // Root streaming generator (no dependency)
@@ -97,6 +100,66 @@ const syntheticGenerators = {
     generate: async input => {
       record('gen-d-all');
       return { all: input };
+    },
+  },
+  // A source that only yields its second chunk once its streaming reader has
+  // read the first
+  'gated-source': {
+    name: 'gated-source',
+    hasParallelProcessor: true,
+    generate: async () =>
+      (async function* () {
+        yield [1];
+        await gate.promise;
+        yield [2];
+      })(),
+  },
+  'stream-reader': {
+    name: 'stream-reader',
+    dependsOn: 'gated-source',
+    streamsInput: true,
+    async *generate(input) {
+      for await (const chunk of input) {
+        gate.resolve();
+
+        yield [{ streamed: chunk }];
+      }
+    },
+  },
+  // A source that fails before yielding anything, read as a stream
+  'failing-source': {
+    name: 'failing-source',
+    hasParallelProcessor: true,
+    generate: async () => {
+      throw new Error('source failed');
+    },
+  },
+  'failing-reader': {
+    name: 'failing-reader',
+    dependsOn: 'failing-source',
+    streamsInput: true,
+    async *generate(input) {
+      yield* input;
+    },
+  },
+  // A source of two chunks, and a reader that tells which it got
+  'two-chunks': {
+    name: 'two-chunks',
+    hasParallelProcessor: true,
+    generate: async () =>
+      (async function* () {
+        yield [1];
+        yield [2];
+      })(),
+  },
+  'shape-reader': {
+    name: 'shape-reader',
+    dependsOn: 'two-chunks',
+    streamsInput: true,
+    generate: async input => {
+      const chunks = await Array.fromAsync(input);
+
+      return { chunks };
     },
   },
 };
@@ -244,5 +307,73 @@ describe('createGenerator orchestration', () => {
       { name: 'metadata', markdown: undefined, ran: ['ast'] },
       { name: 'gen-a', markdown, ran: ['ast', 'metadata'] },
     ]);
+  });
+
+  it(
+    'streams a dependency to a generator that streams its input',
+    // The source waits for its first chunk to be read, so a reader that only
+    // got its input once the source completed would never get it
+    { timeout: 10_000 },
+    async () => {
+      const { runGenerators } = createGenerator();
+
+      const results = await runGenerators({
+        target: ['stream-reader'],
+        threads: 2,
+      });
+
+      assert.deepStrictEqual(results, [[{ streamed: [1] }, { streamed: [2] }]]);
+    }
+  );
+
+  it('rejects with the failure of a dependency read as a stream, with or without results', async () => {
+    const unhandled = [];
+    const onUnhandled = error => unhandled.push(error);
+
+    process.on('unhandledRejection', onUnhandled);
+
+    try {
+      for (const discardResults of [false, true]) {
+        await assert.rejects(
+          createGenerator().runGenerators({
+            target: ['failing-reader'],
+            threads: 2,
+            discardResults,
+          }),
+          /source failed/
+        );
+      }
+
+      // A rejection left unhandled is reported once the microtasks have run
+      await new Promise(resolve => setImmediate(resolve));
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+
+    assert.deepStrictEqual(unhandled, []);
+  });
+
+  it('gives a generator that streams its input the whole input as one chunk with one thread', async () => {
+    const one = await createGenerator().runGenerators({
+      target: ['shape-reader'],
+      threads: 1,
+    });
+    const two = await createGenerator().runGenerators({
+      target: ['shape-reader'],
+      threads: 2,
+    });
+
+    assert.deepStrictEqual(one, [{ chunks: [[1, 2]] }]);
+    assert.deepStrictEqual(two, [{ chunks: [[1], [2]] }]);
+  });
+
+  it('returns no results with discardResults', async () => {
+    const results = await createGenerator().runGenerators({
+      target: ['gen-c', 'gen-c-all'],
+      threads: 1,
+      discardResults: true,
+    });
+
+    assert.equal(results, undefined);
   });
 });

@@ -59,11 +59,13 @@ node packages/cli/bin/cli.mjs generate \
   -t json \
   -t llms-txt \
   -t section-pages \
+  -t html-all \
   -i "./$API_DIR/*.md" \
   --ignore "./$API_DIR/quic.md" \
   -o "./$OUT_DIR" \
   -c "./$SRC_DIR/CHANGELOG.md" \
   -v "$LATEST_TAG" \
+  --git-ref main \
   --type-map "./$SRC_DIR/doc/type-map.json" \
   --config-file "./beta/doc-kit.config.mjs" \
   --log-level debug

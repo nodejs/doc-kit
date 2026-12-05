@@ -2,20 +2,38 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, it } from 'node:test';
+import { before, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
+import { collectAsyncGenerator } from '@doc-kit/core/caching.mjs';
 import { loadGenerator } from '@doc-kit/core/generators/loader.mjs';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
+import { once } from '@doc-kit/core/utils/generators.mjs';
 import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
 import { jsx, toJs } from 'estree-util-to-js';
 
 import buildContent from '../../jsx-ast/utils/buildContent.mjs';
 import { buildNotFoundPage } from '../../jsx-ast/utils/synthetic/404.mjs';
-import { generate as chunk } from '../../section-pages/generate.mjs';
+import { createSyntheticHead } from '../../jsx-ast/utils/synthetic/synthetic.mjs';
+import { generate as sectionPages } from '../../section-pages/generate.mjs';
 import { compile, createViteBundler } from '../bundlers/vite.mjs';
 import { FONTS } from '../constants.mjs';
-import { generate } from '../generate.mjs';
+import { generate as generatePages } from '../generate.mjs';
+import { processChunk } from '../utils/render.mjs';
+
+/**
+ * A composed page of the given pages' content, in that order.
+ *
+ * @param {Array<{ data: { api: string }, headings: Array<object> }>} pages
+ */
+const createComposedPage = pages => ({
+  data: createSyntheticHead('combined', 'Combined'),
+  headings: pages.flatMap(({ headings }) => headings),
+  parts: pages.map(({ data }) => data.api),
+});
+
+// With one thread, the pages arrive as one batch
+const generate = pages => generatePages([pages]);
 
 // Pages are rendered with the pipeline of `jsx-ast`
 await loadMarkdownPlugins(
@@ -76,10 +94,61 @@ const createTestConfiguration = async (context, target = ['html']) => {
     },
   });
 
-  // The pages under test are the module pages themselves
-  config.html.generateAllPage = false;
-
   return { config, output };
+};
+
+const createPage = async (api, text) => {
+  const entry = createEntry(api, text);
+  const page = await buildContent([entry], entry);
+
+  return toPage(page);
+};
+
+// The Vite adapter, recording what it compiles and bundles
+const createRecordingBundler = (calls, { bundled } = {}) => {
+  const vite = createViteBundler();
+
+  return {
+    buildServer(options) {
+      calls.push('server');
+
+      return vite.buildServer(options);
+    },
+
+    compile(code, fileName) {
+      calls.push(fileName);
+
+      return vite.compile(code, fileName);
+    },
+
+    async buildClient(options) {
+      calls.push('client');
+
+      const assets = await vite.buildClient(options);
+
+      bundled?.resolve();
+
+      return assets;
+    },
+  };
+};
+
+const listBuildDirectories = async () => {
+  const names = await readdir(tmpdir());
+
+  return names.filter(name => name.startsWith('doc-kit-html-'));
+};
+
+const readPages = async output => {
+  const names = await readdir(output, { recursive: true });
+  const pages = names.filter(name => name.endsWith('.html')).sort();
+  const contents = await Promise.all(
+    pages.map(name => readFile(join(output, name), 'utf8'))
+  );
+
+  return Object.fromEntries(
+    pages.map((name, index) => [name, contents[index]])
+  );
 };
 
 describe('web generate', () => {
@@ -127,9 +196,8 @@ describe('web generate', () => {
     }
   });
 
-  it('assembles all.html from the module pages, in sidebar order', async context => {
-    const { config, output } = await createTestConfiguration(context);
-    config.html.generateAllPage = true;
+  it("assembles a composed page from its parts' content", async context => {
+    const { output } = await createTestConfiguration(context);
 
     const entries = [
       createEntry('zlib', 'Zlib'),
@@ -137,21 +205,55 @@ describe('web generate', () => {
       createEntry('index', 'Index'),
     ];
 
-    await generate(
-      await Promise.all(
-        entries.map(entry => buildContent([entry], entry))
-      ).then(contents => contents.map(toPage))
+    const contents = await Promise.all(
+      entries.map(entry => buildContent([entry], entry))
     );
 
-    const html = await readFile(join(output, 'all.html'), 'utf8');
+    const [zlib, fs, index] = contents.map(toPage);
 
-    assert.match(html, /<title>All \|/);
-    // Both modules' content, file system first, the index left out
+    await generate([zlib, fs, index, createComposedPage([fs, zlib])]);
+
+    const html = await readFile(join(output, 'combined.html'), 'utf8');
+
+    assert.match(html, /<title>Combined \|/);
+    // Its parts' content, in its order, and nothing else
     assert.match(html, /File system body[\s\S]*Zlib body/);
     assert.doesNotMatch(html, /Index body/);
     // Their tables of contents, concatenated
     assert.match(html, /href="#fs"[\s\S]*href="#zlib"/);
     assert.doesNotMatch(html, /View As/);
+  });
+
+  it('numbers the ids of a composed page across its parts', async context => {
+    const { output } = await createTestConfiguration(context);
+
+    // Each module has code tabs, whose elements take ids
+    const entries = ['zlib', 'fs'].map(api => {
+      const entry = createEntry(api, api);
+
+      entry.content.children.push(
+        { type: 'code', lang: 'mjs', value: `import ${api};` },
+        { type: 'code', lang: 'cjs', value: `require('${api}');` }
+      );
+
+      return entry;
+    });
+
+    const contents = await Promise.all(
+      entries.map(entry => buildContent([entry], entry))
+    );
+
+    const pages = contents.map(toPage);
+
+    await generate([...pages, createComposedPage(pages)]);
+
+    const html = await readFile(join(output, 'combined.html'), 'utf8');
+    const ids = [...html.matchAll(/ id="([^"]*P0-\d+[^"]*)"/g)].map(
+      ([, id]) => id
+    );
+
+    assert.ok(ids.length >= 4);
+    assert.equal(new Set(ids).size, ids.length);
   });
 
   it('renders chunk pages with navigation back to their module', async context => {
@@ -196,7 +298,10 @@ describe('web generate', () => {
       ],
     });
 
-    const pages = Map.groupBy(await chunk(entries), entry => entry.api);
+    const pages = Map.groupBy(
+      await collectAsyncGenerator(sectionPages(once(entries))),
+      entry => entry.api
+    );
     const contents = await Promise.all(
       [...pages.values()].map(group => buildContent(group, group[0]))
     );
@@ -380,6 +485,175 @@ describe('web generate', () => {
       html,
       /<link rel="stylesheet" crossorigin href="\.\/custom\/index\.css" \/>/
     );
-    assert.deepStrictEqual(calls, ['server', 'client', 'compile']);
+    assert.deepStrictEqual(calls, ['compile', 'server', 'client']);
+  });
+
+  describe('with the manifest', () => {
+    let zlib;
+    let fs;
+    let index;
+    let combined;
+    let manifest;
+
+    before(async () => {
+      await setConfig({ target: ['html'], version: 'v22.0.0', changelog: [] });
+
+      zlib = await createPage('zlib', 'Zlib');
+      fs = await createPage('fs', 'File system');
+      index = await createPage('index', 'Index');
+      combined = createComposedPage([fs, zlib]);
+      manifest = [zlib, fs, index, combined].map(({ data }) => data);
+    });
+
+    it(
+      'bundles once the manifest arrives, and compiles each page as it arrives',
+      // The input waits for the bundles
+      { timeout: 10_000 },
+      async context => {
+        const { config } = await createTestConfiguration(context);
+        const calls = [];
+        const bundled = Promise.withResolvers();
+
+        config.threads = 2;
+        config.html.bundler = createRecordingBundler(calls, { bundled });
+
+        async function* input() {
+          yield [zlib];
+          yield [{ manifest }];
+
+          await bundled.promise;
+
+          yield [fs];
+          yield [index];
+        }
+
+        await generatePages(input());
+
+        assert.deepStrictEqual(calls, [
+          'zlib.jsx',
+          'server',
+          'client',
+          'fs.jsx',
+          'index.jsx',
+        ]);
+      }
+    );
+
+    it('builds the same site with one thread', async context => {
+      const build = async (threads, input) => {
+        const { config, output } = await createTestConfiguration(context);
+
+        config.threads = threads;
+        config.html.bundler = createRecordingBundler([]);
+
+        await generatePages(input);
+
+        return readPages(output);
+      };
+
+      async function* batches() {
+        yield [zlib];
+        yield [{ manifest }];
+        yield [fs, combined];
+        yield [index];
+      }
+
+      const streamed = await build(2, batches());
+      const whole = await build(1, [[zlib, fs, combined, { manifest }, index]]);
+
+      assert.deepStrictEqual(Object.keys(whole), [
+        'combined.html',
+        'fs.html',
+        'index.html',
+        'zlib.html',
+      ]);
+      assert.deepStrictEqual(whole, streamed);
+    });
+
+    it(
+      'waits for the bundles and writes nothing when its input fails',
+      { timeout: 10_000 },
+      async context => {
+        const { config, output } = await createTestConfiguration(context);
+        const before = await listBuildDirectories();
+        const calls = [];
+
+        config.threads = 2;
+        config.html.bundler = createRecordingBundler(calls);
+
+        // Fails while the bundles are being built
+        async function* input() {
+          yield [zlib];
+          yield [{ manifest }];
+
+          throw new Error('jsx-ast failed');
+        }
+
+        await assert.rejects(generatePages(input()), /jsx-ast failed/);
+
+        const after = await listBuildDirectories();
+        const pages = await readPages(output);
+
+        assert.deepStrictEqual(calls, ['zlib.jsx', 'server', 'client']);
+        assert.deepStrictEqual(
+          after.filter(name => !before.includes(name)),
+          []
+        );
+        assert.deepStrictEqual(pages, {});
+      }
+    );
+
+    it(
+      'drops the pages still waiting for a worker when its input fails',
+      // The worker waits for the input to fail
+      { timeout: 10_000 },
+      async context => {
+        const { config, output } = await createTestConfiguration(context);
+        const rendering = Promise.withResolvers();
+        const failed = Promise.withResolvers();
+
+        config.threads = 2;
+        config.html.bundler = createRecordingBundler([]);
+
+        // Renders a batch at a time, the first once the input has failed
+        const worker = {
+          async *stream(batches, extra) {
+            for await (const tasks of batches) {
+              rendering.resolve();
+
+              await failed.promise;
+
+              const written = await processChunk(
+                tasks,
+                [...tasks.keys()],
+                extra
+              );
+
+              yield written;
+            }
+          },
+        };
+
+        async function* input() {
+          yield [zlib];
+          yield [{ manifest }];
+
+          await rendering.promise;
+
+          yield [fs];
+
+          // Once the failure has reached the generator
+          setImmediate(failed.resolve);
+
+          throw new Error('jsx-ast failed');
+        }
+
+        await assert.rejects(generatePages(input(), worker), /jsx-ast failed/);
+
+        const pages = await readPages(output);
+
+        assert.deepStrictEqual(Object.keys(pages), ['zlib.html']);
+      }
+    );
   });
 });

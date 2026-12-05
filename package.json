@@ -2,7 +2,7 @@
   "name": "@doc-kit/core-monorepo",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.26.0",
+  "packageManager": "pnpm@12.16.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nodejs/doc-kit.git"
@@ -40,20 +40,20 @@
     "@codspeed/tinybench-plugin": "6.1.0",
     "@doc-kit/core": "workspace:*",
     "@node-core/doc-kit": "workspace:*",
-    "@playwright/test": "~1.64.1",
+    "@playwright/test": "~1.65.1",
     "@reporters/github": "~2.1.4",
     "@types/mdast": "~4.0.4",
     "@types/node": "~26.6.6",
     "@types/semver": "~7.8.0",
     "c8": "~12.0.0",
-    "eslint-plugin-jsdoc": "65.4.2",
-    "eslint-plugin-react-x": "5.28.8",
+    "eslint-plugin-jsdoc": "65.5.4",
+    "eslint-plugin-react-x": "5.30.6",
     "husky": "9.1.7",
     "json-schema-to-typescript": "^16.0.0",
-    "lint-staged": "17.6.0",
-    "oxfmt": "0.74.0",
-    "oxlint": "1.89.0",
+    "lint-staged": "17.6.2",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
     "tinybench": "6.2.3",
-    "wrangler": "4.151.1"
+    "wrangler": "4.168.0"
   }
 }
