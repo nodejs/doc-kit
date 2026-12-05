@@ -8,7 +8,8 @@ import { Application, OptionDefaults, ReflectionKind } from 'typedoc';
 
 import { load } from '../index.mjs';
 
-const FIXTURES = join(import.meta.dirname, 'fixtures');
+// TypeDoc's entry point globs only accept posix path separators
+const FIXTURES = join(import.meta.dirname, 'fixtures').replaceAll('\\', '/');
 
 /**
  * Converts the fixture and writes it as doc-kit Markdown into a temporary
@@ -22,8 +23,8 @@ const generateFixture = async options => {
 
   const app = await Application.bootstrapWithPlugins({
     plugin: [load],
-    entryPoints: [join(FIXTURES, 'index.ts'), join(FIXTURES, 'utils.ts')],
-    tsconfig: join(FIXTURES, 'tsconfig.json'),
+    entryPoints: [`${FIXTURES}/index.ts`, `${FIXTURES}/utils.ts`],
+    tsconfig: `${FIXTURES}/tsconfig.json`,
     readme: 'none',
     logLevel: 'Error',
     blockTags: [...OptionDefaults.blockTags, '@kind'],

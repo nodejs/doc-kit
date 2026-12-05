@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it, mock } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
 import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
@@ -12,7 +12,9 @@ const core = createRequire(
   fileURLToPath(import.meta.resolve('@doc-kit/core/package.json'))
 );
 
-mock.module(core.resolve('shiki/langs'), {
+// `mock.module` resolves its specifier as a module URL, so the path
+// `core.resolve` returns needs converting (an absolute one, on Windows)
+mock.module(pathToFileURL(core.resolve('shiki/langs')).href, {
   exports: {
     bundledLanguagesInfo: [
       { id: 'javascript', name: 'JavaScript', aliases: ['js'] },

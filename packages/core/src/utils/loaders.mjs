@@ -57,14 +57,20 @@ export const resolveSpecifier = (specifier, filePath) => {
  * @returns {Promise<any>} The imported module
  */
 export const importFromURL = async url => {
-  const useJSONAssertion = extname(String(url)) === '.json';
+  const options =
+    extname(String(url)) === '.json' ? { with: { type: 'json' } } : {};
 
-  const parsed = toParsedURL(url);
+  let target = toParsedURL(url);
 
-  const imported = await import(
-    parsed ?? pathToFileURL(isAbsolute(url) ? url : join(process.cwd(), url)),
-    useJSONAssertion ? { with: { type: 'json' } } : {}
-  );
+  // An absolute Windows path parses as a URL with its drive letter as the
+  // protocol, so check for one first
+  if (typeof url === 'string' && isAbsolute(url)) {
+    target = pathToFileURL(url);
+  } else if (!target) {
+    target = pathToFileURL(join(process.cwd(), String(url)));
+  }
+
+  const imported = await import(target, options);
 
   return imported.default ?? imported;
 };
