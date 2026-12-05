@@ -29,6 +29,9 @@
   <a href="https://www.bestpractices.dev/projects/29">
     <img src="https://www.bestpractices.dev/projects/29/badge" alt="CII Best Practices badge">
   </a>
+  <a href="https://app.codspeed.io/nodejs/doc-kit?utm_source=badge">
+    <img src="https://img.shields.io/endpoint?url=https://codspeed.io/badge.json" alt="CodSpeed"/>
+  </a>
 </p>
 
 ## Usage

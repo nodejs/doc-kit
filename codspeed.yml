@@ -1,0 +1,34 @@
+$schema: https://raw.githubusercontent.com/CodSpeedHQ/codspeed/refs/heads/main/schemas/codspeed.schema.json
+
+# End-to-end runs of the CLI with its default worker threads, measured in
+# walltime by `codspeed run -m walltime`. They read the checkout of nodejs/node
+# in `./node`. The single-threaded benchmarks are in `bench/` instead.
+
+options:
+  warmup-time: 0s
+  max-rounds: 5
+
+benchmarks:
+  - name: generate json
+    exec: node packages/cli/bin/cli.mjs generate -t json -i 'node/doc/api/*.md' -o out/json --type-map node/doc/type-map.json --index node/doc/api/index.md
+
+  - name: generate legacy-json
+    exec: node packages/cli/bin/cli.mjs generate -t legacy-json -i 'node/doc/api/*.md' -o out/legacy-json --type-map node/doc/type-map.json --index node/doc/api/index.md
+
+  - name: generate legacy-html
+    exec: node packages/cli/bin/cli.mjs generate -t legacy-html -i 'node/doc/api/*.md' -o out/legacy-html --type-map node/doc/type-map.json --index node/doc/api/index.md -c node/CHANGELOG.md
+
+  - name: generate html
+    exec: node packages/cli/bin/cli.mjs generate -t html -i 'node/doc/api/*.md' -o out/html --type-map node/doc/type-map.json --index node/doc/api/index.md -c node/CHANGELOG.md
+
+  - name: generate llms-txt
+    exec: node packages/cli/bin/cli.mjs generate -t llms-txt -i 'node/doc/api/*.md' -o out/llms-txt --type-map node/doc/type-map.json --index node/doc/api/index.md
+
+  - name: generate orama-db
+    exec: node packages/cli/bin/cli.mjs generate -t orama-db -i 'node/doc/api/*.md' -o out/orama-db --type-map node/doc/type-map.json --index node/doc/api/index.md
+
+  - name: generate man-page
+    exec: node packages/cli/bin/cli.mjs generate -t man-page -i node/doc/api/cli.md -o out/man-page
+
+  - name: generate api-links
+    exec: node packages/cli/bin/cli.mjs generate -t api-links -i 'node/lib/*.js' -o out/api-links

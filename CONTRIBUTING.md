@@ -348,6 +348,12 @@ every pull request and reports CPU and memory there.
 node --run bench
 ```
 
+The CLI is also measured end to end, with its default worker threads, on every
+Node.js API doc: `codspeed.yml` lists these runs, and CI measures their real
+time on a dedicated CodSpeed machine. With the
+[CodSpeed CLI](https://codspeed.io/docs/cli) and `./node` checked out, run them
+with `codspeed run -m walltime`.
+
 ## Code Quality
 
 ### Linting and Formatting
