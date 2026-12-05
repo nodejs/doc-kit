@@ -127,11 +127,17 @@ comparators](docs/contributing/comparators.md) — live under
 
    The three flags `-i` (input), `-t` (target generator), and `-o` (output directory) are effectively required. Without them the tool either crashes or silently does nothing.
 
-3. **View the generated output**
+3. **Preview the generated output**
 
    ```bash
-   npx serve out
+   node packages/cli/bin/cli.mjs preview
    ```
+
+   `preview` serves the existing output directory (`./out` by default) at
+   `http://localhost:3000`. Passing any `generate` option makes it build
+   first — for example, the command in step 2 with `generate` swapped for
+   `preview` rebuilds and then serves. It doesn't watch for changes, so run
+   it again after editing.
 
 4. **Use debug logging**
 
