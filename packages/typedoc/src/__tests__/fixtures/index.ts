@@ -193,4 +193,13 @@ export namespace plugins {
     /** The banner. */
     banner = '';
   }
+
+  /** Prepends a license to every chunk. */
+  export class LicensePlugin extends BannerPlugin {
+    /** The license. */
+    license = '';
+  }
+
+  /** Prepends the MIT license to every chunk. */
+  export class MitLicensePlugin extends LicensePlugin {}
 }
