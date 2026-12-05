@@ -1,5 +1,11 @@
 # @doc-kit/generator-react
 
+## 0.6.1
+
+### Patch Changes
+
+- [#1269](https://github.com/nodejs/doc-kit/pull/1269) [`ea87b97`](https://github.com/nodejs/doc-kit/commit/ea87b977584d4b139ea4fef07a4b0ed467843491) Thanks [@fh4d](https://github.com/fh4d)! - Fix stability badge tooltips being cut off in the MetaBar's table of contents
+
 ## 0.6.0
 
 ### Minor Changes
