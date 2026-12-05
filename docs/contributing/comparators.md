@@ -3,8 +3,7 @@
 A comparator is a small Node.js script that compares one generator's output on
 `main` with its output on a pull request and prints a Markdown report. CI
 collects these reports into a comment on the pull request, so you and the
-reviewers can see what a change does to the generated docs, and to generation
-time and memory, before it lands.
+reviewers can see what a change does to the generated docs before it lands.
 
 Comparators live in `scripts/comparators/` and run only in this repository's
 CI. They are not part of any published package.
@@ -28,11 +27,6 @@ Two workflows work together:
    request (tagged `compared`, so later pushes update it). If every report is
    empty, it posts nothing.
 
-Each generation runs under `/usr/bin/time`, which writes `out/benchmark.json`
-with the elapsed time, user and system CPU time, and peak resident memory.
-Comparators read it for their performance section and leave it out of the
-output comparison.
-
 Matrix entries without `compare` (at the moment `man-page`, `addon-verify` and
 `json-simple`) are generated and uploaded, but not compared.
 
@@ -43,11 +37,6 @@ Matrix entries without `compare` (at the moment `man-page`, `addon-verify` and
 | `file-size`        | Files added, removed or changed in size, largest change first, with the net change, in a collapsible table         | [`html`](../generators/html.md), [`orama-db`](../generators/orama-db.md), [`llms-txt`](../generators/llms-txt.md), [`legacy-html`](../generators/legacy-html.md) |
 | `object-assertion` | Files added or removed, and an `assert.deepStrictEqual` diff for each file whose parsed JSON differs, one per file | [`json`](../generators/json.md), [`api-links`](../generators/api-links.md), [`legacy-json`](../generators/legacy-json.md)                                        |
 
-Both end with a **Performance estimate** section: the generation time and peak
-memory of each side, read from `benchmark.json`. It comes from a single CI run,
-so treat it as a rough signal. It's left out when either side has no
-`benchmark.json`.
-
 Keep their limits in mind when you pick one:
 
 - `file-size` compares sizes only. An edit that keeps a file's size the same
@@ -57,13 +46,12 @@ Keep their limits in mind when you pick one:
 
 ## Shared helpers
 
-| Import                              | From                                  | What it gives you                                                                                                                                                              |
-| ----------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `BASE`, `HEAD`                      | `scripts/constants.mjs`               | The two build directories: `base/` and `out/` at the repository root (both gitignored), unless the `BASE` and `HEAD` environment variables point elsewhere.                    |
-| `TITLE`                             | `scripts/constants.mjs`               | The report heading, ``## `<GENERATOR>` Generator``, built from the `GENERATOR` environment variable, which CI sets to the target name. Set the `TITLE` variable to replace it. |
-| `BENCHMARK_FILE`, `COMPARISON_FILE` | `scripts/constants.mjs`               | The metadata file names, `benchmark.json` and `comparison.txt`.                                                                                                                |
-| `listOutputFiles(directory)`        | `scripts/comparators/files.mjs`       | Every file under `directory`, recursively, as sorted relative paths, without the two metadata files.                                                                           |
-| `comparePerformance()`              | `scripts/comparators/performance.mjs` | The performance section as Markdown, or an empty string when either side has no `benchmark.json`. It throws if a benchmark value isn't a finite number.                        |
+| Import                       | From                            | What it gives you                                                                                                                                                              |
+| ---------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BASE`, `HEAD`               | `scripts/constants.mjs`         | The two build directories: `base/` and `out/` at the repository root (both gitignored), unless the `BASE` and `HEAD` environment variables point elsewhere.                    |
+| `TITLE`                      | `scripts/constants.mjs`         | The report heading, ``## `<GENERATOR>` Generator``, built from the `GENERATOR` environment variable, which CI sets to the target name. Set the `TITLE` variable to replace it. |
+| `COMPARISON_FILE`            | `scripts/constants.mjs`         | The report's file name, `comparison.txt`.                                                                                                                                      |
+| `listOutputFiles(directory)` | `scripts/comparators/files.mjs` | Every file under `directory`, recursively, as sorted relative paths, without `comparison.txt`.                                                                                 |
 
 ## Writing a comparator
 
@@ -71,14 +59,12 @@ A comparator is an ES module in `scripts/comparators/`. Its file name without
 `.mjs` is the value of the `compare` field in the workflow matrix. It should:
 
 - Read the two builds from `BASE` and `HEAD`, listing their files with
-  `listOutputFiles`, which skips `benchmark.json` and the `comparison.txt`
-  that the report is being written to.
+  `listOutputFiles`, which skips the `comparison.txt` that the report is
+  being written to.
 - Print Markdown to standard output, starting with `TITLE`, and print nothing
   when there's nothing to report.
 - Report differences instead of failing on them. A comparator that exits with
   an error fails the CI job, so throw only when something is actually broken.
-- End with `comparePerformance()`, like the built-in comparators, so the
-  timing stays visible.
 
 ### Create the script
 
@@ -91,7 +77,6 @@ import { join } from 'node:path';
 
 import { BASE, HEAD, TITLE } from '../constants.mjs';
 import { listOutputFiles } from './files.mjs';
-import { comparePerformance } from './performance.mjs';
 
 const [baseFiles, headFiles] = await Promise.all(
   [BASE, HEAD].map(directory => listOutputFiles(directory))
@@ -127,12 +112,6 @@ if (changes.length) {
   );
 }
 
-const performance = await comparePerformance();
-
-if (performance) {
-  sections.push(performance);
-}
-
 if (sections.length) {
   console.log(`${TITLE}\n\n${sections.join('\n\n')}\n`);
 }
@@ -154,9 +133,6 @@ node packages/cli/bin/cli.mjs generate -t man-page -i ../node/doc/api/cli.md -o 
 
 GENERATOR=man-page node scripts/comparators/changed-files.mjs
 ```
-
-Local builds have no `benchmark.json`, so the report has no performance
-section.
 
 ### Add a test
 
