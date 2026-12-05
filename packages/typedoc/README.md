@@ -141,6 +141,10 @@ turns the list into sidebar groups.
   left out.
 - **Inheritance**: classes and interfaces list what they extend in an
   `Extends:` item, and the types extending them in an `Extended by` note.
+  Inherited members are documented on the type declaring them, and linked to
+  from an "Inherited members" section on the types inheriting them.
+  Constructors, and members inherited from types outside the reference, are
+  documented on each type.
 - **Types**: type parameters show their constraint (`keyof Events` for
   `E extends keyof Events`), and the parts of a type past TypeDoc's
   `maxTypeConversionDepth` show as `unknown`.
