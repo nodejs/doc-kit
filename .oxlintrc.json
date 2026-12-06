@@ -219,6 +219,12 @@
         "es2026": true,
         "browser": true
       }
+    },
+    {
+      "files": ["docs/showcase/*.js"],
+      "env": {
+        "commonjs": true
+      }
     }
   ]
 }

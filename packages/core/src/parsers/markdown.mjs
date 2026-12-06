@@ -8,7 +8,7 @@ import { loadFromURL } from '#utils/loaders.mjs';
 const NODE_VERSIONS_REGEX = /\* \[Node\.js ([0-9.]+)\]\S+ (.*)\r?\n/g;
 
 // A ReGeX for retrieving the list items in the index document
-const LIST_ITEM_REGEX = /\* \[(.*?)\]\((.*?)\.md\)/g;
+const LIST_ITEM_REGEX = /[*+-] \[(.*?)\]\((.*?)\.md\)/g;
 
 // A ReGeX for checking if a Node.js version is an LTS release
 const NODE_LTS_VERSION_REGEX = /Long Term Support/i;
