@@ -5,6 +5,7 @@ import { KindRouter, PageKind, ReflectionKind } from 'typedoc';
 
 import { entryHeading } from '../render/entries.mjs';
 import {
+  declarationOf,
   membersOf,
   referencedType,
   signaturesOf,
@@ -63,7 +64,8 @@ export class DocKitRouter extends KindRouter {
   }
 
   /**
-   * Whether a reflection is a member with a page of its own.
+   * Whether a reflection is a member with a page of its own. Inherited members
+   * have none: they are documented where they are declared.
    *
    * @param {import('typedoc').RouterTarget} target
    */
@@ -73,6 +75,7 @@ export class DocKitRouter extends KindRouter {
     return Boolean(
       target.isDeclaration?.() &&
       target.kindOf(ReflectionKind.SomeMember) &&
+      declarationOf(target) === target &&
       owner?.kindOf(ReflectionKind.ClassOrInterface) &&
       owner.parent?.kindOf(ReflectionKind.ExportContainer) &&
       this.application.options
@@ -132,35 +135,28 @@ export class DocKitRouter extends KindRouter {
    * (`WatchOptions.input` inherits `BuildOptions.input`).
    *
    * @param {import('typedoc').DeclarationReflection} member
-   * @returns {import('typedoc').DeclarationReflection | undefined}
    */
   memberPageOf(member) {
-    if (this.isMemberPage(member)) {
-      return member;
-    }
+    const declaration = declarationOf(member);
 
-    const inherited = member.inheritedFrom?.reflection;
-
-    return inherited?.isDeclaration()
-      ? this.memberPageOf(inherited)
-      : undefined;
+    return this.isMemberPage(declaration) ? declaration : undefined;
   }
 
   /**
-   * A link from a page to a reflection: to its member page, the member page
-   * documenting its type, its anchor, or the closest parent with one.
+   * A link from a page to a reflection, or to where it is declared when
+   * inherited: to its member page, the member page documenting its type, its
+   * anchor, or the closest parent with one.
    *
    * @param {import('typedoc').Reflection} from
    * @param {import('typedoc').Reflection} target
    */
   linkTo(from, target) {
-    const inlined = this.inlinedLink(from, target);
+    let to = declarationOf(target);
+    const inlined = this.inlinedLink(from, to);
 
     if (inlined) {
       return inlined;
     }
-
-    let to = (target.isDeclaration() && this.memberPageOf(target)) || target;
 
     while (to && !this.hasUrl(to)) {
       to = to.parent;

@@ -6,6 +6,7 @@ import { ANCHOR_SEPARATORS, EDGE_HYPHENS } from '../constants.mjs';
 import { code, heading } from '../utils/markdown.mjs';
 import {
   commentOf,
+  declarationOf,
   eventMapOf,
   membersOf,
   nestedObject,
@@ -163,6 +164,7 @@ const hasCustomGroups = groups =>
 /**
  * The members of a type. Members with pages of their own are listed, linking
  * to them; the others are entries, in sections when grouped with `@group`.
+ * Inherited members are left to `renderInherited()`.
  *
  * @param {import('../types').Context} context
  * @param {import('typedoc').DeclarationReflection} owner
@@ -170,16 +172,15 @@ const hasCustomGroups = groups =>
  */
 export const renderMembers = (context, owner, depth) => {
   const lines = [];
-  const all = membersOf(owner);
-  const pages = all.map(member => context.router.memberPageOf(member));
-  const members = all.filter((_, index) => !pages[index]);
+  const own = membersOf(owner).filter(
+    member => declarationOf(member) === member
+  );
+  const pages = own.filter(member => context.router.isMemberPage(member));
+  const members = own.filter(member => !pages.includes(member));
 
-  if (pages.some(Boolean)) {
+  if (pages.length) {
     lines.push(heading(depth, 'Properties'), '');
-    lines.push(
-      ...pages.filter(Boolean).map(page => memberPageItem(context, page)),
-      ''
-    );
+    lines.push(...pages.map(page => memberPageItem(context, page)), '');
   }
 
   const groups = owner.groups ?? objectDeclaration(owner.type)?.groups ?? [];
@@ -191,11 +192,47 @@ export const renderMembers = (context, owner, depth) => {
   }
 
   for (const { title, children } of groups) {
-    lines.push(heading(depth, title), '');
+    const entries = children.filter(member => members.includes(member));
+
+    if (entries.length) {
+      lines.push(heading(depth, title), '');
+      lines.push(
+        ...entries.flatMap(member => renderMember(context, member, depth + 1))
+      );
+    }
+  }
+
+  return lines;
+};
+
+/**
+ * The members a type inherits, as links to where they are documented, by the
+ * type declaring them.
+ *
+ * @param {import('../types').Context} context
+ * @param {import('typedoc').DeclarationReflection} owner
+ * @param {number} depth
+ */
+export const renderInherited = ({ router, page }, owner, depth) => {
+  const inherited = membersOf(owner).filter(
+    member => declarationOf(member) !== member
+  );
+
+  if (!inherited.length) {
+    return [];
+  }
+
+  const lines = [heading(depth, 'Inherited members'), ''];
+  const byType = Map.groupBy(inherited, member => declarationOf(member).parent);
+
+  for (const [type, members] of byType) {
+    const links = members.map(
+      member => `[${code(member.name)}](${router.linkTo(page, member)})`
+    );
+
     lines.push(
-      ...children
-        .filter(member => members.includes(member))
-        .flatMap(member => renderMember(context, member, depth + 1))
+      `From [${code(type.name)}](${router.linkTo(page, type)}): ${links.join(', ')}.`,
+      ''
     );
   }
 
