@@ -1,5 +1,5 @@
-import { mkdir, rm } from 'node:fs/promises';
-import path from 'node:path';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { withCodSpeed } from '@codspeed/tinybench-plugin';
 import createGenerator from '@doc-kit/core';
@@ -7,60 +7,46 @@ import logger from '@doc-kit/core/logger/index.mjs';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
 import { Bench } from 'tinybench';
 
+import config from './doc-kit.config.mjs';
+
 logger.setLogLevel('warn');
 
-const node = path.join(import.meta.dirname, '../node');
-const at = (...parts) => path.join(node, ...parts);
-
-const shared = {
-  threads: 1,
-  index: at('doc/api/index.md'),
-  typeMap: at('doc/type-map.json'),
-  changelog: at('CHANGELOG.md'),
-};
-
-const docs = at('doc/api/*.md');
-
-const targets = [
-  ['json', docs],
-  ['json-simple', docs],
-  ['legacy-json', docs],
-  ['legacy-html', docs],
-  ['html', docs],
-  ['llms-txt', docs],
-  ['orama-db', docs],
-  ['man-page', at('doc/api/cli.md')],
-  ['addon-verify', at('doc/api/addons.md')],
-  ['api-links', at('lib/*.js')],
-];
+const configFile = join(import.meta.dirname, 'doc-kit.config.mjs');
+const targets = process.argv.length > 2 ? process.argv.slice(2) : config.target;
 
 const bench = withCodSpeed(
   new Bench({ warmup: false, iterations: 1, time: 0, throws: true })
 );
 
-for (const [name, input] of targets) {
-  const output = path.join(import.meta.dirname, '../out', name);
+for (const name of targets) {
+  const output = join(import.meta.dirname, '../out', name);
   let runGenerators;
-  let config;
+  let options;
+  let start;
 
-  bench.add(name, () => runGenerators(config), {
+  // tinybench calls a function that isn't `async` to see if it returns a
+  // promise, before `beforeAll` has set `runGenerators`
+  bench.add(name, async () => runGenerators(options), {
     beforeAll: async () => {
-      await rm(output, { recursive: true, force: true });
-      await mkdir(output, { recursive: true });
       ({ runGenerators } = createGenerator());
-      config = await setConfig({
-        ...shared,
+      // CodSpeed's CPU simulation runs one thread at a time
+      options = await setConfig({
+        configFile,
         target: [name],
-        input: [input],
         output,
+        threads: 1,
       });
+    },
+    beforeEach: () => {
+      start = performance.now();
+    },
+    afterEach: () => {
+      console.log(
+        `${name}: ${((performance.now() - start) / 1000).toFixed(2)}s`
+      );
     },
     afterAll: () => rm(output, { recursive: true, force: true }),
   });
 }
 
 await bench.run();
-
-if (process.env.CODSPEED_ENV === undefined) {
-  console.table(bench.table());
-}

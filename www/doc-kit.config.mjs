@@ -199,6 +199,16 @@ export default {
             { label: 'Markdown specification', link: '/specification' },
           ],
         },
+        {
+          groupName: 'Showcase',
+          items: [
+            { label: 'Overview', link: '/showcase/index' },
+            { label: 'Kittens', link: '/showcase/kittens' },
+            { label: 'Command-line API', link: '/showcase/cli' },
+            { label: 'C++ addons', link: '/showcase/addons' },
+            { label: 'Global objects', link: '/showcase/globals' },
+          ],
+        },
         { groupName: 'Generators', items: generatorItems },
         { groupName: 'Under the hood', items: stageItems },
         {

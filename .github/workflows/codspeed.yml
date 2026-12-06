@@ -10,46 +10,60 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Runs on main are the baselines pull requests compare against
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  benchmarks:
-    name: Benchmarks
+  # A pull request runs the targets its changes can affect, and CodSpeed
+  # reports the others from the base's run
+  plan:
+    name: Plan
     runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.affected.outputs.targets }}
+    steps:
+      - name: Setup environment
+        uses: nodejs/web-team/actions/setup-environment@4c0b18db11a8357664683d70ef1f27af08ecc766
+        with:
+          use-version-file: true
+          pnpm: true
+          # A pull request's merge commit and its base
+          fetch-depth: 2
+
+      - name: Find affected targets
+        id: affected
+        env:
+          SINCE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: echo "targets=$(node bench/affected.mjs $SINCE)" >> "$GITHUB_OUTPUT"
+
+  benchmarks:
+    name: ${{ matrix.target }} (${{ matrix.mode }})
+    needs: plan
+    if: needs.plan.outputs.targets != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
-      id-token: write
-    env:
-      NODE_SHA: 768315cf7165e9ff9b636844b776488e9d1703fc
+      id-token: write # Uploads results to CodSpeed
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+        mode: [simulation, memory]
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
-        with:
-          egress-policy: audit
-
       - name: Setup environment
         uses: nodejs/web-team/actions/setup-environment@4c0b18db11a8357664683d70ef1f27af08ecc766
         with:
           use-version-file: true
           pnpm: true
 
-      - name: Checkout Node.js sources
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          repository: nodejs/node
-          ref: ${{ env.NODE_SHA }}
-          sparse-checkout: |
-            doc
-            lib
-            .
-          path: node
-
+      # Valgrind can't reserve the address space V8 guards WebAssembly memory
+      # with, so bounds are checked inline instead
       - name: Run benchmarks
-        uses: CodSpeedHQ/action@af75f77f17a054769abefaa42fe8dc2975469b5f # v5.6.3
+        uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
         with:
-          mode: simulation,memory
-          run: node --run bench
+          mode: ${{ matrix.mode }}
+          run: node --disable-wasm-trap-handler bench/generate.bench.mjs ${{ matrix.target }}

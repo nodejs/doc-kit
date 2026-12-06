@@ -6,6 +6,7 @@
 //   docs/*.md                   the authored pages, guides, and reference docs
 //   www/pages/*.mdx             the site's own pages, such as the home page
 //   docs/contributing/*.md      repo-contributor docs, kept under `contributing/`
+//   docs/showcase/*.md          the showcase, kept under `showcase/`
 //   packages/*/README.md        package READMEs, written to `packages/<dir>.md`
 //   packages/*/src/{,generators/}*/README.md
 //                               per-generator config reference (core nests its
@@ -17,7 +18,7 @@
 // invoking the `html` generator against it.
 
 import { glob, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
 const CONTENT = join(ROOT, 'www', 'content');
@@ -25,8 +26,8 @@ const CONTENT = join(ROOT, 'www', 'content');
 const SOURCES = [
   { pattern: '{docs,www/pages}/*.{md,mdx}', rename: basename },
   {
-    pattern: 'docs/contributing/*.md',
-    rename: file => `contributing/${basename(file)}`,
+    pattern: 'docs/{contributing,showcase}/*.md',
+    rename: file => relative('docs', file),
   },
   {
     pattern: 'packages/*/README.md',
