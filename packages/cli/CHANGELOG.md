@@ -1,5 +1,12 @@
 # @doc-kit/cli
 
+## 1.1.3
+
+### Patch Changes
+
+- Updated dependencies [[`6dbacc8`](https://github.com/nodejs/doc-kit/commit/6dbacc8921d68128880774a7ef17df3d5cdb9407)]:
+  - @doc-kit/core@1.4.1
+
 ## 1.1.2
 
 ### Patch Changes

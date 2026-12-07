@@ -1,5 +1,16 @@
 # @doc-kit/typedoc
 
+## 0.2.0
+
+### Minor Changes
+
+- [#1284](https://github.com/nodejs/doc-kit/pull/1284) [`5b32a64`](https://github.com/nodejs/doc-kit/commit/5b32a64fd14bb8b5b8f8cdb1cc1ed35d81ceb859) Thanks [@avivkeller](https://github.com/avivkeller)! - Document inherited members only on the type declaring them. Types inheriting them link there from an "Inherited members" section, and get no member pages for them. Constructors, and members inherited from types outside the reference, are still documented on each type.
+
+### Patch Changes
+
+- Updated dependencies [[`6dbacc8`](https://github.com/nodejs/doc-kit/commit/6dbacc8921d68128880774a7ef17df3d5cdb9407)]:
+  - @doc-kit/core@1.4.1
+
 ## 0.1.2
 
 ### Patch Changes
