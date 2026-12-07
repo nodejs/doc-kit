@@ -13,6 +13,7 @@ minimumReleaseAge: 4320
 
 minimumReleaseAgeExclude:
   - '@node-core/*'
+  - '@fontsource/ibm-plex-mono@5.3.1'
 
 minimumReleaseAgeExcludePrune: true
 
