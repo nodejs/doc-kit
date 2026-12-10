@@ -33,7 +33,7 @@
     "@11ty/is-land": "^5.3.0",
     "@doc-kit/core": "workspace:*",
     "@fontsource-variable/open-sans": "^5.3.0",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.1",
     "@heroicons/react": "^2.2.0",
     "@node-core/rehype-shiki": "^1.5.1",
     "@node-core/ui-components": "^1.8.1",

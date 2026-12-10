@@ -1,7 +1,7 @@
 @import '@node-core/ui-components/styles/index.css';
 @import '@node-core/rehype-shiki/index.css';
 
-/* Fonts (We only load the three fonts that we preload) */
+/* Fonts (core faces are preloaded; auxiliary subsets load on demand) */
 @font-face {
   font-family: 'Open Sans Variable';
   font-style: normal;
@@ -27,6 +27,19 @@
   font-display: swap;
   src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2')
     format('woff2');
+}
+
+/* Box-drawing glyphs: the latin subset doesn't have them
+   (fontsource/fontsource#1387), so they come from the symbols2 subset,
+   which loads only on pages that use them */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-symbols2-400-normal.woff2')
+    format('woff2');
+  unicode-range: U+2500-259F;
 }
 
 /* Variables */
