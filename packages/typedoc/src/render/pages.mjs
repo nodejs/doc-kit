@@ -15,6 +15,7 @@ import { entryName, renderEntry } from './entries.mjs';
 import { typeItem } from './lists.mjs';
 import {
   renderEvents,
+  renderInherited,
   renderMember,
   renderMembers,
   renderSignature,
@@ -170,8 +171,8 @@ const typeItems = (context, declaration) => {
 };
 
 /**
- * A class, interface, enum or type alias, with its call signatures, events
- * and members.
+ * A class, interface, enum or type alias, with its call signatures, events,
+ * members and inherited members.
  *
  * @param {import('../types').Context} context
  * @param {import('typedoc').DeclarationReflection} declaration
@@ -190,6 +191,7 @@ const typePage = (context, declaration) => [
   ),
   ...renderEvents(context, declaration, 2),
   ...renderMembers(context, declaration, 2),
+  ...renderInherited(context, declaration, 2),
 ];
 
 /**

@@ -108,6 +108,23 @@ export const signaturesOf = (reflection, seen = new Set()) => {
 };
 
 /**
+ * Where a member is declared and documented: the end of what it inherits
+ * (`Module.build` for `CssModule.build`), or itself. Constructors are their
+ * class' own.
+ *
+ * @template {import('typedoc').Reflection} T
+ * @param {T} reflection
+ * @returns {T}
+ */
+export const declarationOf = reflection => {
+  const inherited = reflection.inheritedFrom?.reflection;
+
+  return inherited && !reflection.kindOf(ReflectionKind.Constructor)
+    ? declarationOf(inherited)
+    : reflection;
+};
+
+/**
  * The type of a member: its own, or that of its accessors.
  *
  * @param {import('typedoc').DeclarationReflection} member

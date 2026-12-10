@@ -340,12 +340,14 @@ node --test packages/core/src/utils/__tests__/parser.test.mjs
 ## Benchmarks
 
 Generation speed and memory are measured with [CodSpeed](https://codspeed.io)
-(`bench/generate.bench.mjs`), on one thread. The workflow checks `nodejs/node`
-out at `NODE_SHA` into `./node`, and the suite reads that directory. It runs on
-every pull request and reports CPU and memory there.
+(`bench/generate.bench.mjs`), on one thread. Each target in
+`bench/doc-kit.config.mjs` builds the [showcase](docs/showcase/index.md), which is also on the website. A
+pull request measures only the targets its changes can affect
+(`bench/affected.mjs`), and CodSpeed reports the others from the base's run.
 
 ```bash
 node --run bench
+node --run bench -- html legacy-html
 ```
 
 ## Code Quality

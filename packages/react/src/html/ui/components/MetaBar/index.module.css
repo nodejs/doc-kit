@@ -9,30 +9,3 @@
   display: inline-block;
   margin-left: 0.25rem;
 }
-
-/*
- * The MetaBar's list scrolls on its own (`overflow-y: auto`), which also clips
- * anything that overflows it horizontally. The stability tooltip is centred on
- * its badge and can be wider than the space left beside it, so it was cut off.
- *
- * Anchor the tooltip to the whole table-of-contents row instead, and keep it
- * no wider than that row, so it always fits inside the MetaBar.
- */
-li:has(> a > .badge) {
-  position: relative;
-}
-
-.badge[data-tooltip] {
-  position: static;
-}
-
-.badge[data-tooltip]::after {
-  left: 0;
-  max-width: 100%;
-  translate: none;
-}
-
-/* The arrow would point at the middle of the row, not at the badge */
-.badge[data-tooltip]::before {
-  display: none;
-}

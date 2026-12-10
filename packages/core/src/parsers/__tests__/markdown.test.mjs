@@ -37,8 +37,8 @@ describe('parseIndex', () => {
       # API Documentation
 
       * [Assert](assert.md)
-      * [Buffer](buffer.md)
-      * [Child Process](child_process.md)
+      - [Buffer](buffer.md)
+      + [Child Process](child_process.md)
       * [Something](not-a-markdown-file)
     `;
 
