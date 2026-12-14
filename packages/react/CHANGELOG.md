@@ -1,5 +1,11 @@
 # @doc-kit/generator-react
 
+## 0.6.2
+
+### Patch Changes
+
+- [#1290](https://github.com/nodejs/doc-kit/pull/1290) [`4b20d4c`](https://github.com/nodejs/doc-kit/commit/4b20d4c2077960b01193cbf2b43b9cf521ece3c9) Thanks [@avivkeller](https://github.com/avivkeller)! - Make `@rolldown/binding-wasm32-wasi` an optional dependency so `npm ci` no longer fails on non-wasm32 hosts with `EBADPLATFORM`
+
 ## 0.6.1
 
 ### Patch Changes
