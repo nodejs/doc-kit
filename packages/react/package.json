@@ -39,7 +39,6 @@
     "@node-core/ui-components": "^1.8.1",
     "@orama/orama": "^3.1.18",
     "@orama/ui": "^1.5.4",
-    "@rolldown/binding-wasm32-wasi": "~1.3.4",
     "estree-util-to-js": "^2.0.0",
     "github-slugger": "^2.0.0",
     "hast-util-to-html": "^9.0.7",
@@ -64,5 +63,8 @@
   },
   "devDependencies": {
     "dedent": "^1.7.2"
+  },
+  "optionalDependencies": {
+    "@rolldown/binding-wasm32-wasi": "~1.3.4"
   }
 }
