@@ -29,7 +29,7 @@ const Banners = () => {
         ) : (
           banner.text
         )}
-        {banner.link && <ArrowUpRightIcon />}
+        {banner.link && <ArrowUpRightIcon aria-hidden="true" />}
       </Banner>
     )
   );
