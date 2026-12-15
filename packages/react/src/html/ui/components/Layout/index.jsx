@@ -84,8 +84,18 @@ export default ({ metadata, headings, readingTime, children }) => {
       <NavBar metadata={metadata} />
       <Article>
         <SideBar metadata={metadata} />
-        <div>
+        <div className={styles.content}>
           <div>
+            <div className={styles.panels}>
+              <label>
+                <input className={styles.navigation} type="checkbox" checked />
+                Navigation
+              </label>
+              <label className={styles.details}>
+                <input type="checkbox" checked />
+                Page details
+              </label>
+            </div>
             <TableOfContents headings={headings} summaryTitle="On this page" />
             <br />
             <main>{children}</main>

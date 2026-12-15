@@ -11,3 +11,59 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.panels {
+  display: none;
+}
+
+/* Match Article's breakpoints so a collapsed panel remains available on mobile. */
+@supports selector(:has(*)) {
+  @media (min-width: 896px) {
+    .panels {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      font-size: 0.875rem;
+
+      label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+      }
+    }
+
+    .panels .details {
+      display: none;
+    }
+
+    :first-child:has(+ .content .navigation:not(:checked)) {
+      display: none;
+    }
+
+    /* Article switches the content wrapper to display: contents at 80rem. */
+    .content:has(.navigation:not(:checked)) {
+      grid-column: 1 / -1;
+
+      > :first-child {
+        grid-column-start: 1;
+      }
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .panels .details {
+      display: flex;
+    }
+
+    .content:has(.details input:not(:checked)) {
+      > :first-child {
+        grid-column-end: -1;
+      }
+
+      > :last-child:not(:first-child) {
+        display: none;
+      }
+    }
+  }
+}
