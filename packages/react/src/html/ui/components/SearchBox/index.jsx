@@ -71,7 +71,7 @@ const SearchBox = ({ pathname }) => {
         />
       </div>
 
-      <div className={styles.footer}>
+      <div className={styles.footer} aria-hidden="true">
         <div className={styles.shortcutWrapper}>
           <div className={styles.shortcutItem}>
             <kbd className={styles.shortcutKey}>
