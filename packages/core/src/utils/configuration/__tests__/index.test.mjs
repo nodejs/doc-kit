@@ -142,7 +142,7 @@ describe('config.mjs', () => {
     it('should resolve extends package specifiers from the config file', async () => {
       mockConfigLoad.mock.mockImplementationOnce(async () => ({
         config: { extends: '@node-core/doc-kit/config' },
-        filepath: join(process.cwd(), 'doc-kit.config.mjs'),
+        filepath: join(import.meta.dirname, 'doc-kit.config.mjs'),
       }));
 
       const result = await loadConfigFile('any');

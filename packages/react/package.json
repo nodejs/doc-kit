@@ -38,7 +38,6 @@
     "@node-core/rehype-shiki": "^1.5.1",
     "@node-core/ui-components": "^1.8.1",
     "@orama/orama": "^3.1.18",
-    "@orama/ui": "^1.5.4",
     "estree-util-to-js": "^2.0.0",
     "github-slugger": "^2.0.0",
     "hast-util-to-html": "^9.0.7",

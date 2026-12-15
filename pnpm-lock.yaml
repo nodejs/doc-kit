@@ -178,9 +178,6 @@ importers:
       '@doc-kit/core':
         specifier: workspace:*
         version: link:packages/core
-      '@node-core/doc-kit':
-        specifier: workspace:*
-        version: link:packages/node
       '@playwright/test':
         specifier: ~1.65.1
         version: 1.65.1
@@ -378,9 +375,6 @@ importers:
       '@orama/orama':
         specifier: ^3.1.18
         version: 3.1.18
-      '@orama/ui':
-        specifier: ^1.5.4
-        version: 1.5.4(@orama/core@1.2.19)(@types/react@19.2.18)(react@19.3.0)(supports-color@10.2.2)
       estree-util-to-js:
         specifier: ^2.0.0
         version: 2.0.0
