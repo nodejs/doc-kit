@@ -30,7 +30,12 @@ const getClient = url => {
   /** @param {any} options */
   db.search = async options => {
     loaded ??= fetch(url)
-      .then(response => response.ok && response.json())
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`Search data fetch failed (${response.status})`);
+        }
+        return response.json();
+      })
       .then(data => load(db, data))
       .catch(() => {
         loaded = undefined;
