@@ -32,7 +32,12 @@ let remoteConfig;
  */
 const loadRemoteConfig = () => {
   remoteConfig ??= fetch(remoteConfigUrl)
-    .then(response => response.json())
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Remote config fetch failed (${response.status})`);
+      }
+      return response.json();
+    })
     .catch(() => {
       // Not kept, so that the next island to mount tries again
       remoteConfig = undefined;
