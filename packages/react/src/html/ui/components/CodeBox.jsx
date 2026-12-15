@@ -18,7 +18,7 @@ export const getLanguageDisplayName = language => {
 
 /** @param {import('react').PropsWithChildren<{ className: string }>} props */
 const CodeBox = ({ className, ...props }) => {
-  const matches = className?.match(/language-(?<language>[a-zA-Z]+)/);
+  const matches = className?.match(/language-(?<language>[\w-]+)/);
 
   const language = matches?.groups?.language ?? '';
 
