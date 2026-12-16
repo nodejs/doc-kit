@@ -1,8 +1,7 @@
 'use strict';
 
-import { basename, sep } from 'node:path/posix';
+import { basename } from 'node:path/posix';
 
-import { slug } from 'github-slugger';
 import { u as createTree } from 'unist-builder';
 import { findAfter } from 'unist-util-find-after';
 import { remove } from 'unist-util-remove';
@@ -17,7 +16,7 @@ import { UNIST } from '#utils/queries/index.mjs';
 import { relative } from '#utils/url.mjs';
 
 import { resolveTypeAnnotations } from './resolveTypes.mjs';
-import createNodeSlugger from './slugger.mjs';
+import createNodeSlugger, { moduleSlug } from './slugger.mjs';
 import { transformNodeToHeading } from './transformers.mjs';
 import {
   visitLinkReference,
@@ -34,7 +33,10 @@ import {
  * @param {Record<string, string>} typeMap
  * @returns {Array<import('../types').MetadataEntry>}
  */
-export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
+export const parseApiDoc = (
+  { path, tree, mdx = false, api = moduleSlug(path) },
+  typeMap
+) => {
   /**
    * Collection of metadata entries for the file
    * @type {Array<import('../types').MetadataEntry>}
@@ -43,9 +45,6 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
 
   // Creates a new Slugger instance for the current API doc file
   const nodeSlugger = createNodeSlugger();
-
-  // Slug the API (We use a non-class slugger, since we are fairly certain that `path` is unique)
-  const api = slug(path.slice(1).replace(sep, '-'));
 
   /**
    * Creates a stable slug for a heading in the current API document.

@@ -42,22 +42,10 @@ export async function* generate(input, worker) {
   const entries = input.filter(entry => !entry.synthetic && !entry.chunk);
 
   // One item per module, so a worker gets everything a document needs
-  const modules = [...groupNodesByModule(entries).values()].map(nodes => {
-    const { api, path } = nodes[0];
-    const conflict = nodes.find(node => node.path !== path);
-
-    if (conflict) {
-      throw new Error(
-        `JSON module ID "${api}" is shared by "${path}" and "${conflict.path}". ` +
-          'Rename one of the input files to give it a unique module ID.'
-      );
-    }
-
-    return {
-      head: nodes.find(({ heading }) => heading.depth === 1) ?? nodes[0],
-      entries: nodes,
-    };
-  });
+  const modules = [...groupNodesByModule(entries).values()].map(nodes => ({
+    head: nodes.find(({ heading }) => heading.depth === 1) ?? nodes[0],
+    entries: nodes,
+  }));
 
   for await (const chunk of worker.stream(modules, dependencies)) {
     if (config.output) {
