@@ -480,7 +480,8 @@ const html = highlighter.highlightToHtml('const answer = 42;', 'js');
 - `highlightToHast` {Function} `highlightToHast(code, lang[, meta])` returns
   the highlighted code as a HAST tree.
 - `resolveLanguage` {Function} `resolveLanguage(lang)` returns the language
-  to highlight `lang` as, `'text'` when Shiki doesn't know it. It registers a
+  to highlight `lang` as, which may not be `lang` (`typescript` for `mjs`), or
+  `'text'` when Shiki doesn't know it. It registers a
   bundled language the first time, so pass a language through it before using
   `shiki` directly.
 - `shiki` {Object} The Shiki instance.
