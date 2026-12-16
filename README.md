@@ -137,9 +137,7 @@ Options:
 
 ## Examples
 
-### Redesigned
-
-To generate [our redesigned documentation pages](https://nodejs-api-docs-tooling.vercel.app), use the `html` and `orama-db` (for search) generators. These generators live in the separate [`@doc-kit/generator-react`](packages/react) package, which must be installed alongside this one.
+To generate the [Node.js API docs](https://nodejs.org/api/), use the `html` and `orama-db` (for search) generators. These generators live in the separate [`@doc-kit/generator-react`](packages/react) package, which must be installed alongside this one.
 
 ```sh
 npx @doc-kit/cli generate \

@@ -1,6 +1,6 @@
 // Times the builds the website's home page quotes, and writes them to
 // `www/theme/benchmarks.json`: the website itself, and a Node.js release's API
-// docs with the Node.js preview site's configuration (`beta/`). Each target is
+// docs with the Node.js preset (`@node-core/doc-kit/config`). Each target is
 // built on its own, then all of them in one run, from an empty output
 // directory, and the median of the runs is kept.
 //
@@ -180,7 +180,7 @@ const node = {
   results: await measure(
     [
       '--config-file',
-      join(ROOT, 'beta', 'doc-kit.config.mjs'),
+      join(ROOT, 'packages', 'node', 'src', 'config', 'index.mjs'),
       '-i',
       `${api}/*.md`,
       '--type-map',
