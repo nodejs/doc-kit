@@ -1,7 +1,7 @@
 {
   "name": "@doc-kit/core",
   "type": "module",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "The doc-kit engine: the pipeline and shared APIs that power the doc-kit generators and CLI",
   "repository": {
     "type": "git",
@@ -25,7 +25,6 @@
     "./json-simple": "./src/generators/json-simple/index.mjs",
     "./metadata": "./src/generators/metadata/index.mjs",
     "./package.json": "./package.json",
-    "./shiki.config.mjs": "./shiki.config.mjs",
     "./src/*": "./src/*",
     "./*": [
       "./src/*",
@@ -46,7 +45,6 @@
     "src",
     "!src/**/*.test.mjs",
     "!src/**/__tests__",
-    "shiki.config.mjs",
     "CHANGELOG.md",
     "LICENSE",
     "README.md"
@@ -86,14 +84,10 @@
   },
   "peerDependencies": {
     "@doc-kit/generator-react": "workspace:>=0.1.0",
-    "@node-core/doc-kit": "workspace:>=2.0.0",
-    "@node-core/doc-kit-legacy": "workspace:>=1.0.0"
+    "@node-core/doc-kit": "workspace:>=2.0.0"
   },
   "peerDependenciesMeta": {
     "@node-core/doc-kit": {
-      "optional": true
-    },
-    "@node-core/doc-kit-legacy": {
       "optional": true
     },
     "@doc-kit/generator-react": {

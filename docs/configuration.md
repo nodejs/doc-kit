@@ -164,8 +164,7 @@ can override any of them for that generator alone; see
   **Default:** `[]`, which builds a single version without a selector.
 - `index` {string|Array} The path or URL of an `index.md` whose links
   (`* [Title](file.md)`) set the order of the documents in the JSON bundle,
-  the legacy HTML sidebar and the legacy JSON bundle, or, in a JavaScript
-  file, the parsed list of `{ section, api }` objects.
+  or, in a JavaScript file, the parsed list of `{ section, api }` objects.
 - `pathsToCopy` {Array} Files and directories the `html` generator copies into
   the output directory. A string copies that path under its own name; an
   object maps source paths to destinations inside the output, such as
@@ -305,7 +304,13 @@ dependencies so that your configuration file can resolve it.
 
 - `langs` {Array} More languages: grammars, or modules default-exporting a
   grammar or a list of them.
-- `langAlias` {Object} More names for languages, such as `{ conf: 'ini' }`.
+- `langAlias` {Object} More names for languages, such as `{ conf: 'ini' }`. An
+  alias leads to the language it names, or on to the one that language is an
+  alias of. By default, JavaScript (`javascript`, `js`, `mjs`, `cjs`) is
+  highlighted with TypeScript's grammar, and C++ (`cpp`, `c++`) with C's, as
+  every grammar takes its own memory on each thread. Aliases take precedence:
+  `{ cpp: 'cpp', 'c++': 'cpp' }` highlights C++ with its own grammar, and a
+  grammar in `langs` for one of these languages needs an alias to it.
 - `themes` {Object} The themes code is shown in. **Default:**
   `github-light-default` and a higher-contrast `nord`.
   - `light` {string|Object} The light theme: the name of a theme Shiki
@@ -313,7 +318,8 @@ dependencies so that your configuration file can resolve it.
   - `dark` {string|Object} The dark theme, in the same forms.
 - `transformers` {Array} Modules default-exporting
   [Shiki transformers](https://shiki.style/guide/transformers), or lists of
-  them.
+  them. They see the language code is highlighted as (`options.lang`), such as
+  `typescript` for `mjs`.
 
 The modules in these options are paths relative to the working directory, or
 URLs, such as the ones `import.meta.resolve()` returns:

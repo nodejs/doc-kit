@@ -67,8 +67,8 @@ Building this site, 40 pages, with its own
 
 Most of the website's time is Vite bundling its scripts and styles once, a
 cost that doesn't grow with the number of pages. The Node.js v26.12.1 API docs
-show how the rest scales, with 71 files, built with the
-configuration of [the Node.js preview site](https://beta.docs.nodejs.org/):
+show how the rest scales, with 71 files, built with the Node.js preset,
+[`@node-core/doc-kit/config`](./packages/node.md):
 
 | Targets                                         | Output               | Time  |
 | ----------------------------------------------- | -------------------- | ----- |
@@ -107,9 +107,8 @@ hover over or press a link, so most navigations don't wait on the network.
 A few places doc-kit is already in use. Feel free to open a pull request to
 add yours.
 
-- <https://nodejs.org/api> - `legacy-html`, `legacy-json`
+- <https://nodejs.org/api> - `html`, `section-pages`
 - <https://nodejs.org/llms.txt> - `llms-txt`
-- <https://beta.docs.nodejs.org/> - `html`, `orama-db`, `llms-txt`
 - <https://nodejs.org/learn> - `html`, `orama-db`, `llms-txt`
 - <https://webpack-doc-kit.vercel.app/> - `html`, `orama-db`, `llms-txt`
 - <https://undici.nodejs.org/> - `html`, `orama-db`, `llms-txt`

@@ -6,8 +6,6 @@ export default {
   target: [
     'json',
     'json-simple',
-    'legacy-json',
-    'legacy-html',
     'html',
     'llms-txt',
     'orama-db',

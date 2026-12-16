@@ -1,7 +1,5 @@
 'use strict';
 
-import { coerce, major } from 'semver';
-
 import { transformNodeToString } from './unist.mjs';
 
 /**
@@ -62,41 +60,6 @@ export const getVersionFromSemVer = version =>
   version.minor === 0
     ? `${version.major}.x`
     : `${version.major}.${version.minor}.x`;
-
-/**
- * @TODO: This should not be necessary, and indicates errors within the API docs
- * @TODO: Hookup into a future Validation/Linting API
- *
- * This is a safe fallback to ensure that we always have a SemVer compatible version
- * even if the input is not a valid SemVer string
- *
- * @param {string|import('semver').SemVer} version SemVer compatible version (maybe)
- * @returns {import('semver').SemVer} SemVer compatible version
- */
-export const coerceSemVer = version => {
-  const coercedVersion = coerce(version);
-
-  if (coercedVersion === null) {
-    // @TODO: Linter to complain about invalid SemVer strings
-    return coerce('0.0.0-REPLACEME');
-  }
-
-  return coercedVersion;
-};
-
-/**
- * Gets compatible versions for an entry
- *
- * @param {string | import('semver').SemVer} introduced
- * @param {Array<import('../parsers/types').ReleaseEntry>} releases
- * @returns {Array<import('../parsers/types').ReleaseEntry>}
- */
-export const getCompatibleVersions = (introduced, releases) => {
-  const coercedMajor = major(coerceSemVer(introduced));
-  // All Node.js versions that support the current API; If there's no "introduced_at" field,
-  // we simply show all versions, as we cannot pinpoint the exact version
-  return releases.filter(release => release.version.major >= coercedMajor);
-};
 
 /**
  * Assigns properties from one or more source objects to the target object

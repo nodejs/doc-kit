@@ -70,13 +70,11 @@ Generate API docs
 Options:
   --config-file <path>         Config file
   -i, --input <patterns...>    Input file patterns (glob)
-  -t, --target <generator...>  Target generator(s): a built-in name
-                               (json, json-all, json-simple, legacy-html,
-                               legacy-html-all, man-page, legacy-json,
-                               legacy-json-all, addon-verify, api-links,
-                               orama-db, llms-txt, llms-txt-full, sitemap,
-                               html, section-pages) or an import specifier
-                               for a custom generator
+  -t, --target <generator...>  Target generator(s): a built-in name (json,
+                               json-all, json-simple, html-all, man-page,
+                               addon-verify, api-links, orama-db, llms-txt,
+                               llms-txt-full, sitemap, html, section-pages) or
+                               an import specifier for a custom generator
   --ignore <patterns...>       Ignore file patterns (glob)
   -o, --output <directory>     The output directory
   -p, --threads <number>       Number of threads to use (minimum: 1)
@@ -114,12 +112,10 @@ Options:
   --config-file <path>         Config file
   -i, --input <patterns...>    Input file patterns (glob)
   -t, --target <generator...>  Target generator(s): a built-in name (json,
-                               json-all, json-simple, legacy-html,
-                               legacy-html-all, man-page, legacy-json,
-                               legacy-json-all, addon-verify, api-links,
-                               orama-db, llms-txt, llms-txt-full, sitemap, html,
-                               section-pages) or an import specifier for a
-                               custom generator
+                               json-all, json-simple, html-all, man-page,
+                               addon-verify, api-links, orama-db, llms-txt,
+                               llms-txt-full, sitemap, html, section-pages) or
+                               an import specifier for a custom generator
   --ignore <patterns...>       Ignore file patterns (glob)
   -o, --output <directory>     The output directory
   -p, --threads <number>       Number of threads to use (minimum: 1)
@@ -141,22 +137,7 @@ Options:
 
 ## Examples
 
-### Legacy
-
-To generate a 1:1 match with the [legacy tooling](https://github.com/nodejs/node/tree/main/tools/doc), use the `legacy-html`, `legacy-json`, `legacy-html-all`, and `legacy-json-all` generators.
-
-```sh
-npx @doc-kit/cli generate \
-  -t legacy-html \
-  -t legacy-json \
-  -i "path/to/node/doc/api/*.md" \
-  -o out \
-  --index path/to/node/doc/api/index.md
-```
-
-### Redesigned
-
-To generate [our redesigned documentation pages](https://nodejs-api-docs-tooling.vercel.app), use the `html` and `orama-db` (for search) generators. These generators live in the separate [`@doc-kit/generator-react`](packages/react) package, which must be installed alongside this one.
+To generate the [Node.js API docs](https://nodejs.org/api/), use the `html` and `orama-db` (for search) generators. These generators live in the separate [`@doc-kit/generator-react`](packages/react) package, which must be installed alongside this one.
 
 ```sh
 npx @doc-kit/cli generate \

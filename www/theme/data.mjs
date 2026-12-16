@@ -14,7 +14,7 @@ const shared = {
 
 /**
  * Building the Node.js API docs, the largest doc-kit site we know of, with the
- * configuration of the Node.js preview site.
+ * Node.js preset.
  */
 export const BENCHMARK = {
   ...shared,

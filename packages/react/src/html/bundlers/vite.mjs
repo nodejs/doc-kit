@@ -138,7 +138,10 @@ export const createViteConfig = ({
   const conditions = server ? defaultServerConditions : defaultClientConditions;
 
   // Lightning CSS publishes no native bindings for these platforms
-  const lightningcss = process.arch !== 'ppc64' && process.arch !== 's390x';
+  const lightningcss =
+    process.platform !== 'sunos' &&
+    process.arch !== 'ppc64' &&
+    process.arch !== 's390x';
 
   return {
     ...vite,

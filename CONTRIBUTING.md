@@ -81,7 +81,6 @@ published package lives under `packages/`:
 - `packages/cli`: [`@doc-kit/cli`](packages/cli) — the doc-kit command-line interface
 - `packages/core`: [`@doc-kit/core`](packages/core) — the doc-kit engine
 - `packages/node`: [`@node-core/doc-kit`](packages/node) — the Node.js-specific generators
-- `packages/node-legacy`: [`@node-core/doc-kit-legacy`](packages/node-legacy) — the Node.js legacy-format generators
 - `packages/react`: [`@doc-kit/generator-react`](packages/react) — the React/JSX-based generators
 - `packages/typedoc`: [`@doc-kit/typedoc`](packages/typedoc) — the TypeDoc plugin writing API references as doc-kit Markdown
 
@@ -119,7 +118,7 @@ comparators](docs/contributing/comparators.md) — live under
 
    ```bash
    node packages/cli/bin/cli.mjs generate \
-     -t legacy-html \
+     -t html \
      -i ../node/doc/api/fs.md \
      -o out \
      --index ../node/doc/api/index.md \
@@ -139,7 +138,7 @@ comparators](docs/contributing/comparators.md) — live under
    Add `--log-level debug` before the `generate` subcommand to see the full pipeline trace:
 
    ```bash
-   node packages/cli/bin/cli.mjs --log-level debug generate -t legacy-html -i ../node/doc/api/fs.md -o out
+   node packages/cli/bin/cli.mjs --log-level debug generate -t html -i ../node/doc/api/fs.md -o out
    ```
 
 > [!TIP]
@@ -347,7 +346,7 @@ pull request measures only the targets its changes can affect
 
 ```bash
 node --run bench
-node --run bench -- html legacy-html
+node --run bench -- html json
 ```
 
 ## Code Quality

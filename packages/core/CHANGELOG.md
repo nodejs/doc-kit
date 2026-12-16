@@ -1,5 +1,11 @@
 # @doc-kit/core
 
+## 1.4.1
+
+### Patch Changes
+
+- [#1286](https://github.com/nodejs/doc-kit/pull/1286) [`6dbacc8`](https://github.com/nodejs/doc-kit/commit/6dbacc8921d68128880774a7ef17df3d5cdb9407) Thanks [@avivkeller](https://github.com/avivkeller)! - Read `index` files whose list items start with `-` or `+`, not only `*`
+
 ## 1.4.0
 
 ### Minor Changes
