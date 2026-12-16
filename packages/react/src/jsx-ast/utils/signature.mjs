@@ -35,12 +35,19 @@ export const generateSignature = (
   // constructors by convention, so infer it from the class name instead.
   const fallbackReturn = isConstructor ? functionName : 'void';
 
+  // When a Returns: line exists in the docs but has no {Type} annotation,
+  // returnType is present yet returnType.type is undefined. Showing `: void`
+  // would be wrong (the function does return a value), so omit the annotation.
+  const hasUntypedReturn = returnType && !returnType.type && !isConstructor;
+
   // Function or method
-  const returnStr = `: ${returnType?.type ?? fallbackReturn}`
-    .split('|')
-    .map(part => part.trim())
-    .filter(Boolean)
-    .join(' | ');
+  const returnStr = hasUntypedReturn
+    ? ''
+    : `: ${returnType?.type ?? fallbackReturn}`
+        .split('|')
+        .map(part => part.trim())
+        .filter(Boolean)
+        .join(' | ');
 
   const paramsStr = params
     .map(param => {

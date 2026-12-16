@@ -71,7 +71,7 @@ describe('generateSignature', () => {
       assert.strictEqual(sig, 'new Constructor(): net.Socket');
     });
 
-    it('falls back when a return entry carries no type', () => {
+    it('omits return annotation when a return entry carries no type', () => {
       const sig = generateSignature(
         'noType',
         {
@@ -81,7 +81,20 @@ describe('generateSignature', () => {
         { type: 'method' }
       );
 
-      assert.strictEqual(sig, 'noType(): void');
+      assert.strictEqual(sig, 'noType()');
+    });
+
+    it('still infers constructor return type when return entry has no type', () => {
+      const sig = generateSignature(
+        'MyClass',
+        {
+          params: [],
+          return: { type: undefined },
+        },
+        { type: 'ctor' }
+      );
+
+      assert.strictEqual(sig, 'new MyClass(): MyClass');
     });
 
     it('handles complex union types with multiple pipes', () => {
