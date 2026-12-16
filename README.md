@@ -1,156 +1,108 @@
 <p align="center">
   <br />
-  <a href="https://nodejs.org">
+  <a href="https://doc-kit.nodejs.org">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://nodejs.org/static/logos/nodejsLight.svg">
-      <img src="https://nodejs.org/static/logos/nodejsDark.svg" width="200px" alt="Node.js Logo">
+      <source media="(prefers-color-scheme: dark)" srcset="www/public/logos/doc-kit-light.svg">
+      <img src="www/public/logos/doc-kit-dark.svg" width="280px" alt="doc-kit">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <code>doc-kit</code> is a tool to generate API documentation of Node.js. <a href="https://github.com/nodejs/node/issues/52343">See this issue</a> for more information.
-</p>
-
-<p align="center">
-  <code>doc-kit</code> can make sites unrelated to Node.js too. <a href="https://doc-kit.nodejs.org/">View the docs, getting-started, and showcase.</a>
+  A documentation toolkit for APIs: Markdown in, a website with search, JSON, <code>llms.txt</code> and man pages out
 </p>
 
 <p align="center">
   <a title="MIT License" href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" />
   </a>
-  <a href="https://codecov.io/gh/nodejs/doc-kit" >
-    <img src="https://codecov.io/gh/nodejs/doc-kit/graph/badge.svg?token=TZRUKKDICU" alt="Codecov coverage badge"/>
+  <a title="npm" href="https://www.npmjs.com/package/@doc-kit/cli">
+    <img src="https://img.shields.io/npm/v/@doc-kit/cli" alt="@doc-kit/cli on npm" />
   </a>
+  <a title="Codecov" href="https://codecov.io/gh/nodejs/doc-kit">
+    <img src="https://codecov.io/gh/nodejs/doc-kit/graph/badge.svg?token=TZRUKKDICU" alt="Codecov coverage badge" />
+  </a>
+  <br />
+  <img src="https://github.com/nodejs/doc-kit/actions/workflows/ci.yml/badge.svg" alt="CI" />
   <a title="scorecard" href="https://securityscorecards.dev/viewer/?uri=github.com/nodejs/doc-kit">
     <img src="https://api.securityscorecards.dev/projects/github.com/nodejs/doc-kit/badge" alt="doc-kit scorecard badge" />
   </a>
-  <a href="https://www.bestpractices.dev/projects/29">
-    <img src="https://www.bestpractices.dev/projects/29/badge" alt="CII Best Practices badge">
+  <a title="OpenSSF Best Practices" href="https://www.bestpractices.dev/projects/29">
+    <img src="https://www.bestpractices.dev/projects/29/badge" alt="OpenSSF Best Practices badge" />
   </a>
+  <br />
+  <br />
 </p>
 
-## Usage
+## What is this repo?
 
-```sh
-$ npx @doc-kit/cli --help
+[doc-kit](https://doc-kit.nodejs.org) reads the API described in your Markdown and MDX (its methods, typed parameters, history and stability) and turns it into documentation: a static website with search, JSON described by a schema, `llms.txt` for language models, man pages, and any other format a generator can write.
+
+doc-kit is a standalone project within the [Node.js organization](https://github.com/nodejs), maintained by the Node.js Web Infrastructure team. It builds the [Node.js API reference](https://nodejs.org/api), but it isn't tied to Node.js: any project with an API to document can use it.
+
+```bash
+npm install --save-dev @doc-kit/cli @doc-kit/generator-react
+npx @doc-kit/cli generate -t html -t orama-db -i "docs/**/*.md" -o out
+npx @doc-kit/cli preview
+
+# Serving ./out at http://localhost:3000/
 ```
 
-```
-Usage: doc-kit [options] [command]
+[Getting started](https://doc-kit.nodejs.org/getting-started) takes you from one Markdown file to a site with search in a few minutes, and the [documentation](https://doc-kit.nodejs.org) covers the CLI, configuration, generators and theming.
 
-CLI tool to generate the Node.js API documentation
+## Packages
 
-Options:
-  --log-level <level>  Log level (choices: "debug", "info", "warn", "error",
-                       "fatal", default: "info")
-  -h, --help           display help for command
+This repository is a monorepo. Each package is published to npm on its own:
 
-Commands:
-  generate [options]   Generate API docs
-  preview [options]    Serve the generated docs locally, building first when any
-                       `generate` option is passed
-  help [command]       display help for command
-```
+| Package                                      | What it is                                                                             |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [`@doc-kit/cli`](packages/cli)               | The `doc-kit` command, which runs generators from the terminal                         |
+| [`@doc-kit/core`](packages/core)             | The engine: the pipeline, the Markdown parser and the shared APIs generators build on  |
+| [`@doc-kit/generator-react`](packages/react) | The website (`html`), its search index (`orama-db`), `llms.txt` and the sitemap        |
+| [`@doc-kit/typedoc`](packages/typedoc)       | A TypeDoc plugin that writes doc-kit Markdown from TypeScript and JSDoc (experimental) |
+| [`@node-core/doc-kit`](packages/node)        | The Node.js preset: the generators and configuration only the Node.js API docs need    |
 
-### `generate`
+## Used by
 
-You must provide an input and at least one target through command-line options
-or a configuration file. Configuration is discovered automatically using
-`cosmiconfig`, or you can select a file explicitly with `--config-file`.
-Running `generate` without the required values exits with an error pointing you
-to the help output.
+- [Node.js API reference](https://nodejs.org/api)
+- [Node.js Learn](https://nodejs.org/learn)
+- [Undici](https://undici.nodejs.org/)
+- [webpack](https://webpack-doc-kit.vercel.app/)
 
-```
-Usage: doc-kit generate [options]
+Using doc-kit somewhere else? Open a pull request adding it to the [introduction](docs/introduction.md#used-by).
 
-Generate API docs
+## Contributing
 
-Options:
-  --config-file <path>         Config file
-  -i, --input <patterns...>    Input file patterns (glob)
-  -t, --target <generator...>  Target generator(s): a built-in name (json,
-                               json-all, json-simple, html-all, man-page,
-                               addon-verify, api-links, orama-db, llms-txt,
-                               llms-txt-full, sitemap, html, section-pages) or
-                               an import specifier for a custom generator
-  --ignore <patterns...>       Ignore file patterns (glob)
-  -o, --output <directory>     The output directory
-  -p, --threads <number>       Number of threads to use (minimum: 1)
-  --chunk-size <number>        Number of items to process per worker thread
-                               (minimum: 1)
-  -v, --version <semver>       Target Node.js version
-  -c, --changelog <url>        Changelog URL or path
-  --git-ref <ref>              Git ref
-  --index <url>                index.md URL or path
-  --minify                     Minify?
-  --type-map <url>             Type map URL or path
-  -h, --help                   display help for command
-```
+This project adopts the Node.js [Code of Conduct][].
 
-### `preview`
+Bug reports, ideas and pull requests are welcome in the [issue tracker][]. Please read the [Contribution Guidelines][] before opening a pull request: they cover setting up the repository, tests, benchmarks and changesets.
 
-To verify the output locally, `preview` serves it over HTTP. Passing any
-`generate` option builds first; otherwise the existing output directory
-(`./out` by default) is served as-is, without reading your configuration file.
-It builds once and doesn't watch for changes, so run it again after editing.
+You can find the team in the `#nodejs-doc-kit` channel on the [OpenJS Slack][].
 
-```sh
-npx @doc-kit/cli preview --host localhost --port 3000
-```
+### Deployment
 
-```
-Usage: doc-kit preview [options]
+The [documentation site](https://doc-kit.nodejs.org) is built with doc-kit itself, from [`www/`](www) and [`docs/`](docs), and deployed to [Cloudflare Workers](https://workers.cloudflare.com/) from `main`. Packages are released to npm with [Changesets](https://github.com/changesets/changesets).
 
-Serve the generated docs locally, building first when any `generate` option is
-passed
+## Relevant Links
 
-Options:
-  --port <number>              Port to serve on (default: 3000)
-  --host <host>                Host to listen on (default: "localhost")
-  --config-file <path>         Config file
-  -i, --input <patterns...>    Input file patterns (glob)
-  -t, --target <generator...>  Target generator(s): a built-in name (json,
-                               json-all, json-simple, html-all, man-page,
-                               addon-verify, api-links, orama-db, llms-txt,
-                               llms-txt-full, sitemap, html, section-pages) or
-                               an import specifier for a custom generator
-  --ignore <patterns...>       Ignore file patterns (glob)
-  -o, --output <directory>     The output directory
-  -p, --threads <number>       Number of threads to use (minimum: 1)
-  --chunk-size <number>        Number of items to process per worker thread
-                               (minimum: 1)
-  -v, --version <semver>       Target Node.js version
-  -c, --changelog <url>        Changelog URL or path
-  --git-ref <ref>              Git ref
-  --index <url>                index.md URL or path
-  --minify                     Minify?
-  --type-map <url>             Type map URL or path
-  -h, --help                   display help for command
-```
+[Documentation](https://doc-kit.nodejs.org)
 
-> [!WARNING]
-> The preview server is meant for local testing only. It is not a secure,
-> production-grade server: don't expose it to other machines. To publish your
-> docs, see [Publishing your docs](https://doc-kit.nodejs.org/publishing).
+[Markdown Specification](https://doc-kit.nodejs.org/specification)
 
-## Examples
+[Code of Conduct][]
 
-To generate the [Node.js API docs](https://nodejs.org/api/), use the `html` and `orama-db` (for search) generators. These generators live in the separate [`@doc-kit/generator-react`](packages/react) package, which must be installed alongside this one.
+[Contribution Guidelines][]
 
-```sh
-npx @doc-kit/cli generate \
-  -t html \
-  -t orama-db \
-  -i "path/to/node/doc/api/*.md" \
-  -o out \
-  --index path/to/node/doc/api/index.md
-```
+[Issue Tracker][]
 
-> [!TIP]
-> In order to use the search functionality, you _must_ serve the output directory.
->
-> ```sh
-> npx @doc-kit/cli preview
-> ```
+## Thanks
+
+- Thanks to all contributors and collaborators that make this project possible.
+- Thanks to [Cloudflare](https://cloudflare.com) for providing the infrastructure that serves the doc-kit documentation site.
+- Thanks to [CodSpeed](https://codspeed.io/) for providing the benchmarking platform that catches performance regressions in pull requests.
+- Thanks to [Codecov](https://codecov.io/) for providing code coverage reports.
+
+[code of conduct]: https://github.com/nodejs/admin/blob/main/CODE_OF_CONDUCT.md
+[contribution guidelines]: https://github.com/nodejs/doc-kit/blob/main/CONTRIBUTING.md
+[issue tracker]: https://github.com/nodejs/doc-kit/issues
+[openjs slack]: https://slack.openjsf.org/
