@@ -42,9 +42,16 @@ export async function* generate(inputs, worker) {
   /** Assign IDs in input order before batches fan out to separate workers. */
   async function* documents() {
     const slugger = new GitHubSlugger();
+    const ids = new Map();
 
     for await (const batch of inputs) {
-      yield batch.map(doc => ({ ...doc, api: moduleSlug(doc.path, slugger) }));
+      yield batch.map(doc => {
+        const { path } = doc;
+        if (!ids.has(path)) {
+          ids.set(path, moduleSlug(path, slugger));
+        }
+        return { ...doc, api: ids.get(path) };
+      });
     }
   }
 

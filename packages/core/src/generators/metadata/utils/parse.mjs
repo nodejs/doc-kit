@@ -34,7 +34,7 @@ import {
  * @returns {Array<import('../types').MetadataEntry>}
  */
 export const parseApiDoc = (
-  { path, tree, mdx = false, api = moduleSlug(path) },
+  { path, tree, mdx = false, api: moduleId },
   typeMap
 ) => {
   /**
@@ -45,6 +45,7 @@ export const parseApiDoc = (
 
   // Creates a new Slugger instance for the current API doc file
   const nodeSlugger = createNodeSlugger();
+  const api = moduleId ?? moduleSlug(path);
 
   /**
    * Creates a stable slug for a heading in the current API document.
