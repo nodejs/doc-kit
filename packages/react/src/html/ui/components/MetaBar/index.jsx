@@ -100,7 +100,10 @@ export default ({ metadata, headings = [], readingTime }) => {
         ),
         Contribute: !metadata.synthetic && editThisPage && (
           <>
-            <GitHubIcon className="fill-neutral-700 dark:fill-neutral-100" />
+            <GitHubIcon
+              className="fill-neutral-700 dark:fill-neutral-100"
+              aria-hidden="true"
+            />
 
             <a href={editThisPage}>Edit this page</a>
           </>

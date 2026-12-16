@@ -28,7 +28,7 @@ export default ({ metadata }) => (
         aria-label={`View ${repository} on GitHub`}
         className={styles.ghIconWrapper}
       >
-        <GitHubIcon />
+        <GitHubIcon aria-hidden="true" />
       </a>
     )}
   </NavBar>
