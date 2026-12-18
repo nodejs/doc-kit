@@ -89,6 +89,19 @@ mode. For styles of your own that differ in dark mode, use the
 `[data-theme='dark']` selector, which matches once the `<html>` element is in
 dark mode.
 
+The selected tab of a group of code blocks is in the text color. Set
+`--code-tab-selected` to give it another, such as your accent color:
+
+```css displayName="theme/styles.css"
+:root {
+  --code-tab-selected: var(--color-brand-600);
+}
+
+[data-theme='dark'] {
+  --code-tab-selected: var(--color-brand-400);
+}
+```
+
 The text uses the font in `--font-open-sans`, and code the one in
 `--font-ibm-plex-mono`. They are named after doc-kit's default fonts, but hold
 whatever font stack you give them:

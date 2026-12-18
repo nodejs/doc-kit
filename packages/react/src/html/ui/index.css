@@ -204,19 +204,20 @@ main {
   }
 
   /* Code tabs: the selected tab in the text color, as the neutral brand
-     palette leaves it no brighter than the others, and wrapping rather than
-     scrolling out of view on narrow screens. ui-components styles the
-     selected tab with four classes, hence as many of Radix's attributes. */
-  [role='tablist'] {
+     palette leaves it no brighter than the others, unless the theme sets
+     `--code-tab-selected`, and wrapping rather than scrolling out of view on
+     narrow screens. ui-components styles the selected tab with four classes,
+     hence as many of Radix's attributes. Other tabs keep their own style. */
+  [data-island-name='CodeTabs'] [role='tablist'] {
     flex-wrap: wrap;
 
     > [role='tab'][data-state='active'][aria-selected='true'][data-orientation] {
-      border-bottom-color: var(--color-neutral-900);
-      color: var(--color-neutral-900);
+      border-bottom-color: var(--code-tab-selected, var(--color-neutral-900));
+      color: var(--code-tab-selected, var(--color-neutral-900));
 
       &:where([data-theme='dark'] *) {
-        border-bottom-color: var(--color-white);
-        color: var(--color-white);
+        border-bottom-color: var(--code-tab-selected, var(--color-white));
+        color: var(--code-tab-selected, var(--color-white));
       }
     }
   }
