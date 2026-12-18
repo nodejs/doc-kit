@@ -1,0 +1,6 @@
+# https://docs.socket.dev/docs/socket-yml
+version: 2
+
+githubApp:
+  # Skip the dependency overview comment to reduce PR noise; alerts still post
+  dependencyOverviewEnabled: false
