@@ -1,5 +1,15 @@
 # @doc-kit/core
 
+## 1.5.0
+
+### Minor Changes
+
+- [#1235](https://github.com/nodejs/doc-kit/pull/1235) [`c283105`](https://github.com/nodejs/doc-kit/commit/c283105166c243de3ca1a9c6415c42b1ae832ca1) Thanks [@ovflowd](https://github.com/ovflowd)! - Code is highlighted with fewer grammars by default, as each one takes its own memory on every thread: JavaScript (`js`, `mjs`, `cjs`, `javascript`) with TypeScript's grammar, which already highlights types, and C++ (`cpp`, `c++`) with C's. The Shiki plugin's `langAlias` option takes precedence over these defaults, so `{ cpp: 'cpp', 'c++': 'cpp' }` brings back C++'s own grammar, and aliases now keep working once a grammar with the same aliases is registered. A highlighter's `resolveLanguage` now returns the language code is highlighted as, as its Shiki instance names it (`typescript` for `mjs`): highlight with what it returns. Transformers see that language too.
+
+- [#1152](https://github.com/nodejs/doc-kit/pull/1152) [`1099e55`](https://github.com/nodejs/doc-kit/commit/1099e557bafcec86b603429c8480b4e05d7dbd11) Thanks [@ovflowd](https://github.com/ovflowd)! - Remove the `legacy-html` and `legacy-html-all` generators, now that Node.js builds its API docs with the redesigned `html` generator. The `shiki.config.mjs` export of `@doc-kit/core` and the `coerceSemVer()` and `getCompatibleVersions()` helpers of its `utils/generators.mjs`, which only they used, are removed too
+
+- [#1153](https://github.com/nodejs/doc-kit/pull/1153) [`6810e4d`](https://github.com/nodejs/doc-kit/commit/6810e4d0fb7cb895572efd664214b15ec8594479) Thanks [@ovflowd](https://github.com/ovflowd)! - Remove the `legacy-json` and `legacy-json-all` generators, and with them the `@node-core/doc-kit-legacy` package, now that Node.js builds the JSON of its API docs with the `json` and `json-all` generators
+
 ## 1.4.1
 
 ### Patch Changes
