@@ -1,5 +1,12 @@
 # @doc-kit/typedoc
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [[`c283105`](https://github.com/nodejs/doc-kit/commit/c283105166c243de3ca1a9c6415c42b1ae832ca1), [`1099e55`](https://github.com/nodejs/doc-kit/commit/1099e557bafcec86b603429c8480b4e05d7dbd11), [`6810e4d`](https://github.com/nodejs/doc-kit/commit/6810e4d0fb7cb895572efd664214b15ec8594479)]:
+  - @doc-kit/core@1.5.0
+
 ## 0.2.0
 
 ### Minor Changes

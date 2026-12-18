@@ -1,5 +1,15 @@
 # @doc-kit/cli
 
+## 1.1.4
+
+### Patch Changes
+
+- [#1152](https://github.com/nodejs/doc-kit/pull/1152) [`1099e55`](https://github.com/nodejs/doc-kit/commit/1099e557bafcec86b603429c8480b4e05d7dbd11) Thanks [@ovflowd](https://github.com/ovflowd)! - Remove the `legacy-html` and `legacy-html-all` generators, now that Node.js builds its API docs with the redesigned `html` generator. The `shiki.config.mjs` export of `@doc-kit/core` and the `coerceSemVer()` and `getCompatibleVersions()` helpers of its `utils/generators.mjs`, which only they used, are removed too
+
+- [#1153](https://github.com/nodejs/doc-kit/pull/1153) [`6810e4d`](https://github.com/nodejs/doc-kit/commit/6810e4d0fb7cb895572efd664214b15ec8594479) Thanks [@ovflowd](https://github.com/ovflowd)! - Remove the `legacy-json` and `legacy-json-all` generators, and with them the `@node-core/doc-kit-legacy` package, now that Node.js builds the JSON of its API docs with the `json` and `json-all` generators
+- Updated dependencies [[`c283105`](https://github.com/nodejs/doc-kit/commit/c283105166c243de3ca1a9c6415c42b1ae832ca1), [`1099e55`](https://github.com/nodejs/doc-kit/commit/1099e557bafcec86b603429c8480b4e05d7dbd11), [`6810e4d`](https://github.com/nodejs/doc-kit/commit/6810e4d0fb7cb895572efd664214b15ec8594479)]:
+  - @doc-kit/core@1.5.0
+
 ## 1.1.3
 
 ### Patch Changes
