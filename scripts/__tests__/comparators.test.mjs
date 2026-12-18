@@ -58,6 +58,61 @@ test('file-size comparator reports output changes', async t => {
   assert.match(result, /`result\.txt`/);
 });
 
+test('file-size comparator is silent for insignificant changes', async t => {
+  const { base, head } = await createDirectories(t);
+  const [baseAssets, headAssets] = [base, head].map(dir =>
+    path.join(dir, 'assets')
+  );
+
+  await Promise.all([mkdir(baseAssets), mkdir(headAssets)]);
+  await Promise.all([
+    writeFile(path.join(base, 'page.html'), 'a'.repeat(1000), 'utf8'),
+    writeFile(path.join(head, 'page.html'), 'a'.repeat(1040), 'utf8'),
+    writeFile(path.join(baseAssets, 'Layout-D9uUmzX3.js'), 'x', 'utf8'),
+    writeFile(path.join(headAssets, 'Layout-Zxx8PcGH.js'), 'x', 'utf8'),
+  ]);
+
+  const result = await runComparator('file-size', base, head);
+
+  assert.equal(result, '');
+});
+
+test('file-size comparator reports ambiguous hashed asset additions', async t => {
+  const { base, head } = await createDirectories(t);
+  const [baseAssets, headAssets] = [base, head].map(dir =>
+    path.join(dir, 'assets')
+  );
+
+  await Promise.all([mkdir(baseAssets), mkdir(headAssets)]);
+  await Promise.all([
+    writeFile(path.join(baseAssets, 'chunk-Aaaaaaaa.js'), 'a'.repeat(102400)),
+    writeFile(path.join(headAssets, 'chunk-Aaaaaaaa.js'), 'a'.repeat(102400)),
+    writeFile(path.join(headAssets, 'chunk-Bbbbbbbb.js'), 'b'.repeat(1024)),
+  ]);
+
+  const result = await runComparator('file-size', base, head);
+
+  assert.match(result, /Output size:.*1 file changed · net \+1\.00 KB/);
+  assert.ok(
+    result.includes(
+      `| \`assets${path.sep}chunk-Bbbbbbbb.js\` | — | 1.00 KB | +1.00 KB |`
+    )
+  );
+});
+
+test('file-size comparator reports large absolute changes', async t => {
+  const { base, head } = await createDirectories(t);
+
+  await Promise.all([
+    writeFile(path.join(base, 'page.html'), 'a'.repeat(1024 * 1024), 'utf8'),
+    writeFile(path.join(head, 'page.html'), 'a'.repeat(1034 * 1024), 'utf8'),
+  ]);
+
+  const result = await runComparator('file-size', base, head);
+
+  assert.match(result, /`page\.html` \| 1\.00 MB \| 1\.01 MB \| \+10\.00 KB/);
+});
+
 test('object comparator is silent when output matches', async t => {
   const { base, head } = await createDirectories(t);
 
