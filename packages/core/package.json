@@ -53,7 +53,7 @@
     "@node-core/rehype-shiki": "^1.5.1",
     "@swc/html-wasm": "^1.16.22",
     "@swc/wasm": "^1.16.22",
-    "acorn": "^8.19.0",
+    "acorn": "^8.19.2",
     "cosmiconfig": "^10.0.1",
     "github-slugger": "^2.0.0",
     "mdast-util-slice-markdown": "^2.0.1",
