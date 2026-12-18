@@ -245,8 +245,8 @@ importers:
         specifier: ^1.5.1
         version: 1.5.1(supports-color@10.2.2)
       '@swc/html-wasm':
-        specifier: ^1.16.22
-        version: 1.16.22
+        specifier: ^1.16.30
+        version: 1.16.30
       '@swc/wasm':
         specifier: ^1.16.22
         version: 1.16.22
@@ -2039,8 +2039,8 @@ packages:
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
 
-  '@swc/html-wasm@1.16.22':
-    resolution: {integrity: sha512-ElFGSArm/7AEoJfo/t8+uVQPxMPOXSo6xsCq5FAxeVl6rpOz9+myPeoBvixu57OISFKUiBT2fPS7rXUmAuR7rw==}
+  '@swc/html-wasm@1.16.30':
+    resolution: {integrity: sha512-+MtKv2R5mSvZ+EJAkwbQVyAczPzpTmZOYTlloFh7b1/myOdGrBdtfjwhObSRCY2CZ0ZkBi57Qy49IYKqUj/w+g==}
 
   '@swc/wasm@1.16.22':
     resolution: {integrity: sha512-7wFC6rBgXXiNElVvrBokCD7xgNF6QOMyiEDeQyhcvPgIBc+jWW99FU/E4KScd+NPZBAxwEkj3/a7N9xnu1RI+A==}
@@ -5166,7 +5166,7 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
-  '@swc/html-wasm@1.16.22': {}
+  '@swc/html-wasm@1.16.30': {}
 
   '@swc/wasm@1.16.22': {}
 
