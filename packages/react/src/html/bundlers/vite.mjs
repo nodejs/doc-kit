@@ -399,7 +399,7 @@ export const buildClient = async ({
 
   const outDir = resolve(config.output);
 
-  await viteBuild(
+  const result = await viteBuild(
     createViteConfig({
       sources,
       input: { [CLIENT_NAME]: CLIENT_ENTRY_ID },
@@ -421,9 +421,13 @@ export const buildClient = async ({
 
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 
+  let emitted = result.output.map(({ fileName }) => fileName);
+
   if (!configuredManifest) {
     await rm(manifestPath);
     await rmdir(dirname(manifestPath)).catch(() => {});
+
+    emitted = emitted.filter(file => file !== MANIFEST_NAME);
   }
 
   const entries = Object.values(manifest);
@@ -446,6 +450,7 @@ export const buildClient = async ({
     preloads: collectImports(manifest, chunk),
     stylesheets: [...new Set(stylesheets)],
     fonts,
+    emitted,
   };
 };
 
