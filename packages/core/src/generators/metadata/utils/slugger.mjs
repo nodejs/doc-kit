@@ -36,4 +36,13 @@ export const slug = (title, slugFn = defaultSlugFn) =>
     slugFn(title)
   );
 
+/**
+ * Module IDs skip the Node.js-specific heading replacements.
+ *
+ * @param {string} path
+ * @param {GitHubSlugger} [slugger]
+ */
+export const moduleSlug = (path, slugger = new GitHubSlugger()) =>
+  slugger.slug(path.slice(1).replace('/', '-'));
+
 export default createNodeSlugger;
