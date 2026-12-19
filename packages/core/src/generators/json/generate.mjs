@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import getConfig from '#utils/configuration/index.mjs';
 import { GITHUB_BLOB_URL, populate } from '#utils/configuration/templates.mjs';
-import { withExt, writeJSON } from '#utils/file.mjs';
+import { writeJSON } from '#utils/file.mjs';
 import { groupNodesByModule } from '#utils/generators.mjs';
 
 import { buildDocument } from './utils/document.mjs';
@@ -52,7 +52,7 @@ export async function* generate(input, worker) {
       await Promise.all(
         chunk.map(document =>
           writeJSON(
-            join(config.output, withExt(document.path, 'json')),
+            join(config.output, `${document.path}.json`),
             document,
             config.minify
           )

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -8,11 +9,13 @@ import Ajv from 'ajv';
 
 import { loadGenerator } from '#generators/loader.mjs';
 import { parseApiDoc } from '#generators/metadata/utils/parse.mjs';
+import { setConfig } from '#utils/configuration/index.mjs';
 import { findFiles } from '#utils/glob.mjs';
 import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
 import { getProcessor } from '#utils/markdown/processor.mjs';
 import { QUERIES } from '#utils/queries/index.mjs';
 
+import { generate } from '../generate.mjs';
 import schema from '../schema.json' with { type: 'json' };
 import { buildDocument } from '../utils/document.mjs';
 
@@ -77,6 +80,20 @@ const find = ({ children }, predicate) => {
 };
 
 describe('json', () => {
+  it('writes separate files for dotted document paths', async t => {
+    const output = await mkdtemp(join(tmpdir(), 'doc-kit-json-'));
+    t.after(() => rm(output, { recursive: true, force: true }));
+    await setConfig({ target: ['json'], output });
+
+    const documents = [{ path: '/api.A' }, { path: '/api.B' }];
+    await Array.fromAsync(generate([], { stream: () => [documents] }));
+
+    assert.deepEqual((await readdir(output)).sort(), [
+      'api.A.json',
+      'api.B.json',
+    ]);
+  });
+
   for (const name of findFiles('*.md', { cwd: fileURLToPath(fixtures) })) {
     it(`builds a valid document for ${name}`, async t => {
       const document = await buildFixture(name);
