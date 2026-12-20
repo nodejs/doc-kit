@@ -294,6 +294,15 @@ describe('config.mjs', () => {
       assert.strictEqual(config.web.showSearchBox, true);
     });
 
+    it('should keep the prerelease tag of the version', async () => {
+      const config = await createRunConfiguration({
+        version: 'v27.0.0-alpha.0.3.0',
+      });
+
+      assert.strictEqual(config.global.version.version, '27.0.0-alpha.0.3.0');
+      assert.strictEqual(config.global.version.major, 27);
+    });
+
     it('should transform string values only once', async () => {
       const changelogUrl = 'https://example.com/changelog.md';
       const indexUrl = 'https://example.com/index.md';

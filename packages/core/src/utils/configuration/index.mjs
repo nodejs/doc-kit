@@ -189,9 +189,10 @@ const configureMarkdown = (generator, markdown = {}, global) => {
  * @returns {Promise<import('./types').GlobalConfiguration>}
  */
 const transformConfig = async value => {
-  // Only coerce if it's a string (not already coerced)
+  // Only coerce if it's a string (not already coerced). Prerelease tags are
+  // kept, so an alpha's docs name the alpha (`27.0.0-alpha.0.3.0`).
   if (value.version && typeof value.version === 'string') {
-    value.version = coerce(value.version);
+    value.version = coerce(value.version, { includePrerelease: true });
   }
 
   // Only parse if it's not already parsed
