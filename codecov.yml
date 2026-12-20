@@ -5,3 +5,8 @@ coverage:
     project:
       default:
         target: 80%
+
+comment:
+  # https://docs.codecov.com/docs/pull-request-comments#requiring-changes
+  # Only comment on coverage drops or uncovered lines to reduce PR noise
+  require_changes: 'coverage_drop OR uncovered_patch'

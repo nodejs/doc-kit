@@ -1,0 +1,6 @@
+# https://cursor.com/docs/bugbot#repository-config-file
+version: 1
+
+# Skip the PR summary comment to reduce PR noise; only comment on actual issues
+prSummary:
+  mode: disabled
