@@ -4,7 +4,7 @@ import { afterEach, describe, it, mock } from 'node:test';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
 
 mock.module('../vite.mjs', {
-  namedExports: { createViteBundler: () => 'vite' },
+  exports: { createViteBundler: () => 'vite' },
 });
 
 const { resolveBundler } = await import('../index.mjs');
