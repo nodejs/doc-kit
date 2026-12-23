@@ -3,6 +3,10 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
 
+// Pages are compiled before the library is built, so they import it from this
+// module, next to their directory, which re-exports it once it is
+export const LIBRARY_MODULE = 'page-library.mjs';
+
 /**
  * @typedef {Object} JSXImportConfig
  * @property {string} name - The name of the component to be imported.

@@ -190,9 +190,10 @@ These sit at the top level, next to `target` and `global`:
   untouched, and remove the files whose sources are gone. The state is stored
   in `<output>/.doc-kit/`, which is about as large as the output and
   shouldn't be deployed. When nothing changed at all, no generator runs,
-  provided they [all allow it](./creating-generators.md#incremental-builds)
-  and the configuration holds no functions. After an interrupted build, every file is written
-  again. **Default:** `false`. **Experimental:** the option and the
+  provided they [all allow it](./creating-generators.md#incremental-builds),
+  they and the Markdown plugins are installed packages, and the configuration
+  holds no functions. After an interrupted build, every file is written again.
+  **Default:** `false`. **Experimental:** the option and the
   directory's format may change.
 
 Each worker's heap is limited to 512 MB. If a build runs out of memory, lower

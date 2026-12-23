@@ -11,6 +11,10 @@ export const MANIFEST_FILE = 'manifest.json';
 // What the last run was asked to build and the files it read and wrote
 export const RUN_FILE = 'run.json';
 
+// Environment variables that can change an output: Node.js's mode, and the
+// ones Vite exposes to the components
+export const ENVIRONMENT = /^(?:NODE_ENV$|VITE_)/;
+
 // Hex characters kept from each sha256 digest (128 bits)
 export const KEY_LENGTH = 32;
 

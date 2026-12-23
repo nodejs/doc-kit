@@ -6,6 +6,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 import { readJSON, writeFile, writeJSON } from '#utils/file.mjs';
 
@@ -115,6 +116,21 @@ describe('createIncrementalStore', () => {
     assert.deepEqual(await readdir(join(output, STATE_DIRECTORY)), [
       'manifest.json',
     ]);
+  });
+});
+
+describe('track', () => {
+  it('returns the tracked files on save, `file:` URLs as paths', async context => {
+    const output = await createOutput(context);
+    const { store, section } = await open(output);
+    const path = join(output, 'map.json');
+
+    section.track(path, 'https://nodejs.org/map.json');
+    section.track(pathToFileURL(path), pathToFileURL(path).href);
+
+    const tracked = await store.save();
+
+    assert.deepEqual(tracked, [path, 'https://nodejs.org/map.json']);
   });
 });
 

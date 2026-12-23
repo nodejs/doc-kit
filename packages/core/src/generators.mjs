@@ -144,7 +144,13 @@ const createGenerator = () => {
   const runGenerators = async configuration => {
     const { target, threads, discardResults } = configuration;
 
-    const run = openRun(configuration);
+    // Resolve shorthand names and load the full dependency closure up front,
+    // so scheduling below is fully synchronous.
+    const generators = await loadGenerators(
+      target.map(resolveGeneratorSpecifier)
+    );
+
+    const run = await openRun(configuration, generators);
     const upToDate = await run?.isUpToDate();
 
     if (upToDate) {
@@ -152,12 +158,6 @@ const createGenerator = () => {
 
       return undefined;
     }
-
-    // Resolve shorthand names and load the full dependency closure up front,
-    // so scheduling below is fully synchronous.
-    const generators = await loadGenerators(
-      target.map(resolveGeneratorSpecifier)
-    );
 
     // Work out who reads from whom once generators declaring a `dependent`
     // have been spliced in, and which generators the run finally collects.
@@ -194,13 +194,7 @@ const createGenerator = () => {
 
     const tracked = await incremental.save();
 
-    const pure = generators
-      .values()
-      .every(generator => generator.incremental?.pure);
-
-    if (pure) {
-      await run?.save(tracked);
-    }
+    await run?.save(tracked);
 
     await pool.destroy();
 

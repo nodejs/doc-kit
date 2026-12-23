@@ -1,7 +1,9 @@
 'use strict';
 
-import { globSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+
+import { ENVIRONMENT } from './constants.mjs';
 
 // Written by every install, so they stand for the packages in `node_modules`
 const INSTALL_MARKERS = [
@@ -11,14 +13,40 @@ const INSTALL_MARKERS = [
 ];
 
 /**
+ * Describes a path's current state. The change time also moves when a file is
+ * replaced by one with an older modification time, such as a package's.
+ *
  * @param {string} path
- * @returns {string | null} The path's size and modification time, or `null`
- * when it doesn't exist
+ * @returns {string | null} `null` when the path doesn't exist
  */
 const stamp = path => {
   const stats = statSync(path, { throwIfNoEntry: false });
 
-  return stats ? `${stats.size}:${stats.mtimeMs}` : null;
+  return stats ? `${stats.size}:${stats.ctimeMs}` : null;
+};
+
+/**
+ * Lists everything under a directory, hidden files included.
+ *
+ * @param {string} path
+ * @returns {Array<import('node:fs').Dirent>} Nothing when the path isn't a
+ * directory
+ */
+const readEntries = path =>
+  statSync(path, { throwIfNoEntry: false })?.isDirectory()
+    ? readdirSync(path, { recursive: true, withFileTypes: true })
+    : [];
+
+/**
+ * @param {string} directory
+ * @returns {Array<string>} The directory and each one above it
+ */
+const listAncestors = directory => {
+  const parent = dirname(directory);
+
+  return parent === directory
+    ? [directory]
+    : [directory, ...listAncestors(parent)];
 };
 
 /**
@@ -32,6 +60,8 @@ export const takeSnapshot = paths =>
   Object.fromEntries(Array.from(new Set(paths), path => [path, stamp(path)]));
 
 /**
+ * Whether every path is still as it was recorded.
+ *
  * @param {import('./types').Snapshot} snapshot
  * @returns {boolean}
  */
@@ -59,31 +89,40 @@ export const isModifiedSince = (paths, time) =>
  */
 export const listRecursively = path => [
   resolve(path),
-  ...globSync('**/*', { cwd: path }).map(entry => resolve(path, entry)),
+  ...readEntries(path).map(entry => resolve(entry.parentPath, entry.name)),
 ];
 
 /**
- * Lists the files package managers write on every install, for the working
- * directory and each directory above it.
+ * Lists the files under a directory.
  *
+ * @param {string} directory
  * @returns {Array<string>}
  */
-export const listInstallMarkers = () => {
-  const markers = [];
+export const listFiles = directory =>
+  readEntries(directory)
+    .filter(entry => entry.isFile())
+    .map(entry => resolve(entry.parentPath, entry.name));
 
-  let directory = process.cwd();
-  let parent = dirname(directory);
+/**
+ * Lists the files package managers write on every install, for directories
+ * and each directory above them.
+ *
+ * @param {...string} directories
+ * @returns {Array<string>}
+ */
+export const listInstallMarkers = (...directories) =>
+  directories
+    .flatMap(listAncestors)
+    .flatMap(directory =>
+      INSTALL_MARKERS.map(marker => join(directory, 'node_modules', marker))
+    );
 
-  for (;;) {
-    for (const marker of INSTALL_MARKERS) {
-      markers.push(join(directory, 'node_modules', marker));
-    }
-
-    if (parent === directory) {
-      return markers;
-    }
-
-    directory = parent;
-    parent = dirname(directory);
-  }
-};
+/**
+ * Reads the environment variables that can change an output.
+ *
+ * @returns {Array<[string, string]>}
+ */
+export const readEnvironment = () =>
+  Object.entries(process.env)
+    .filter(([name]) => ENVIRONMENT.test(name))
+    .sort();

@@ -42,6 +42,8 @@ export type ReuseOptions<T, R> = KeyOptions<T> & {
 
 // A generator's section of the incremental state
 export type IncrementalSection = {
+  // Whether incremental building is on
+  enabled: boolean;
   // Yields one result per item, in order. Results the previous build stored
   // under the same key are loaded; `make` receives only the other items, and
   // must yield one result for each, in order. New results are stored under
@@ -56,11 +58,9 @@ export type IncrementalSection = {
   partition<T>(items: Array<T>, options: PartitionOptions<T>): Partition<T>;
   // Tracks files that don't belong to an item, such as assets
   record(label: string, ...files: Array<string>): void;
-  // Whether incremental building is on
-  enabled: boolean;
   // Tells which files, directories or URLs the generator read besides its
   // input, so a run after one of them changes isn't skipped
-  track(...files: Array<string>): void;
+  track(...files: Array<string | URL>): void;
   // Hashes values computed at run time into every key. Must be called before
   // the first `reuse` or `partition`; `compute` only runs when enabled
   salt(compute: () => Array<KeyPart> | Promise<Array<KeyPart>>): Promise<void>;
@@ -73,8 +73,8 @@ export type IncrementalOptions<I = any> = {
   // Configuration keys that don't affect the output, excluded from the salt
   omit?: Array<string>;
   // Whether the output only depends on the input, the configuration and what
-  // the generator passes to `track`. A run whose generators are all pure is
-  // skipped when none of it changed
+  // the generator passes to `track`. A run whose generators are all pure, and
+  // from installed packages, is skipped when none of it changed
   pure?: boolean;
   // Every field of the results `reuse` stores, to only load a stored result
   // once one of its fields is read. For results other generators often skip
@@ -101,7 +101,7 @@ export type IncrementalStore = {
   save(): Promise<Array<string>>;
 };
 
-// The state of files, by path: size and modification time, or `null` for one
+// The state of files, by path: size and change time, or `null` for one
 // that doesn't exist
 export type Snapshot = Record<string, string | null>;
 

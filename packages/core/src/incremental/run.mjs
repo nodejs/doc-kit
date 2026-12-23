@@ -1,56 +1,89 @@
 'use strict';
 
-import { globSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+import { SemVer } from 'semver';
+
+import { getGeneratorModule } from '#generators/loader.mjs';
+import { enforceArray } from '#utils/array.mjs';
 import { findFiles } from '#utils/glob.mjs';
+import { PLUGIN_LISTS } from '#utils/markdown/constants.mjs';
+import { isPlainObject } from '#utils/misc.mjs';
 
 import { RUN_FILE, SCHEMA, STATE_DIRECTORY } from './constants.mjs';
 import { hash } from './hash.mjs';
 import {
   isModifiedSince,
   isUnchanged,
+  listFiles,
   listInstallMarkers,
+  readEnvironment,
   takeSnapshot,
 } from './snapshot.mjs';
 
 /**
- * Whether a configuration holds values JSON leaves out, such as a bundler's
- * functions, so a change to them would go unnoticed.
+ * Whether JSON holds all of a configuration. It leaves out functions, and most
+ * of what a class instance does, so a change to them would go unnoticed.
  *
  * @param {unknown} value
  * @returns {boolean}
  */
-const isOpaque = value => {
+const isComparable = value => {
   if (typeof value !== 'object' || value === null) {
-    return typeof value === 'function';
+    return typeof value !== 'function';
   }
 
+  if (Array.isArray(value) || isPlainObject(value) || value instanceof SemVer) {
+    return Object.values(value).every(isComparable);
+  }
+
+  return value instanceof URL;
+};
+
+/**
+ * Whether a module belongs to an installed package, which only changes with an
+ * install. A local one, or anything it imports, can change at any time.
+ *
+ * @param {string} url
+ * @returns {boolean}
+ */
+const isInstalled = url => url.includes('/node_modules/');
+
+/**
+ * Whether a generator only depends on what a run records.
+ *
+ * @param {GeneratorMetadata} generator
+ * @param {import('../utils/configuration/types').Configuration} configuration
+ * @returns {boolean}
+ */
+const isPredictable = (generator, configuration) => {
+  const { name, incremental } = generator;
+  const { markdown } = configuration[name] ?? {};
+
+  const plugins = PLUGIN_LISTS.flatMap(list => markdown?.[list] ?? []).map(
+    entry => enforceArray(entry)[0]
+  );
+
   return (
-    value instanceof RegExp ||
-    value instanceof Map ||
-    value instanceof Set ||
-    Object.values(value).some(isOpaque)
+    incremental?.pure === true &&
+    [getGeneratorModule(generator), ...plugins].every(isInstalled)
   );
 };
 
 /**
- * Hashes what a run is asked to build: its configuration and its input files.
+ * Lists the input files of every generator.
  *
  * @param {import('../utils/configuration/types').Configuration} configuration
- * @returns {string}
+ * @returns {Array<string>}
  */
-const fingerprint = configuration => {
+const listInputs = configuration => {
   const files = Object.values(configuration)
     .filter(config => config?.input)
     .flatMap(({ input, ignore }) => findFiles(input, { ignore }));
 
-  const contents = [...new Set(files)]
-    .sort()
-    .flatMap(file => [file, readFileSync(file)]);
-
-  return hash(SCHEMA, process.version, configuration, ...contents);
+  return [...new Set(files)].sort();
 };
 
 /**
@@ -65,31 +98,30 @@ const listOutputs = configuration => {
     .map(({ output }) => resolve(output));
 
   return [...new Set(directories)].flatMap(directory => {
-    const state = join(directory, STATE_DIRECTORY);
+    const state = join(directory, STATE_DIRECTORY) + sep;
 
-    return globSync('**/*', { cwd: directory, withFileTypes: true })
-      .filter(entry => entry.isFile())
-      .map(entry => join(entry.parentPath, entry.name))
-      .filter(file => !file.startsWith(state + sep));
+    return listFiles(directory).filter(file => !file.startsWith(state));
   });
 };
 
 /**
  * Opens the record of the previous run, to tell whether this one has anything
- * to do before any generator is loaded.
+ * to do before any generator starts.
  *
  * @param {import('../utils/configuration/types').Configuration} configuration
- * @returns {import('./types').Run | undefined} Nothing when the run can't be
- * skipped: its results are read, or its configuration can't be compared
+ * @param {Map<string, GeneratorMetadata>} generators - Every generator of the run
+ * @returns {Promise<import('./types').Run | undefined>} Nothing when the run
+ * can't be skipped: its results are read, or not all it depends on is known
  */
-export const openRun = configuration => {
+export const openRun = async (configuration, generators) => {
   const { experimentalIncremental, discardResults, global } = configuration;
 
   if (
     !experimentalIncremental ||
     !discardResults ||
     !global?.output ||
-    isOpaque(configuration)
+    !isComparable(configuration) ||
+    !generators.values().every(entry => isPredictable(entry, configuration))
   ) {
     return undefined;
   }
@@ -98,7 +130,17 @@ export const openRun = configuration => {
 
   // Taken before anything is read, so an edit during the build isn't missed
   const started = Date.now();
-  const key = fingerprint(configuration);
+
+  const inputs = listInputs(configuration);
+  const contents = await Promise.all(inputs.map(file => readFile(file)));
+
+  const key = hash(
+    SCHEMA,
+    process.version,
+    readEnvironment(),
+    configuration,
+    ...inputs.flatMap((file, index) => [file, contents[index]])
+  );
 
   return {
     /** @type {import('./types').Run['isUpToDate']} */
@@ -117,13 +159,18 @@ export const openRun = configuration => {
     async save(tracked) {
       const remote = tracked.some(file => /^https?:/i.test(file));
 
-      if (remote || isModifiedSince(tracked, started)) {
+      if (remote || isModifiedSince([...inputs, ...tracked], started)) {
         return;
       }
 
+      const modules = Array.from(generators.values(), generator =>
+        fileURLToPath(getGeneratorModule(generator))
+      );
+
       const files = takeSnapshot([
         ...listOutputs(configuration),
-        ...listInstallMarkers(),
+        ...listInstallMarkers(process.cwd(), ...modules.map(dirname)),
+        ...modules,
         ...tracked,
       ]);
 

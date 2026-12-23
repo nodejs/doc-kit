@@ -12,12 +12,13 @@ import {
 } from '@doc-kit/core/incremental/snapshot.mjs';
 
 /**
- * Creates the cache of the last built component library and client assets. It
- * is only good while every file the bundler read, and every client file it
+ * Creates the cache of the last built component library and client assets. A
+ * build is only good while every file the bundler read, and every client file it
  * wrote, is as it was.
  *
  * @param {string} output - The output directory
  * @param {string} key - A hash of what the bundler is asked to build
+ * @returns {import('../types').BundleCache}
  */
 export const createBundleCache = (output, key) => {
   const directory = join(output, STATE_DIRECTORY, 'html-bundle');
@@ -27,53 +28,43 @@ export const createBundleCache = (output, key) => {
   const started = Date.now();
 
   return {
-    /**
-     * Restores the library, if nothing changed since it was built.
-     *
-     * @param {string} libraryDir - Where to restore it
-     * @returns {Promise<import('../types').CachedBundle | undefined>}
-     */
+    /** @type {import('../types').BundleCache['restore']} */
     async restore(libraryDir) {
       try {
         const content = await readFile(record, 'utf-8');
-        const bundle = JSON.parse(content);
+        const { key: previousKey, files, ...bundles } = JSON.parse(content);
 
-        if (bundle.key !== key || !isUnchanged(bundle.files)) {
+        if (previousKey !== key || !isUnchanged(files)) {
           return undefined;
         }
 
         await cp(library, libraryDir, { recursive: true });
 
-        return bundle;
+        return bundles;
       } catch {
         return undefined;
       }
     },
 
-    /**
-     * Stores a library that was just built.
-     *
-     * @param {string} libraryDir - Where it was built
-     * @param {Omit<import('../types').CachedBundle, 'key' | 'files'>} bundle
-     */
-    async store(libraryDir, bundle) {
+    /** @type {import('../types').BundleCache['store']} */
+    async store(libraryDir, bundles) {
       // The record goes first and comes back last, so an interrupted build
       // leaves none
       await rm(directory, { recursive: true, force: true });
 
-      if (isModifiedSince(bundle.inputs, started)) {
+      if (isModifiedSince(bundles.inputs, started)) {
         return;
       }
 
       const files = takeSnapshot([
-        ...bundle.inputs,
-        ...bundle.assets.emitted.map(file => join(output, file)),
-        ...listInstallMarkers(),
+        ...bundles.inputs,
+        ...bundles.assets.emitted.map(file => join(output, file)),
+        ...listInstallMarkers(process.cwd(), import.meta.dirname),
       ]);
 
       await mkdir(directory, { recursive: true });
       await cp(libraryDir, library, { recursive: true });
-      await writeFile(record, JSON.stringify({ ...bundle, key, files }));
+      await writeFile(record, JSON.stringify({ ...bundles, key, files }));
     },
   };
 };

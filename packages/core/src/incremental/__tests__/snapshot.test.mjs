@@ -1,14 +1,16 @@
 'use strict';
 
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeEach, afterEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import {
   isModifiedSince,
   isUnchanged,
+  listFiles,
+  listInstallMarkers,
   listRecursively,
   takeSnapshot,
 } from '../snapshot.mjs';
@@ -48,19 +50,45 @@ describe('snapshots', () => {
     assert.equal(isUnchanged(removed), false);
   });
 
-  it('lists a directory with everything under it', async () => {
-    const nested = join(directory, 'nested');
+  it('notices a file replaced by one of the same size and modification time', async () => {
+    const { atime, mtime } = await stat(file);
+    const snapshot = takeSnapshot([file]);
+
+    await writeFile(file, 'b');
+    await utimes(file, atime, mtime);
+
+    assert.equal(isUnchanged(snapshot), false);
+  });
+
+  it('lists a directory with everything under it, hidden files included', async () => {
+    const nested = join(directory, '.nested');
 
     await mkdir(nested);
     await writeFile(join(nested, 'c.txt'), 'c');
 
     assert.deepEqual(listRecursively(directory).toSorted(), [
       directory,
-      file,
       nested,
       join(nested, 'c.txt'),
+      file,
     ]);
     assert.deepEqual(listRecursively(file), [file]);
+    assert.deepEqual(listFiles(directory).toSorted(), [
+      join(nested, 'c.txt'),
+      file,
+    ]);
+    assert.deepEqual(listFiles(join(directory, 'none')), []);
+  });
+
+  it('lists install markers for a directory and each one above it', () => {
+    const markers = listInstallMarkers(directory);
+
+    assert.ok(
+      markers.includes(join(directory, 'node_modules', '.modules.yaml'))
+    );
+    assert.ok(
+      markers.includes(join(tmpdir(), 'node_modules', '.package-lock.json'))
+    );
   });
 
   it('tells what was modified after a point in time', async () => {

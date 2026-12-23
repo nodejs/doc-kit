@@ -1,9 +1,9 @@
 'use strict';
 
-import { readFileSync } from 'node:fs';
 import {
   mkdir,
   readdir,
+  readFile,
   rename,
   rm,
   rmdir,
@@ -11,6 +11,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { deserialize, serialize } from 'node:v8';
 
 import logger from '#logger/index.mjs';
@@ -20,6 +21,7 @@ import { isAsyncIterable, omitKeys } from '#utils/misc.mjs';
 
 import { SALT_CONFIG_OMIT, STATE_DIRECTORY } from './constants.mjs';
 import { hash, trace } from './hash.mjs';
+import { createLazyResult, createReadError } from './lazy.mjs';
 
 const incrementalLogger = logger.child('incremental');
 
@@ -104,30 +106,6 @@ const removeFiles = async (output, files) => {
       }
     }
   }
-};
-
-/**
- * Creates a stored result that is only loaded once one of its fields is read.
- * Its fields are getters rather than a proxy's, so it can still be sent to a
- * worker, which gets a plain copy.
- *
- * @param {Array<string>} fields - Every field of the result
- * @param {() => object} load
- * @returns {object}
- */
-const createLazyResult = (fields, load) => {
-  let result;
-
-  const descriptors = fields.map(field => [
-    field,
-    {
-      enumerable: true,
-      /** @returns {unknown} */
-      get: () => (result ??= load())[field],
-    },
-  ]);
-
-  return Object.defineProperties({}, Object.fromEntries(descriptors));
 };
 
 /**
@@ -238,36 +216,27 @@ export const createSection = async (
   };
 
   /**
-   * Loads the result stored under a key.
+   * Loads the result stored under a key, now or, for a generator that lists
+   * its results' `fields`, once one of them is read.
    *
    * @param {string} key
-   * @returns {unknown}
+   * @returns {Promise<unknown>}
    */
-  const load = key => {
+  const load = async key => {
     const file = join(resultsDirectory, key);
 
+    if (options.fields) {
+      return createLazyResult(file, options.fields);
+    }
+
     try {
-      const data = readFileSync(file);
+      const data = await readFile(file);
 
       return deserialize(data);
     } catch (cause) {
-      throw new Error(`Cannot read ${file}; delete it and build again`, {
-        cause,
-      });
+      throw createReadError(file, cause);
     }
   };
-
-  /**
-   * Gets the result stored under a key, now or, for a generator that lists its
-   * results' `fields`, once it is used.
-   *
-   * @param {string} key
-   * @returns {unknown}
-   */
-  const retrieve = key =>
-    options.fields
-      ? createLazyResult(options.fields, () => load(key))
-      : load(key);
 
   /** @type {import('./types').IncrementalSection} */
   const section = {
@@ -377,7 +346,7 @@ export const createSection = async (
               return slot.result;
             }
 
-            return file ? read(join(output, slot.path)) : retrieve(slot.key);
+            return file ? read(join(output, slot.path)) : load(slot.key);
           })
         );
 
@@ -414,8 +383,8 @@ export const createSection = async (
 
     /** @type {import('./types').IncrementalSection['track']} */
     track(...files) {
-      for (const file of files) {
-        tracked.add(file);
+      for (const file of files.map(String)) {
+        tracked.add(file.startsWith('file:') ? fileURLToPath(file) : file);
       }
     },
 

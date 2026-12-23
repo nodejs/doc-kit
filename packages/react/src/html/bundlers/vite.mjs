@@ -118,7 +118,8 @@ export const createVirtualModulesPlugin = sources => {
 
 /**
  * Creates a Vite plugin that collects every file a build reads: its modules,
- * the stylesheets those import, which aren't modules, and its assets.
+ * and what isn't one, which is the stylesheets those import, the assets and
+ * the `.env` files.
  *
  * @param {Set<string>} inputs - Where to add them
  * @returns {import('vite').Plugin}
@@ -128,6 +129,21 @@ const createInputsPlugin = inputs => {
 
   return {
     name: 'doc-kit:inputs',
+    /**
+     * Adds the assets small enough to be inlined, which the bundle doesn't
+     * list. Vite calls this for each asset, and applies its own limit when
+     * nothing is returned.
+     *
+     * @returns {import('vite').UserConfig}
+     */
+    config: () => ({
+      build: {
+        /** @param {string} file */
+        assetsInlineLimit(file) {
+          inputs.add(resolve(file));
+        },
+      },
+    }),
     /**
      * Keeps the configuration stylesheets are resolved with.
      *
@@ -162,7 +178,20 @@ const createInputsPlugin = inputs => {
         .flatMap(({ originalFileNames = [] }) => originalFileNames)
         .map(file => resolve(config.root, file));
 
-      for (const file of [...files, ...imported.flat(), ...assets]) {
+      // Missing ones too, so adding one is noticed
+      const { envDir, mode } = config;
+      const environment = envDir
+        ? ['.env', '.env.local', `.env.${mode}`, `.env.${mode}.local`].map(
+            name => join(envDir, name)
+          )
+        : [];
+
+      for (const file of [
+        ...files,
+        ...imported.flat(),
+        ...assets,
+        ...environment,
+      ]) {
         inputs.add(resolve(file));
       }
     },

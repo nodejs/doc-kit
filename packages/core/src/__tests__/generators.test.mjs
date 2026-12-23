@@ -180,6 +180,11 @@ const syntheticGenerators = {
       return { disabled: incremental === DISABLED_SECTION };
     },
   },
+  'gen-pure': {
+    name: 'gen-pure',
+    incremental: { pure: true },
+    generate: async () => record('gen-pure'),
+  },
   'gen-fail': {
     name: 'gen-fail',
     dependsOn: 'metadata',
@@ -193,6 +198,7 @@ const syntheticGenerators = {
 mock.module('../generators/loader.mjs', {
   exports: {
     resolveGeneratorSpecifier: specifier => specifier,
+    getGeneratorModule: ({ name }) => `file:///node_modules/${name}/index.mjs`,
     loadGenerator: async specifier => syntheticGenerators[specifier],
     loadGenerators: async targets => {
       const generators = new Map();
@@ -460,6 +466,27 @@ describe('createGenerator orchestration', () => {
 
       assert.deepStrictEqual(results, [{ disabled: true }]);
       assert.equal(existsSync(manifestPath(output)), false);
+    });
+
+    it('skips a run of pure generators when nothing changed', async context => {
+      const output = await createOutput(context);
+      const configuration = {
+        target: ['gen-pure'],
+        threads: 1,
+        experimentalIncremental: true,
+        discardResults: true,
+        global: { output },
+        'gen-pure': { output },
+      };
+
+      await createGenerator().runGenerators(configuration);
+      await createGenerator().runGenerators(configuration);
+
+      assert.equal(runs['gen-pure'], 1);
+
+      await createGenerator().runGenerators({ ...configuration, threads: 2 });
+
+      assert.equal(runs['gen-pure'], 2);
     });
   });
 });

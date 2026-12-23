@@ -1,4 +1,5 @@
 import type { MetadataEntry } from '@doc-kit/core/generators/metadata/types';
+import type { IncrementalSection } from '@doc-kit/core/incremental/types';
 import type { GlobalConfiguration } from '@doc-kit/core/utils/configuration/types';
 import type NavBar from '@node-core/ui-components/Containers/NavBar';
 import type SideBar from '@node-core/ui-components/Containers/Sidebar';
@@ -63,20 +64,38 @@ export type ClientAssets = {
   emitted?: Array<string>;
 };
 
-// The last built component library and client assets
-export type CachedBundle = {
-  key: string;
-  files: import('@doc-kit/core/incremental/types').Snapshot;
-  // The files the bundler read
+// The built component library and client assets
+export type Bundles = {
+  // The files the bundler read, when they are known
   inputs: Array<string>;
   assets: ClientAssets;
   // The library's module, relative to its directory
-  entry: string;
+  libraryPath: string;
+};
+
+export type BundleOptions = {
+  // Every page's metadata, in the site's order
+  heads: Array<MetadataEntry>;
+  config: ResolvedWebConfiguration;
+  // Where to build the library
+  libraryDir: string;
+  // The sources of the component library and of the client entry
+  library: string;
+  client: string;
+  loadBundler: () => Promise<WebBundler>;
+  incremental: IncrementalSection;
+  // Whether the previous build's bundles can be used
+  reusable: boolean;
+};
+
+// The last built bundles
+export type BundleCache = {
+  // Copies the library to a directory, if nothing changed since it was built
+  restore(libraryDir: string): Promise<Bundles | undefined>;
+  store(libraryDir: string, bundles: Bundles): Promise<void>;
 };
 
 export type ServerBundleOptions = {
-  // The default adapter adds the files it reads here
-  inputs?: Set<string>;
   // The component library's source: re-exports of every component, the JSX
   // runtime (`h`, `Fragment`) and `renderToStringAsync`.
   entry: string;
@@ -85,17 +104,19 @@ export type ServerBundleOptions = {
   // Where to write the built library.
   outDir: string;
   config: ResolvedWebConfiguration;
+  // The default adapter adds the files it reads here
+  inputs?: Set<string>;
 };
 
 export type ClientBundleOptions = {
-  // The default adapter adds the files it reads here
-  inputs?: Set<string>;
   // The client-side program every page loads, hydrating its server-rendered
   // markup.
   entry: string;
   // In-memory modules that the bundler must make available to the entry.
   virtualImports: Record<string, string>;
   config: ResolvedWebConfiguration;
+  // The default adapter adds the files it reads here
+  inputs?: Set<string>;
 };
 
 export type WebBundler = {

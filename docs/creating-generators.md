@@ -260,8 +260,8 @@ the key under `incremental`:
   version.
 - `pure` {boolean} Whether the output only depends on the input, the
   configuration and the files passed to `track`. When that holds for every
-  generator of a run and nothing changed, the run is skipped. **Default:**
-  `false`.
+  generator of a run, all of them are installed packages, and nothing changed,
+  the run is skipped. **Default:** `false`.
 - `fields` {string[]} Every field of the results `reuse` stores. A stored
   result is then only loaded once one of them is read.
 
