@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  A documentation toolkit for APIs: Markdown in, a website with search, JSON, <code>llms.txt</code> and man pages out
+  The toolkit behind the <a href="https://nodejs.org/api">Node.js API docs</a>: Markdown in, a website with search, JSON, <code>llms.txt</code> and man pages out
 </p>
 
 <p align="center">
@@ -36,9 +36,9 @@
 
 ## What is this repo?
 
-[doc-kit](https://doc-kit.nodejs.org) reads the API described in your Markdown and MDX (its methods, typed parameters, history and stability) and turns it into documentation: a static website with search, JSON described by a schema, `llms.txt` for language models, man pages, and any other format a generator can write.
+[doc-kit](https://doc-kit.nodejs.org) is the tooling that builds the [Node.js API reference](https://nodejs.org/api). It reads the API described in your Markdown and MDX (its methods, typed parameters, history and stability) and turns it into documentation: a static website with search, JSON described by a schema, `llms.txt` for language models, man pages, and any other format a generator can write.
 
-doc-kit is a standalone project within the [Node.js organization](https://github.com/nodejs), maintained by the Node.js Web Infrastructure team. It builds the [Node.js API reference](https://nodejs.org/api), but it isn't tied to Node.js: any project with an API to document can use it.
+doc-kit is a standalone project within the [Node.js organization](https://github.com/nodejs), maintained by the Node.js Web Infrastructure team. It isn't tied to Node.js: any project with an API to document can use it.
 
 ```bash
 npm install --save-dev @doc-kit/cli @doc-kit/generator-react
