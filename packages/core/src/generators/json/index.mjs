@@ -22,7 +22,7 @@ export default {
 
   hasParallelProcessor: true,
 
-  incremental: { salt: [SCHEMA_VERSION] },
+  incremental: { pure: true, salt: [SCHEMA_VERSION] },
 
   markdown: {
     remarkPlugins: [

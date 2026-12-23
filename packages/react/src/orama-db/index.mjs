@@ -15,5 +15,7 @@ export default {
 
   dependsOn: '@doc-kit/core/metadata',
 
+  incremental: { pure: true },
+
   generate,
 };

@@ -63,7 +63,20 @@ export type ClientAssets = {
   emitted?: Array<string>;
 };
 
+// The last built component library and client assets
+export type CachedBundle = {
+  key: string;
+  files: import('@doc-kit/core/incremental/types').Snapshot;
+  // The files the bundler read
+  inputs: Array<string>;
+  assets: ClientAssets;
+  // The library's module, relative to its directory
+  entry: string;
+};
+
 export type ServerBundleOptions = {
+  // The default adapter adds the files it reads here
+  inputs?: Set<string>;
   // The component library's source: re-exports of every component, the JSX
   // runtime (`h`, `Fragment`) and `renderToStringAsync`.
   entry: string;
@@ -75,6 +88,8 @@ export type ServerBundleOptions = {
 };
 
 export type ClientBundleOptions = {
+  // The default adapter adds the files it reads here
+  inputs?: Set<string>;
   // The client-side program every page loads, hydrating its server-rendered
   // markup.
   entry: string;

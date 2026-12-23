@@ -68,6 +68,8 @@ export const createIncrementalStore = ({ enabled }) => {
 
     /** @type {import('./types').IncrementalStore['save']} */
     async save() {
+      const tracked = new Set();
+
       for (const [output, opened] of directories) {
         const { previous, sections } = await opened;
 
@@ -75,7 +77,12 @@ export const createIncrementalStore = ({ enabled }) => {
         const generators = { ...previous.generators };
 
         for (const [name, section] of sections) {
-          const outputs = await (await section).close();
+          const { tracked: files, close } = await section;
+          const outputs = await close();
+
+          for (const file of files) {
+            tracked.add(file);
+          }
 
           if (Object.keys(outputs).length > 0) {
             generators[name] = outputs;
@@ -91,6 +98,8 @@ export const createIncrementalStore = ({ enabled }) => {
           generators: Object.keys(generators),
         });
       }
+
+      return [...tracked];
     },
   };
 };

@@ -1,12 +1,15 @@
+import { existsSync } from 'node:fs';
 import { readFile, rm, rmdir } from 'node:fs/promises';
-import { dirname, join, posix, resolve } from 'node:path';
+import { dirname, isAbsolute, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   build as viteBuild,
   defaultClientConditions,
   defaultServerConditions,
+  isCSSRequest,
   mergeConfig,
+  preprocessCSS,
   transformWithOxc,
 } from 'vite';
 
@@ -114,6 +117,59 @@ export const createVirtualModulesPlugin = sources => {
 };
 
 /**
+ * Creates a Vite plugin that collects every file a build reads: its modules,
+ * the stylesheets those import, which aren't modules, and its assets.
+ *
+ * @param {Set<string>} inputs - Where to add them
+ * @returns {import('vite').Plugin}
+ */
+const createInputsPlugin = inputs => {
+  let config;
+
+  return {
+    name: 'doc-kit:inputs',
+    /**
+     * Keeps the configuration stylesheets are resolved with.
+     *
+     * @param {import('vite').ResolvedConfig} resolved
+     */
+    configResolved(resolved) {
+      config = resolved;
+    },
+    /**
+     * Adds the files once they are all known.
+     *
+     * @param {unknown} _
+     * @param {import('vite').Rollup.OutputBundle} bundle
+     */
+    async generateBundle(_, bundle) {
+      const modules = Array.from(this.getModuleIds(), id => id.split('?')[0]);
+
+      const files = modules.filter(
+        file => isAbsolute(file) && existsSync(file)
+      );
+
+      const imports = files.filter(isCSSRequest).map(async file => {
+        const code = await readFile(file, 'utf8');
+        const { deps } = await preprocessCSS(code, file, config);
+
+        return [...(deps ?? [])];
+      });
+
+      const imported = await Promise.all(imports);
+
+      const assets = Object.values(bundle)
+        .flatMap(({ originalFileNames = [] }) => originalFileNames)
+        .map(file => resolve(config.root, file));
+
+      for (const file of [...files, ...imported.flat(), ...assets]) {
+        inputs.add(resolve(file));
+      }
+    },
+  };
+};
+
+/**
  * Produces the complete inline Vite config for one generator build.
  * User configuration is merged first; generator invariants are then applied.
  *
@@ -124,6 +180,7 @@ export const createVirtualModulesPlugin = sources => {
  * @param {string} options.outDir
  * @param {import('../types').ResolvedWebConfiguration} options.config
  * @param {import('vite').UserConfig} options.vite
+ * @param {Set<string>} [options.inputs] - Collects the files the build reads
  * @returns {import('vite').InlineConfig}
  */
 export const createViteConfig = ({
@@ -133,6 +190,7 @@ export const createViteConfig = ({
   outDir,
   config: webConfig,
   vite = {},
+  inputs,
 }) => {
   const root = resolve(vite.root ?? process.cwd());
   const conditions = server ? defaultServerConditions : defaultClientConditions;
@@ -159,7 +217,11 @@ export const createViteConfig = ({
 
     // Virtual entries must resolve before user plugins, while user plugins can
     // still transform every module.
-    plugins: [createVirtualModulesPlugin(sources), ...(vite.plugins ?? [])],
+    plugins: [
+      createVirtualModulesPlugin(sources),
+      ...(inputs ? [createInputsPlugin(inputs)] : []),
+      ...(vite.plugins ?? []),
+    ],
 
     resolve: mergeConfig(
       { resolve: vite.resolve },
@@ -307,6 +369,7 @@ export const buildServer = async ({
   outDir,
   config,
   vite = {},
+  inputs,
 }) => {
   const sources = new Map([
     [SERVER_ENTRY_ID, entry],
@@ -321,6 +384,7 @@ export const buildServer = async ({
       outDir,
       config,
       vite,
+      inputs,
     })
   );
 
@@ -388,6 +452,7 @@ export const buildClient = async ({
   virtualImports,
   config,
   vite = {},
+  inputs,
 }) => {
   const sources = new Map([
     [
@@ -407,6 +472,7 @@ export const buildClient = async ({
       outDir,
       config,
       vite,
+      inputs,
     })
   );
 

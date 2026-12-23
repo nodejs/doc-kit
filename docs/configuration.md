@@ -189,7 +189,9 @@ These sit at the top level, next to `target` and `global`:
   generators that support it only rebuild what changed, leave the other files
   untouched, and remove the files whose sources are gone. The state is stored
   in `<output>/.doc-kit/`, which is about as large as the output and
-  shouldn't be deployed. After an interrupted build, every file is written
+  shouldn't be deployed. When nothing changed at all, no generator runs,
+  provided they [all allow it](./creating-generators.md#incremental-builds)
+  and the configuration holds no functions. After an interrupted build, every file is written
   again. **Default:** `false`. **Experimental:** the option and the
   directory's format may change.
 

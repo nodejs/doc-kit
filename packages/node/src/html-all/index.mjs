@@ -18,6 +18,8 @@ export default {
 
   dependsOn: '@doc-kit/generator-react/jsx-ast',
 
+  incremental: { pure: true },
+
   streamsInput: true,
 
   dependent: '@doc-kit/generator-react/html',

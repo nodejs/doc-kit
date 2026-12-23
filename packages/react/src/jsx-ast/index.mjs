@@ -28,6 +28,8 @@ export default {
 
   streamsInput: true,
 
+  incremental: { pure: true },
+
   markdown: {
     // The configured remark plugins run before the alerts, so they can make
     // alerts too

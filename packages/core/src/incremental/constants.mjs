@@ -8,6 +8,9 @@ export const SCHEMA = 1;
 export const STATE_DIRECTORY = '.doc-kit';
 export const MANIFEST_FILE = 'manifest.json';
 
+// What the last run was asked to build and the files it read and wrote
+export const RUN_FILE = 'run.json';
+
 // Hex characters kept from each sha256 digest (128 bits)
 export const KEY_LENGTH = 32;
 

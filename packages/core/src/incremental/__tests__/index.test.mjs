@@ -341,6 +341,29 @@ describe('reuse', () => {
     assert.deepEqual(await run([a, { id: 'b', edited: true }]), [{ id: 'B' }]);
   });
 
+  it('loads a stored result with `fields` once one is read, and can send it to a worker', async context => {
+    const output = await createOutput(context);
+    const generator = { name: 'html', incremental: { fields: ['id'] } };
+
+    await build(output, [{ id: 'a' }, { id: 'b' }], { generator });
+
+    const { results, made } = await build(output, [{ id: 'a' }, { id: 'b' }], {
+      generator,
+    });
+
+    assert.deepEqual(made, []);
+    assert.deepEqual(structuredClone(results), [{ id: 'A' }, { id: 'B' }]);
+
+    // Nothing is loaded before that: the state can go, and only reading fails
+    const { results: unread } = await build(output, [{ id: 'a' }], {
+      generator,
+    });
+
+    await rm(join(output, STATE_DIRECTORY), { recursive: true });
+
+    assert.throws(() => unread[0].id, /Cannot read/);
+  });
+
   it('reads results from the files the generator wrote', async context => {
     const output = await createOutput(context);
 

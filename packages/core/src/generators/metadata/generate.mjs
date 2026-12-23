@@ -44,6 +44,10 @@ export async function* generate(
 
   await incremental.salt(() => [typeMap]);
 
+  if (config.typeMap) {
+    incremental.track(String(config.typeMap));
+  }
+
   // Stream chunks as they complete - allows dependent generators
   // to start collecting/preparing while we're still processing
   const entries = incremental.reuse(inputs, stale =>

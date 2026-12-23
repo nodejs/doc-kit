@@ -56,6 +56,11 @@ export type IncrementalSection = {
   partition<T>(items: Array<T>, options: PartitionOptions<T>): Partition<T>;
   // Tracks files that don't belong to an item, such as assets
   record(label: string, ...files: Array<string>): void;
+  // Whether incremental building is on
+  enabled: boolean;
+  // Tells which files, directories or URLs the generator read besides its
+  // input, so a run after one of them changes isn't skipped
+  track(...files: Array<string>): void;
   // Hashes values computed at run time into every key. Must be called before
   // the first `reuse` or `partition`; `compute` only runs when enabled
   salt(compute: () => Array<KeyPart> | Promise<Array<KeyPart>>): Promise<void>;
@@ -67,6 +72,13 @@ export type IncrementalSection = {
 export type IncrementalOptions<I = any> = {
   // Configuration keys that don't affect the output, excluded from the salt
   omit?: Array<string>;
+  // Whether the output only depends on the input, the configuration and what
+  // the generator passes to `track`. A run whose generators are all pure is
+  // skipped when none of it changed
+  pure?: boolean;
+  // Every field of the results `reuse` stores, to only load a stored result
+  // once one of its fields is read. For results other generators often skip
+  fields?: Array<string>;
   // Extra values for the salt
   salt?: Array<KeyPart>;
   // What to hash for an item. Defaults to the item itself
@@ -84,6 +96,19 @@ export type IncrementalStore = {
     generator: IncrementalGenerator,
     config: Record<string, unknown> | undefined
   ): Promise<IncrementalSection>;
-  // Removes what this run did not use, and saves the manifests
-  save(): Promise<void>;
+  // Removes what this run did not use, saves the manifests, and returns the
+  // files the generators track
+  save(): Promise<Array<string>>;
+};
+
+// The state of files, by path: size and modification time, or `null` for one
+// that doesn't exist
+export type Snapshot = Record<string, string | null>;
+
+// The record of the previous run
+export type Run = {
+  // Whether the previous run built the same thing, and nothing it read or
+  // wrote changed since
+  isUpToDate(): Promise<boolean>;
+  save(tracked: Array<string>): Promise<void>;
 };

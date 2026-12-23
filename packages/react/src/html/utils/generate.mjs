@@ -120,10 +120,10 @@ export default () => {
    * renders, so a part's elements can go once it's rendered.
    *
    * @param {import('../types').Page} page
-   * @param {string} libraryURL - The `file:` URL the page imports the component library from.
+   * @param {string} librarySource - Where the page imports the component library from.
    * @returns {string} The program, as JSX.
    */
-  const buildPageProgram = (page, libraryURL) => {
+  const buildPageProgram = (page, librarySource) => {
     const { imports, declarations, content } =
       'parts' in page
         ? {
@@ -152,7 +152,7 @@ export default () => {
     }
 
     return [
-      `import { ${[...RUNTIME_IMPORTS, ...used].join(', ')} } from ${quote(libraryURL)};`,
+      `import { ${[...RUNTIME_IMPORTS, ...used].join(', ')} } from ${quote(librarySource)};`,
       ...imports,
       ...declarations,
       `export const content = () => ${content};`,

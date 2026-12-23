@@ -7,6 +7,7 @@ import {
 } from './generators/loader.mjs';
 import { resolvePipeline } from './generators/pipeline.mjs';
 import { createIncrementalStore } from './incremental/index.mjs';
+import { openRun } from './incremental/run.mjs';
 import logger from './logger/index.mjs';
 import createWorkerPool from './threading/index.mjs';
 import createParallelWorker from './threading/parallel.mjs';
@@ -143,6 +144,15 @@ const createGenerator = () => {
   const runGenerators = async configuration => {
     const { target, threads, discardResults } = configuration;
 
+    const run = openRun(configuration);
+    const upToDate = await run?.isUpToDate();
+
+    if (upToDate) {
+      generatorsLogger.info('Nothing changed since the previous build');
+
+      return undefined;
+    }
+
     // Resolve shorthand names and load the full dependency closure up front,
     // so scheduling below is fully synchronous.
     const generators = await loadGenerators(
@@ -182,7 +192,15 @@ const createGenerator = () => {
     const read = discardResults ? cache.drain : cache.consume;
     const collected = await Promise.all(targets.map(read));
 
-    await incremental.save();
+    const tracked = await incremental.save();
+
+    const pure = generators
+      .values()
+      .every(generator => generator.incremental?.pure);
+
+    if (pure) {
+      await run?.save(tracked);
+    }
 
     await pool.destroy();
 

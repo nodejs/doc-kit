@@ -3,22 +3,28 @@
 import { rmSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { hashDirectory } from '@doc-kit/core/incremental/hash.mjs';
 import { DISABLED_SECTION } from '@doc-kit/core/incremental/section.mjs';
+import { listRecursively } from '@doc-kit/core/incremental/snapshot.mjs';
 import logger from '@doc-kit/core/logger/index.mjs';
 import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 
 import { resolveBundler } from './bundlers/index.mjs';
-import { copyStaticAssets } from './utils/copying.mjs';
+import { createBundleCache } from './utils/bundleCache.mjs';
+import { copyStaticAssets, listStaticAssets } from './utils/copying.mjs';
 import createProgramBuilder, { moduleFileName } from './utils/generate.mjs';
 import { pageFileName } from './utils/processing.mjs';
 import { createPageWriter } from './utils/render.mjs';
 
 const htmlLogger = logger.child('html');
+
+// Pages are compiled before the library is built, so they import it from this
+// module, next to their directory, which re-exports it once it is
+const LIBRARY_MODULE = 'page-library.mjs';
 
 /**
  * Main generation function: turns the pages' JSX into the static site.
@@ -35,8 +41,11 @@ const htmlLogger = logger.child('html');
  * 3. A composed page (with `parts`, which come before it) imports their
  * compiled programs, so nothing is built twice.
  * 4. The worker pool imports, renders, templates, minifies and writes the
- * pages as they are compiled, one page in memory per worker. An incremental
- * build only renders the pages that changed.
+ * pages as they are compiled, one page in memory per worker.
+ *
+ * An incremental build only compiles and renders the pages that changed, once
+ * the bundles are built, and reuses the bundles while the files they were
+ * built from stay the same.
  *
  * @type {import('./types').Generator['generate']}
  */
@@ -48,6 +57,13 @@ export async function generate(
   const config = getConfig('html');
 
   const template = await readFile(config.templatePath, 'utf-8');
+
+  if (incremental.enabled) {
+    incremental.track(
+      config.templatePath,
+      ...listStaticAssets(config).flatMap(({ src }) => listRecursively(src))
+    );
+  }
 
   // The built library and the compiled page programs live here until every
   // page is written; the directory is removed afterwards
@@ -105,16 +121,11 @@ const buildSite = async (input, options) => {
   // pages, which load this module too, never load what only this needs
   const { createVirtualImports } = await import('./utils/config.mjs');
 
-  const bundler = await resolveBundler(config.bundler);
   const { buildLibraryProgram, buildPageProgram, clientProgram } =
     createProgramBuilder();
 
   const modulesDir = join(outDir, 'pages');
   await mkdir(modulesDir);
-
-  // Pages are compiled before the library is built, so they import it from
-  // this module, which re-exports it once it is
-  const libraryURL = pathToFileURL(join(outDir, 'page-library.mjs')).href;
 
   // Adapters expect an empty directory, and `outDir` holds the pages
   const libraryDir = join(outDir, 'library');
@@ -127,35 +138,98 @@ const buildSite = async (input, options) => {
    */
   const sources = new Map();
 
+  let loadingBundler;
+
   /**
-   * Compiles a page's program to disk and describes it for the workers.
+   * Loads the bundler the first time something is compiled or bundled.
+   *
+   * @returns {Promise<import('./types').WebBundler>}
+   */
+  const loadBundler = () => (loadingBundler ??= resolveBundler(config.bundler));
+
+  /**
+   * Compiles a page's program to disk.
+   *
+   * @param {import('./types').Page} page
+   * @returns {Promise<string>} The compiled program
+   */
+  const compile = async page => {
+    const { api } = page.data;
+
+    const bundler = await loadBundler();
+    const code = await bundler.compile(
+      buildPageProgram(page, `../${LIBRARY_MODULE}`),
+      `${api}.jsx`
+    );
+
+    await writeFile(join(modulesDir, moduleFileName(api)), code);
+
+    return code;
+  };
+
+  // What another bundler reads isn't known, and what it makes of a page can
+  // change while the page doesn't. Its bundles are always built, and its pages
+  // always compiled, to compare the results
+  const tracksInputs = incremental.enabled && !config.bundler;
+
+  /**
+   * The pages not compiled yet, by `api`.
+   *
+   * @type {Map<string, import('./types').Page>}
+   */
+  const uncompiled = new Map();
+
+  /**
+   * Compiles pages that were put off, and the parts they import.
+   *
+   * @param {Array<string>} apis
+   */
+  const compileLate = async apis => {
+    const pages = [];
+
+    for (const api of apis) {
+      const page = uncompiled.get(api);
+
+      if (page) {
+        uncompiled.delete(api);
+        pages.push(page);
+      }
+    }
+
+    await Promise.all(
+      pages.flatMap(page => [compile(page), compileLate(page.parts ?? [])])
+    );
+  };
+
+  /**
+   * Compiles a page, or puts it off until it turns out to be stale, and
+   * describes it for the workers.
    *
    * @param {import('./types').Page} page
    * @returns {Promise<import('./types').PageTask>}
    */
-  const compile = async page => {
-    const file = join(modulesDir, moduleFileName(page.data.api));
-
-    await writeFile(
-      file,
-      await bundler.compile(
-        buildPageProgram(page, libraryURL),
-        `${page.data.api}.jsx`
-      )
-    );
-
+  const prepare = async page => {
     const { data, headings, readingTime } = page;
+
+    let code;
+
+    if (tracksInputs) {
+      uncompiled.set(data.api, page);
+    } else {
+      code = await compile(page);
+    }
 
     sources.set(
       data.api,
       incremental.digest(
         page,
+        code,
         ...(page.parts ?? []).map(api => sources.get(api))
       )
     );
 
     return {
-      moduleURL: pathToFileURL(file).href,
+      moduleURL: pathToFileURL(join(modulesDir, moduleFileName(data.api))).href,
       data,
       headings,
       readingTime,
@@ -163,25 +237,23 @@ const buildSite = async (input, options) => {
   };
 
   /**
-   * Bundles the component library and the client assets.
+   * Builds the component library and the client assets.
    *
    * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} heads - Every page's metadata, in the site's order
-   * @returns {Promise<import('./types').ClientAssets>}
+   * @param {Record<string, string>} serverImports - The library's in-memory modules
+   * @returns {Promise<Omit<import('./types').CachedBundle, 'key' | 'files'>>}
    */
-  const bundle = async heads => {
-    await mkdir(libraryDir);
+  const build = async (heads, serverImports) => {
+    const bundler = await loadBundler();
+    const inputs = tracksInputs ? new Set() : undefined;
 
-    const builtLibraryURL = await bundler.buildServer({
+    const libraryURL = await bundler.buildServer({
       entry: buildLibraryProgram(),
-      virtualImports: createVirtualImports(heads, config.virtualImports, true),
+      virtualImports: serverImports,
       outDir: libraryDir,
       config,
+      inputs,
     });
-
-    await writeFile(
-      fileURLToPath(libraryURL),
-      `export * from ${JSON.stringify(builtLibraryURL)};\n`
-    );
 
     htmlLogger.debug('Built the component library');
 
@@ -189,11 +261,66 @@ const buildSite = async (input, options) => {
       entry: clientProgram,
       virtualImports: createVirtualImports(heads, config.virtualImports, false),
       config,
+      inputs,
     });
 
     htmlLogger.debug('Built the client assets', assets);
 
-    return assets;
+    return {
+      inputs: [...(inputs ?? [])],
+      assets,
+      entry: relative(libraryDir, fileURLToPath(libraryURL)),
+    };
+  };
+
+  /**
+   * Builds the bundles, or restores the previous build's while nothing they
+   * were built from changed.
+   *
+   * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} heads - Every page's metadata, in the site's order
+   * @returns {Promise<import('./types').ClientAssets>}
+   */
+  const bundle = async heads => {
+    await mkdir(libraryDir);
+
+    const serverImports = createVirtualImports(
+      heads,
+      config.virtualImports,
+      true
+    );
+
+    let cache;
+
+    if (tracksInputs) {
+      const key = incremental.digest(
+        buildLibraryProgram(),
+        clientProgram,
+        serverImports,
+        config,
+        process.env.NODE_ENV
+      );
+
+      cache = createBundleCache(config.output, key);
+    }
+
+    let built = await cache?.restore(libraryDir);
+
+    if (!built) {
+      built = await build(heads, serverImports);
+
+      await cache?.store(libraryDir, built);
+    }
+
+    incremental.track(...built.inputs);
+
+    const libraryURL = pathToFileURL(join(libraryDir, built.entry)).href;
+
+    await writeFile(
+      join(outDir, LIBRARY_MODULE),
+      `export * from ${JSON.stringify(libraryURL)};\n`
+    );
+
+    return built.assets;
   };
 
   // The compiled pages, rendered once the bundles are built
@@ -215,6 +342,8 @@ const buildSite = async (input, options) => {
       });
 
       if (stale.length > 0) {
+        await compileLate(stale.map(({ data }) => data.api));
+
         yield stale;
       }
     }
@@ -287,7 +416,7 @@ const buildSite = async (input, options) => {
           continue;
         }
 
-        const task = await compile(item);
+        const task = await prepare(item);
 
         compiled.push(task);
         tasks.push(task);

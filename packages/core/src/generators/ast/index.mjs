@@ -15,6 +15,8 @@ export default {
 
   hasParallelProcessor: true,
 
+  incremental: { pure: true, fields: ['tree', 'path', 'mdx'] },
+
   markdown: {
     remarkPlugins: [
       'remark-parse',

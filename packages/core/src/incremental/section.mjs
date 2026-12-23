@@ -1,9 +1,9 @@
 'use strict';
 
+import { readFileSync } from 'node:fs';
 import {
   mkdir,
   readdir,
-  readFile,
   rename,
   rm,
   rmdir,
@@ -30,12 +30,15 @@ const incrementalLogger = logger.child('incremental');
  * @type {import('./types').IncrementalSection}
  */
 export const DISABLED_SECTION = Object.freeze({
+  enabled: false,
   /** @returns {AsyncIterable<Array<unknown>>} */
   reuse: (items, make) => make(items),
   /** @returns {{ fresh: [], stale: Array<unknown> }} */
   partition: items => ({ fresh: [], stale: items }),
   /** @returns {void} */
   record: () => {},
+  /** @returns {void} */
+  track: () => {},
   /** @returns {Promise<void>} */
   salt: async () => {},
   /** @returns {string} */
@@ -104,6 +107,30 @@ const removeFiles = async (output, files) => {
 };
 
 /**
+ * Creates a stored result that is only loaded once one of its fields is read.
+ * Its fields are getters rather than a proxy's, so it can still be sent to a
+ * worker, which gets a plain copy.
+ *
+ * @param {Array<string>} fields - Every field of the result
+ * @param {() => object} load
+ * @returns {object}
+ */
+const createLazyResult = (fields, load) => {
+  let result;
+
+  const descriptors = fields.map(field => [
+    field,
+    {
+      enumerable: true,
+      /** @returns {unknown} */
+      get: () => (result ??= load())[field],
+    },
+  ]);
+
+  return Object.defineProperties({}, Object.fromEntries(descriptors));
+};
+
+/**
  * Creates a generator's section of the incremental state.
  *
  * Results are stored in the generator's own directory, one file per key,
@@ -116,7 +143,7 @@ const removeFiles = async (output, files) => {
  * @param {Record<string, unknown>} config - The generator's configuration
  * @param {string} output - The absolute output directory
  * @param {import('./types').Outputs} [previous] - What the previous build recorded
- * @returns {Promise<{ section: import('./types').IncrementalSection, close(): Promise<import('./types').Outputs> }>}
+ * @returns {Promise<{ section: import('./types').IncrementalSection, tracked: Set<string>, close(): Promise<import('./types').Outputs> }>}
  */
 export const createSection = async (
   generator,
@@ -142,6 +169,9 @@ export const createSection = async (
 
   /** @type {Set<string>} Keys of the results this build uses */
   const used = new Set();
+
+  /** @type {Set<string>} Files the generator read besides its input */
+  const tracked = new Set();
 
   /** @type {Set<string>} Keys of the results this build wrote */
   const written = new Set();
@@ -211,13 +241,15 @@ export const createSection = async (
    * Loads the result stored under a key.
    *
    * @param {string} key
-   * @returns {Promise<unknown>}
+   * @returns {unknown}
    */
-  const load = async key => {
+  const load = key => {
     const file = join(resultsDirectory, key);
 
     try {
-      return deserialize(await readFile(file));
+      const data = readFileSync(file);
+
+      return deserialize(data);
     } catch (cause) {
       throw new Error(`Cannot read ${file}; delete it and build again`, {
         cause,
@@ -225,8 +257,22 @@ export const createSection = async (
     }
   };
 
+  /**
+   * Gets the result stored under a key, now or, for a generator that lists its
+   * results' `fields`, once it is used.
+   *
+   * @param {string} key
+   * @returns {unknown}
+   */
+  const retrieve = key =>
+    options.fields
+      ? createLazyResult(options.fields, () => load(key))
+      : load(key);
+
   /** @type {import('./types').IncrementalSection} */
   const section = {
+    enabled: true,
+
     /** @type {import('./types').IncrementalSection['reuse']} */
     async *reuse(items, make, { key, file, read } = {}) {
       /**
@@ -331,7 +377,7 @@ export const createSection = async (
               return slot.result;
             }
 
-            return file ? read(join(output, slot.path)) : load(slot.key);
+            return file ? read(join(output, slot.path)) : retrieve(slot.key);
           })
         );
 
@@ -366,6 +412,13 @@ export const createSection = async (
       outputs.set(label, files.map(normalizePath));
     },
 
+    /** @type {import('./types').IncrementalSection['track']} */
+    track(...files) {
+      for (const file of files) {
+        tracked.add(file);
+      }
+    },
+
     /** @type {import('./types').IncrementalSection['salt']} */
     async salt(compute) {
       if (salt !== undefined) {
@@ -380,6 +433,8 @@ export const createSection = async (
 
   return {
     section,
+
+    tracked,
 
     /**
      * Removes the previous build's files and results that this build did not

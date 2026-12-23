@@ -6,6 +6,7 @@ import {
   readFile,
   rm,
   stat,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -795,6 +796,66 @@ describe('web generate', () => {
         await readFile(join(output, 'combined.html'), 'utf8'),
         /More about zlib/
       );
+    });
+
+    it('builds the bundles again when a stylesheet imported by another changes', async context => {
+      const { config, output } = await createTestConfiguration(context);
+
+      const theme = await mkdtemp(join(tmpdir(), 'doc-kit-theme-'));
+      context.after(() => rm(theme, { recursive: true, force: true }));
+
+      const colors = join(theme, 'colors.css');
+      await writeFile(colors, '.probe { color: red }');
+      await utimes(colors, 10, 10);
+      await writeFile(join(theme, 'index.css'), '@import "./colors.css";');
+      await utimes(join(theme, 'index.css'), 10, 10);
+      config.html.stylesheets = [join(theme, 'index.css')];
+
+      const pages = await buildPages([createEntry('fs', 'File system')]);
+      const record = join(output, '.doc-kit', 'html-bundle', 'bundle.json');
+
+      await build(pages, output);
+      const { mtimeMs: built } = await stat(record);
+
+      await build(pages, output);
+      const { mtimeMs: kept } = await stat(record);
+
+      assert.equal(kept, built);
+
+      await writeFile(colors, '.probe { color: blue }');
+      const { rendered } = await build(pages, output);
+
+      assert.deepEqual(rendered, ['fs.html']);
+    });
+
+    it('renders the pages again when what a custom bundler compiles them to changes', async context => {
+      const { config, output } = await createTestConfiguration(context);
+      const bundler = createViteBundler();
+
+      const pages = await buildPages([createEntry('fs', 'File system')]);
+
+      /**
+       * Builds with a bundler adding a comment to every page program.
+       */
+      const buildWith = comment => {
+        config.html.bundler = {
+          ...bundler,
+          async compile(code, fileName) {
+            const compiled = await compile(code, fileName);
+
+            return `${compiled}\n// ${comment}`;
+          },
+        };
+
+        return build(pages, output);
+      };
+
+      await buildWith('one');
+      const same = await buildWith('one');
+      const changed = await buildWith('two');
+
+      assert.deepEqual(same.rendered, []);
+      assert.deepEqual(changed.rendered, ['fs.html']);
     });
 
     it('renders every page again when the page set changes', async context => {

@@ -92,6 +92,7 @@ export default {
   generate,
 
   incremental: {
+    pure: true,
     // Functions and paths. Their effect is covered by the built library's hash
     omit: [
       'bundler',

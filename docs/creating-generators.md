@@ -258,6 +258,12 @@ the key under `incremental`:
   paths. `input`, `output`, `ignore` and `pathsToCopy` are always omitted.
 - `salt` {Array} Extra values to hash into every key, such as a format
   version.
+- `pure` {boolean} Whether the output only depends on the input, the
+  configuration and the files passed to `track`. When that holds for every
+  generator of a run and nothing changed, the run is skipped. **Default:**
+  `false`.
+- `fields` {string[]} Every field of the results `reuse` stores. A stored
+  result is then only loaded once one of them is read.
 
 `incremental` has these methods:
 
@@ -277,6 +283,8 @@ the key under `incremental`:
   assets, so they aren't removed.
 - `salt(compute)` hashes values computed at run time into every key, such as
   the hash of a built bundle. Call it before the first `reuse` or `partition`.
+- `track(...files)` tells which files, directories or URLs the generator read
+  besides its input. A run is never skipped with a remote URL.
 - `digest(...parts)` hashes values into a string that a `key` function can
   return later, without holding on to the values.
 
