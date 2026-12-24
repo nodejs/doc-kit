@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  The toolkit behind the <a href="https://nodejs.org/api">Node.js API docs</a>: Markdown in, a website with search, JSON, <code>llms.txt</code> and man pages out
+  The toolkit behind the <a href="https://nodejs.org/api">Node.js API docs</a>
 </p>
 
 <p align="center">
@@ -34,54 +34,61 @@
   <br />
 </p>
 
-## What is this repo?
+## What is doc-kit?
 
-[doc-kit](https://doc-kit.nodejs.org) is the tooling that builds the [Node.js API reference](https://nodejs.org/api). It reads the API described in your Markdown and MDX (its methods, typed parameters, history and stability) and turns it into documentation: a static website with search, JSON described by a schema, `llms.txt` for language models, man pages, and any other format a generator can write.
+doc-kit is the documentation toolkit for APIs. It parses your docs and source code into one syntax tree that understands your API, and generates everything you need from it.
 
-doc-kit is a standalone project within the [Node.js organization](https://github.com/nodejs), maintained by the Node.js Web Infrastructure team. It isn't tied to Node.js: any project with an API to document can use it.
+<p align="center">
+  <img src="www/public/home/hero.svg" width="552" alt="Markdown, MDX, TypeScript and JavaScript flow into doc-kit, which parses them into typed API entries and writes HTML, JSON, a search index, llms.txt and man pages from them">
+</p>
+
+It powers the [Node.js API docs](https://nodejs.org/api), which serve about 5 billion requests a month. doc-kit is a standalone project within the Node.js organization, maintained by the Node.js Web Infrastructure team, and works for any project with an API.
+
+- **One tree, every output.** A website, JSON, a search index, `llms.txt` and man pages, all from a single parse. Write a generator for anything else.
+- **Built on the modern web.** Rendered with [Preact](https://preactjs.com), bundled with [Vite](https://vite.dev) and [Rolldown](https://rolldown.rs), highlighted with [Shiki](https://shiki.style) and searched with [Orama](https://docs.orama.com). Pages hydrate as islands and swap in place through the Navigation API.
+- **Light by default.** Static HTML with about 10 KB of JavaScript up front.
+
+## Performance
+
+<p align="center">
+  <img src="docs/diagrams/benchmark.svg" width="720" alt="Bar chart of build times for the Node.js API docs: llms.txt 1.9 s, search index 2.2 s, JSON 2.3 s, the website with 794 pages 8.6 s, and all of them at once 9.1 s">
+</p>
+
+Every output reads the same tree, so building all of them takes barely longer than the website alone. These are the Node.js v26.12.1 API docs, the median of five clean builds on an AMD Ryzen 9 8945HX with 4 threads. [Run the benchmark yourself](https://doc-kit.nodejs.org/introduction#performance).
+
+## Getting started
 
 ```bash
 npm install --save-dev @doc-kit/cli @doc-kit/generator-react
 npx @doc-kit/cli generate -t html -t orama-db -i "docs/**/*.md" -o out
 npx @doc-kit/cli preview
-
-# Serving ./out at http://localhost:3000/
 ```
 
-[Getting started](https://doc-kit.nodejs.org/getting-started) takes you from one Markdown file to a site with search in a few minutes, and the [documentation](https://doc-kit.nodejs.org) covers the CLI, configuration, generators and theming.
+Follow the [Getting started guide](https://doc-kit.nodejs.org/getting-started), or read the [documentation](https://doc-kit.nodejs.org).
 
 ## Packages
 
-This repository is a monorepo. Each package is published to npm on its own:
+This repository is a monorepo with these packages, each published to npm:
 
-| Package                                      | What it is                                                                             |
-| -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [`@doc-kit/cli`](packages/cli)               | The `doc-kit` command, which runs generators from the terminal                         |
-| [`@doc-kit/core`](packages/core)             | The engine: the pipeline, the Markdown parser and the shared APIs generators build on  |
-| [`@doc-kit/generator-react`](packages/react) | The website (`html`), its search index (`orama-db`), `llms.txt` and the sitemap        |
-| [`@doc-kit/typedoc`](packages/typedoc)       | A TypeDoc plugin that writes doc-kit Markdown from TypeScript and JSDoc (experimental) |
-| [`@node-core/doc-kit`](packages/node)        | The Node.js preset: the generators and configuration only the Node.js API docs need    |
-
-## Used by
-
-- [Node.js API reference](https://nodejs.org/api)
-- [Node.js Learn](https://nodejs.org/learn)
-- [Undici](https://undici.nodejs.org/)
-- [webpack](https://webpack-doc-kit.vercel.app/)
-
-Using doc-kit somewhere else? Open a pull request adding it to the [introduction](docs/introduction.md#used-by).
+| Package                                      | What it is                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------ |
+| [`@doc-kit/cli`](packages/cli)               | The `doc-kit` command-line tool                                          |
+| [`@doc-kit/core`](packages/core)             | The generator pipeline, Markdown parser and shared APIs                  |
+| [`@doc-kit/generator-react`](packages/react) | Generators for the website, search index, `llms.txt` and sitemap         |
+| [`@doc-kit/typedoc`](packages/typedoc)       | Experimental TypeDoc plugin that writes doc-kit Markdown from TypeScript |
+| [`@node-core/doc-kit`](packages/node)        | Generators and configuration specific to the Node.js API docs            |
 
 ## Contributing
 
 This project adopts the Node.js [Code of Conduct][].
 
-Bug reports, ideas and pull requests are welcome in the [issue tracker][]. Please read the [Contribution Guidelines][] before opening a pull request: they cover setting up the repository, tests, benchmarks and changesets.
+Report bugs and suggest features in the [issue tracker][]. Read the [Contribution Guidelines][] before opening a pull request.
 
-You can find the team in the `#nodejs-doc-kit` channel on the [OpenJS Slack][].
+The team is in the `#nodejs-doc-kit` channel on the [OpenJS Slack][].
 
 ### Deployment
 
-The [documentation site](https://doc-kit.nodejs.org) is built with doc-kit itself, from [`www/`](www) and [`docs/`](docs), and deployed to [Cloudflare Workers](https://workers.cloudflare.com/) from `main`. Packages are released to npm with [Changesets](https://github.com/changesets/changesets).
+The [documentation site](https://doc-kit.nodejs.org) is built with doc-kit from [`www/`](www) and [`docs/`](docs) and deployed to [Cloudflare Workers](https://workers.cloudflare.com/) from `main`. Packages are released to npm with [Changesets](https://github.com/changesets/changesets).
 
 ## Relevant Links
 
@@ -97,10 +104,10 @@ The [documentation site](https://doc-kit.nodejs.org) is built with doc-kit itsel
 
 ## Thanks
 
-- Thanks to all contributors and collaborators that make this project possible.
-- Thanks to [Cloudflare](https://cloudflare.com) for providing the infrastructure that serves the doc-kit documentation site.
-- Thanks to [CodSpeed](https://codspeed.io/) for providing the benchmarking platform that catches performance regressions in pull requests.
-- Thanks to [Codecov](https://codecov.io/) for providing code coverage reports.
+- Thanks to all contributors and collaborators.
+- Thanks to [Cloudflare](https://cloudflare.com) for hosting the documentation site.
+- Thanks to [CodSpeed](https://codspeed.io/) for benchmarking pull requests.
+- Thanks to [Codecov](https://codecov.io/) for coverage reports.
 
 [code of conduct]: https://github.com/nodejs/admin/blob/main/CODE_OF_CONDUCT.md
 [contribution guidelines]: https://github.com/nodejs/doc-kit/blob/main/CONTRIBUTING.md
