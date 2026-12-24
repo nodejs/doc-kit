@@ -44,10 +44,11 @@ doc-kit is the documentation toolkit for APIs. It parses your docs and source co
 
 It powers the [Node.js API docs](https://nodejs.org/api), which serve about 5 billion requests a month. doc-kit is a standalone project within the Node.js organization, maintained by the Node.js Web Infrastructure team, and works for any project with an API.
 
-- **Every output agrees.** Your site, your JSON and everything else come from the same tree, so they never drift apart. A new format is one more generator.
-- **Streamed in parallel.** Generators split their work into chunks across a [Piscina](https://github.com/piscinajs/piscina) pool of worker threads, and pass each chunk on as an async stream the moment it's done. The next generator can start before the last one finishes, and nothing stays in memory longer than it's needed.
+- **Pluggable.** Every output is a generator that reads the same tree, so your site and your JSON never drift apart. Use the built-in generators or plug in your own.
+- **Parallel and incremental.** Generators split their work into chunks across a [Piscina](https://github.com/piscinajs/piscina) pool of worker threads and pass each chunk on as an async stream the moment it's done, so the next one can start before the last finishes. Rebuilds redo only what changed.
 - **Built on the modern web.** Islands, the Navigation API, Speculation Rules and prefetching on hover, on top of [Preact](https://preactjs.com), [Vite](https://vite.dev), [Rolldown](https://rolldown.rs) and [Shiki](https://shiki.style).
-- **Light by default.** Static HTML with about 10 KB of JavaScript up front.
+- **Light and cache-friendly.** Static HTML with about 10 KB of JavaScript up front. Each island loads its code only when it hydrates, assets are content-hashed for long-term caching, and recent pages open from memory.
+- **Customizable.** Bring your own colors, fonts, logo and layouts, swap any part of the page for your own component, and extend Markdown with MDX and remark or rehype plugins.
 
 ## Performance
 
