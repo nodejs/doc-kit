@@ -8,6 +8,7 @@ import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { omitKeys } from '@doc-kit/core/utils/misc.mjs';
 
 import { pageFileName, populatePage } from './processing.mjs';
+import { classTokenStyles } from './token-styles.mjs';
 
 const renderLogger = logger.child('html');
 
@@ -49,7 +50,9 @@ export const processChunk = async (tasks, indices, { template, assets }) => {
     let html = populatePage({
       template,
       data,
-      dehydrated: await render({ metadata, headings, readingTime }),
+      dehydrated: classTokenStyles(
+        await render({ metadata, headings, readingTime })
+      ),
       assets,
     });
 
