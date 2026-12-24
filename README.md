@@ -53,10 +53,10 @@ It powers the [Node.js API docs](https://nodejs.org/api), which serve about 5 bi
 ## Performance
 
 <p align="center">
-  <img src="docs/diagrams/benchmark.svg" width="720" alt="Bar chart of build times for the Node.js API docs: doc-kit 4.9 s, VitePress 5.9 s, Starlight 6.9 s, Docusaurus 8.6 s, Rspress 19.0 s">
+  <img src="docs/diagrams/benchmark.svg" width="720" alt="Bar charts of build times for the Node.js API docs. From scratch: doc-kit 6.3 s, VitePress 7.3 s, Starlight 8.5 s, Docusaurus 10.1 s, Rspress 23.2 s. Rebuilt after editing a page: doc-kit 0.9 s, VitePress 6.0 s, Starlight 2.9 s, Docusaurus 2.6 s, Rspress 5.0 s">
 </p>
 
-The time to build the Node.js API docs from scratch, with each tool's default setup.
+The time to build the Node.js API docs from scratch, and to rebuild them after editing one page, with each tool's default setup and doc-kit's incremental builds on.
 
 ## Getting started
 
