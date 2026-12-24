@@ -51,10 +51,10 @@ It powers the [Node.js API docs](https://nodejs.org/api), which serve about 5 bi
 ## Performance
 
 <p align="center">
-  <img src="docs/diagrams/benchmark.svg" width="720" alt="Bar chart of build times for the Node.js API docs: llms.txt 1.9 s, search index 2.2 s, JSON 2.3 s, the website with 794 pages 8.6 s, and all of them at once 9.1 s">
+  <img src="docs/diagrams/benchmark.svg" width="720" alt="Bar chart of build times for the Node.js API docs: doc-kit 4.9 s, VitePress 5.9 s, Starlight 6.9 s, Docusaurus 8.6 s, Rspress 19.0 s">
 </p>
 
-Every output reads the same tree, so building all of them takes barely longer than the website alone. These are the Node.js v26.12.1 API docs, the median of five clean builds on an AMD Ryzen 9 8945HX with 4 threads. [Run the benchmark yourself](https://doc-kit.nodejs.org/introduction#performance).
+The time to build the Node.js API docs from scratch, with each tool's default setup.
 
 ## Getting started
 
