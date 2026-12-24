@@ -44,8 +44,9 @@ doc-kit is the documentation toolkit for APIs. It parses your docs and source co
 
 It powers the [Node.js API docs](https://nodejs.org/api), which serve about 5 billion requests a month. doc-kit is a standalone project within the Node.js organization, maintained by the Node.js Web Infrastructure team, and works for any project with an API.
 
-- **One tree, every output.** A website, JSON, a search index, `llms.txt` and man pages, all from a single parse. Write a generator for anything else.
-- **Built on the modern web.** Rendered with [Preact](https://preactjs.com), bundled with [Vite](https://vite.dev) and [Rolldown](https://rolldown.rs), highlighted with [Shiki](https://shiki.style) and searched with [Orama](https://docs.orama.com). Pages hydrate as islands and swap in place through the Navigation API.
+- **Every output agrees.** Your site, your JSON and everything else come from the same tree, so they never drift apart. A new format is one more generator.
+- **Parallel by design.** The work is split into chunks across a [Piscina](https://github.com/piscinajs/piscina) pool of worker threads, and every stage streams its results into the next as it goes.
+- **Built on the modern web.** Islands, the Navigation API, Speculation Rules and prefetching on hover, on top of [Preact](https://preactjs.com), [Vite](https://vite.dev), [Rolldown](https://rolldown.rs) and [Shiki](https://shiki.style).
 - **Light by default.** Static HTML with about 10 KB of JavaScript up front.
 
 ## Performance
