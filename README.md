@@ -39,7 +39,10 @@
 doc-kit is the documentation toolkit for APIs. It parses your docs and source code into one syntax tree that understands your API, and generates everything you need from it.
 
 <p align="center">
-  <img src="www/public/home/hero.svg" width="552" alt="Markdown, MDX, TypeScript and JavaScript flow into doc-kit, which parses them into typed API entries and writes HTML, JSON, a search index, llms.txt and man pages from them">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/hero-dark.svg">
+    <img src="docs/diagrams/hero-light.svg" width="552" alt="Markdown, MDX, TypeScript and JavaScript flow into doc-kit, which parses them into typed API entries and writes HTML, JSON, a search index, llms.txt and man pages from them">
+  </picture>
 </p>
 
 It powers the [Node.js API docs](https://nodejs.org/api), which serve about 5 billion requests a month. doc-kit is a standalone project within the Node.js organization, maintained by the Node.js Web Infrastructure team, and works for any project with an API.
@@ -53,10 +56,13 @@ It powers the [Node.js API docs](https://nodejs.org/api), which serve about 5 bi
 ## Performance
 
 <p align="center">
-  <img src="docs/diagrams/benchmark.svg" width="720" alt="Bar charts of build times for the Node.js API docs. From scratch: doc-kit 6.3 s, VitePress 7.3 s, Starlight 8.5 s, Docusaurus 10.1 s, Rspress 23.2 s. Rebuilt after editing a page: doc-kit 0.9 s, VitePress 6.0 s, Starlight 2.9 s, Docusaurus 2.6 s, Rspress 5.0 s">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/benchmark-dark.svg">
+    <img src="docs/diagrams/benchmark-light.svg" width="720" alt="Bar charts of build times for the Node.js API docs. Cold build: Eleventy 1.0 s, doc-kit 4.5 s, VitePress 5.8 s, Starlight 6.7 s, Docusaurus 7.8 s, Rspress 18.2 s. Incremental build: Eleventy 0.9 s, doc-kit 0.9 s, VitePress 6.0 s, Starlight 2.7 s, Docusaurus 2.6 s, Rspress 4.7 s">
+  </picture>
 </p>
 
-The time to build the Node.js API docs from scratch, and to rebuild them after editing one page, with each tool's default setup and doc-kit's incremental builds on.
+The time to build the Node.js API docs from scratch (cold) and again after editing one page (incremental). Each tool runs with its default setup, Eleventy with Prism highlighting and a Pagefind search index added, and doc-kit with incremental builds on.
 
 ## Getting started
 
