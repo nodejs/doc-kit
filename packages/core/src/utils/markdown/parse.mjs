@@ -5,9 +5,14 @@ import getConfig from '#utils/configuration/index.mjs';
 
 import { getProcessor } from './processor.mjs';
 
-// A Rust parser, several times faster than micromark. It is optional, as it
-// has no binary for every platform Node.js builds its docs on
-const satteri = await import('satteri').catch(() => null);
+// The architectures satteri, a Rust parser, has binaries for. Node.js builds its
+// docs on others too, where micromark parses instead
+const SATTERI_ARCHITECTURES = ['x64', 'arm64'];
+
+const hasSatteri =
+  SATTERI_ARCHITECTURES.includes(process.arch) && process.platform !== 'sunos';
+
+const satteri = hasSatteri && (await import('satteri'));
 
 const SATTERI_FEATURES = { gfm: true, frontmatter: false };
 
@@ -125,7 +130,7 @@ const restoreTypes = (tree, source) => {
 
 /**
  * Parses Markdown, not MDX, with satteri. micromark parses it instead when
- * satteri isn't installed, remark plugins are configured, which may extend its
+ * satteri has no binary, remark plugins are configured, which may extend its
  * syntax, or its types can't be restored.
  *
  * @param {string} source

@@ -108,6 +108,20 @@ describe('parseMarkdown', () => {
     assertMatchesMicromark('&#123;a} and {b}');
   });
 
+  it('leaves it to micromark where satteri has no binary', async t => {
+    const { mock } = t.mock.method(getProcessor('ast'), 'parse');
+
+    parseMarkdown('{string}');
+    assert.equal(mock.callCount(), 0);
+
+    t.mock.property(process, 'arch', 's390x');
+
+    const elsewhere = await import('../parse.mjs?s390x');
+
+    elsewhere.parseMarkdown('{string}');
+    assert.equal(mock.callCount(), 1);
+  });
+
   it('gives an annotation the lines of its text', () => {
     const [, paragraph] = parseMarkdown('# Title\n\nA {string}').children;
     const [, annotation] = paragraph.children;
