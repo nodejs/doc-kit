@@ -10,7 +10,7 @@ const codeMetaProperty = 'codeMeta';
 /**
  * Stores fenced code metadata on properties before rehypeRaw reparses the tree.
  */
-const preserveCodeMeta = tree => {
+const preserveCodeMeta = () => tree => {
   visit(tree, 'element', node => {
     const meta = node.data?.meta;
 
@@ -24,7 +24,7 @@ const preserveCodeMeta = tree => {
 /**
  * Restores fenced code metadata so the Shiki plugin can read displayName.
  */
-const restoreCodeMeta = tree => {
+const restoreCodeMeta = () => tree => {
   visit(tree, 'element', node => {
     const meta = node.properties?.[codeMetaProperty];
 
@@ -36,45 +36,38 @@ const restoreCodeMeta = tree => {
 };
 
 /**
- * Whether a page has any HTML of its own.
+ * `rehype-raw`, for the pages with HTML only: it parses the whole page again.
  *
- * @param {import('hast').Root} tree
- * @returns {boolean}
+ * @param {import('rehype-raw').Options} options
  */
-const hasRaw = tree => {
-  let found = false;
+const parseRaw = options => {
+  const parse = rehypeRaw(options);
 
-  visit(tree, 'raw', () => {
-    found = true;
+  return (tree, file) => {
+    let hasRaw = false;
 
-    return EXIT;
-  });
+    visit(tree, 'raw', () => {
+      hasRaw = true;
 
-  return found;
+      return EXIT;
+    });
+
+    return hasRaw ? parse(tree, file) : tree;
+  };
 };
 
 /**
  * Converts any `raw` HTML in the Markdown to AST, in order for Recma to
- * understand it, keeping the metadata of fenced code. A page without any is
- * left as it is.
+ * understand it, keeping the metadata of fenced code.
+ *
+ * @type {import('unified').PluggableList}
  */
-export default function rawToAST() {
+export default [
+  preserveCodeMeta,
   // HTML and JSX nodes pass through, as we created them during the generation
-  const parse = rehypeRaw({
-    passThrough: ['element', ...Object.values(AST_NODE_TYPES.MDX)],
-  });
-
-  return (tree, file) => {
-    if (!hasRaw(tree)) {
-      return;
-    }
-
-    preserveCodeMeta(tree);
-
-    const parsed = parse(tree, file);
-
-    restoreCodeMeta(parsed);
-
-    return parsed;
-  };
-}
+  [
+    parseRaw,
+    { passThrough: ['element', ...Object.values(AST_NODE_TYPES.MDX)] },
+  ],
+  restoreCodeMeta,
+];
