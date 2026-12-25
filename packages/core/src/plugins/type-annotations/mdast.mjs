@@ -10,12 +10,25 @@ const CHARACTER_ESCAPE = /\\([!-/:-@[-`{-~])/g;
 const UNION_SEPARATOR = /(?<!\|)\s*\|\s*(?!\|)/g;
 
 /**
+ * The canonical form of a type, from what is between its braces: on a single
+ * line, unescaped, with spaced union separators.
+ *
+ * @param {string} source
+ * @returns {string}
+ */
+export const normalizeTypeAnnotation = source =>
+  source
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(CHARACTER_ESCAPE, '$1')
+    .replace(UNION_SEPARATOR, ' | ');
+
+/**
  * Creates the mdast-util-from-markdown extension that compiles
  * `typeAnnotation` tokens into `{ type: 'typeAnnotation', value }` nodes.
  *
- * The stored `value` is the canonical, single-line, unescaped TypeScript type
- * text with union separators spaced (`A | B`); link offsets computed later
- * are relative to it.
+ * The stored `value` is normalized; link offsets computed later are relative
+ * to it.
  *
  * @returns {import('mdast-util-from-markdown').Extension}
  */
@@ -48,11 +61,7 @@ export const typeAnnotationFromMarkdown = () => ({
     typeAnnotation(token) {
       const node = this.stack.at(-1);
 
-      node.value = node.value
-        .replace(/\s+/g, ' ')
-        .trim()
-        .replace(CHARACTER_ESCAPE, '$1')
-        .replace(UNION_SEPARATOR, ' | ');
+      node.value = normalizeTypeAnnotation(node.value);
 
       this.exit(token);
     },

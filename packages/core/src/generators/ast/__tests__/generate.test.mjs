@@ -15,6 +15,7 @@ import { generate, processChunk } from '../generate.mjs';
 const ast = await loadGenerator(import.meta.resolve('../index.mjs'));
 
 // Files are parsed with the pipeline of `ast`
+await setConfig({ target: ['ast'] });
 await loadMarkdownPlugins(ast);
 
 let dir;

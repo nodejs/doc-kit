@@ -8,6 +8,7 @@ import { parse as parseYaml } from 'yaml';
 import getConfig from '#utils/configuration/index.mjs';
 import { withExt } from '#utils/file.mjs';
 import { findFiles, globParent } from '#utils/glob.mjs';
+import { parseMarkdown } from '#utils/markdown/parse.mjs';
 import { getProcessor } from '#utils/markdown/processor.mjs';
 import { QUERIES } from '#utils/queries/index.mjs';
 
@@ -94,7 +95,7 @@ export async function processChunk(inputSlice, itemIndices) {
         (_, yaml) => `<!-- YAML\n${yaml}\n-->`
       );
 
-      tree = processor.parse(value);
+      tree = parseMarkdown(value);
     }
 
     tree = await processor.run(tree, { path });
