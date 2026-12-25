@@ -82,6 +82,30 @@ export const visitLinkReference = (node, definitions) => {
 };
 
 /**
+ * Updates a Markdown Image Reference into an actual Image from the Definition
+ * @param {import('@types/mdast').ImageReference} node An image reference node
+ * @param {Array<import('@types/mdast').Definition>} definitions The Definitions of the API Doc
+ */
+export const visitImageReference = (node, definitions) => {
+  const definition = definitions.find(
+    ({ identifier }) => identifier === node.identifier
+  );
+
+  if (!definition) {
+    return [SKIP];
+  }
+
+  node.type = 'image';
+  node.url = definition.url;
+
+  if (definition.title !== null && definition.title !== undefined) {
+    node.title = definition.title;
+  }
+
+  return [SKIP];
+};
+
+/**
  * Parses a Stability Index Entry and updates the current Metadata
  * @param {import('@types/mdast').Blockquote} node The blockquote node
  * @param {import('../types').MetadataEntry} metadata The metadata object to update

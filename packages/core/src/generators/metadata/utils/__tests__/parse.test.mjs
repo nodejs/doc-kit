@@ -200,6 +200,90 @@ describe('parseApiDoc', () => {
     });
   });
 
+  describe('image references', () => {
+    const findImage = entry => {
+      const paragraph = entry.content.children.find(
+        n => n.type === 'paragraph'
+      );
+      return paragraph?.children?.find(n => n.type === 'image');
+    };
+
+    it('resolves image references to their definitions', () => {
+      const tree = u('root', [
+        h('fs'),
+        u('paragraph', [
+          u('imageReference', {
+            identifier: 'img',
+            alt: 'example',
+            referenceType: 'full',
+          }),
+        ]),
+        u('definition', {
+          identifier: 'img',
+          url: 'https://example.com/image.png',
+        }),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+      const image = findImage(entry);
+
+      assert.strictEqual(image?.url, 'https://example.com/image.png');
+      assert.strictEqual(image?.alt, 'example');
+      assert.strictEqual(image?.title, undefined);
+      assert.strictEqual(
+        entry.content.children.some(n => n.type === 'definition'),
+        false
+      );
+    });
+
+    it('preserves optional title from the definition', () => {
+      const tree = u('root', [
+        h('fs'),
+        u('paragraph', [
+          u('imageReference', {
+            identifier: 'img',
+            alt: 'example',
+            referenceType: 'full',
+          }),
+        ]),
+        u('definition', {
+          identifier: 'img',
+          url: 'https://example.com/image.png',
+          title: 'Example title',
+        }),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+      const image = findImage(entry);
+
+      assert.strictEqual(image?.url, 'https://example.com/image.png');
+      assert.strictEqual(image?.alt, 'example');
+      assert.strictEqual(image?.title, 'Example title');
+    });
+
+    it('leaves unresolved image references unchanged', () => {
+      const tree = u('root', [
+        h('fs'),
+        u('paragraph', [
+          u('imageReference', {
+            identifier: 'missing',
+            alt: 'example',
+            referenceType: 'full',
+          }),
+        ]),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+      const paragraph = entry.content.children.find(
+        n => n.type === 'paragraph'
+      );
+      const unresolved = paragraph?.children?.find(
+        n => n.type === 'imageReference'
+      );
+
+      assert.strictEqual(findImage(entry), undefined);
+      assert.strictEqual(unresolved?.identifier, 'missing');
+      assert.strictEqual(unresolved?.alt, 'example');
+    });
+  });
+
   describe('type references', () => {
     const findAnnotation = entry => {
       const paragraph = entry.content.children.find(
