@@ -654,10 +654,10 @@ coordinates its builds:
   code splitting (off in the client build), the server-side rendering
   settings, the JSX settings (Preact's automatic runtime), and
   `css.transformer`, which is Lightning CSS (its own options, under
-  `css.lightningcss`, are yours). On ppc64 and s390x, which Lightning CSS has
-  no native bindings for, it's PostCSS instead and the CSS isn't minified, so
-  `css.lightningcss` does nothing there. The server build, which never ships,
-  also has `build.manifest` and `build.minify` off.
+  `css.lightningcss`, are yours). On platforms Lightning CSS has no native
+  bindings for, such as ppc64, s390x and riscv64, it's PostCSS instead and the
+  CSS isn't minified, so `css.lightningcss` does nothing there. The server
+  build, which never ships, also has `build.manifest` and `build.minify` off.
 - **Merged:** `resolve`, with the aliases and conditions the generator adds.
   Your `plugins` run after the generator's virtual-module plugin, so they can
   transform every module of both builds.

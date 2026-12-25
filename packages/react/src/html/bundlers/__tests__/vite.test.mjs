@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -121,6 +122,31 @@ describe('Vite configuration', () => {
     assert.strictEqual(config.css.transformer, 'lightningcss');
     assert.deepStrictEqual(config.css.lightningcss, { targets: {} });
     assert.strictEqual(config.build.cssMinify, undefined);
+  });
+
+  it('transforms CSS with PostCSS where Lightning CSS has no bindings', async () => {
+    const hooks = registerHooks({
+      resolve: (specifier, context, nextResolve) => {
+        assert.notStrictEqual(specifier, 'lightningcss');
+
+        return nextResolve(specifier, context);
+      },
+    });
+
+    const vite = await import('../vite.mjs?without-lightningcss');
+
+    hooks.deregister();
+
+    const config = vite.createViteConfig({
+      sources: new Map(),
+      input: {},
+      server: false,
+      outDir: output,
+      config: getConfig('html'),
+    });
+
+    assert.strictEqual(config.css.transformer, 'postcss');
+    assert.strictEqual(config.build.cssMinify, false);
   });
 
   it('keeps the server library self-contained', () => {
