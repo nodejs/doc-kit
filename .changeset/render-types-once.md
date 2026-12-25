@@ -1,4 +1,5 @@
 ---
+'@doc-kit/core': patch
 '@doc-kit/generator-react': patch
 ---
 

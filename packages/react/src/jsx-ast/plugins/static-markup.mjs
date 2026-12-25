@@ -1,6 +1,7 @@
 'use strict';
 
 import { createTypeAnnotationHandler } from '@doc-kit/core/plugins/type-annotations/highlighter.mjs';
+import { memoize } from '@doc-kit/core/utils/misc.mjs';
 import { toHtml } from 'hast-util-to-html';
 import { SKIP, visit } from 'unist-util-visit';
 
@@ -89,30 +90,25 @@ export const embedHighlightedBlocks = tree => {
  */
 export const embedHighlightedTypes = getHighlighter => {
   const highlight = createTypeAnnotationHandler(getHighlighter);
-  const highlighted = new WeakMap();
 
-  return (state, node) => {
-    const highlighter = getHighlighter();
-
-    if (!highlighted.has(highlighter)) {
-      highlighted.set(highlighter, new Map());
-    }
-
-    const types = highlighted.get(highlighter);
-    const key = JSON.stringify([node.value, node.data]);
-
-    if (!types.has(key)) {
+  const getMarkup = memoize(
+    (_, state, node) => {
       const result = highlight(state, node);
 
       // A type that didn't parse, or links nowhere, isn't highlighted
-      if (!isHighlighted(result)) {
-        return result;
-      }
+      return isHighlighted(result) ? toMarkup(result) : undefined;
+    },
+    (_, node) => JSON.stringify([node.value, node.data])
+  );
 
-      types.set(key, toMarkup(result));
+  return (state, node) => {
+    const markup = getMarkup(getHighlighter(), state, node);
+
+    if (markup === undefined) {
+      return highlight(state, node);
     }
 
-    const code = createCodeElement(types.get(key), true);
+    const code = createCodeElement(markup, true);
 
     state.patch(node, code);
 
