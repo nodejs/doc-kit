@@ -200,6 +200,67 @@ describe('parseApiDoc', () => {
     });
   });
 
+  describe('image references', () => {
+    const findImage = entry => {
+      const paragraph = entry.content.children.find(
+        n => n.type === 'paragraph'
+      );
+      return paragraph?.children?.find(n => n.type === 'image');
+    };
+
+    it('resolves image references to their definitions', () => {
+      const tree = u('root', [
+        h('fs'),
+        u('paragraph', [
+          u('imageReference', {
+            identifier: 'img',
+            referenceType: 'full',
+            alt: 'example',
+          }),
+        ]),
+        u('definition', {
+          identifier: 'img',
+          url: 'https://example.com/image.png',
+        }),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+      const image = findImage(entry);
+
+      assert.strictEqual(image?.url, 'https://example.com/image.png');
+      assert.strictEqual(image?.alt, 'example');
+    });
+
+    it('does not keep the definition or leave an imageReference behind', () => {
+      const tree = u('root', [
+        h('fs'),
+        u('paragraph', [
+          u('imageReference', { identifier: 'img', referenceType: 'full' }),
+          u('text', ' and '),
+          u('linkReference', { identifier: 'ref', referenceType: 'full' }, [
+            u('text', 'a link'),
+          ]),
+        ]),
+        u('definition', {
+          identifier: 'img',
+          url: 'https://example.com/a.png',
+        }),
+        u('definition', { identifier: 'ref', url: 'https://example.com' }),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+      const paragraph = entry.content.children.find(
+        n => n.type === 'paragraph'
+      );
+      const types = paragraph.children.map(n => n.type);
+
+      assert.deepStrictEqual(types, ['image', 'text', 'link']);
+      assert.strictEqual(
+        entry.content.children.some(n => n.type === 'definition'),
+        false
+      );
+      assert.strictEqual(findLink(entry)?.url, 'https://example.com');
+    });
+  });
+
   describe('type references', () => {
     const findAnnotation = entry => {
       const paragraph = entry.content.children.find(

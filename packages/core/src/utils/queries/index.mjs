@@ -69,6 +69,13 @@ export const UNIST = {
     type === 'linkReference' && !!identifier,
 
   /**
+   * @param {import('@types/mdast').ImageReference} imageReference
+   * @returns {boolean}
+   */
+  isImageReference: ({ type, identifier }) =>
+    type === 'imageReference' && !!identifier,
+
+  /**
    * @param {import('@types/mdast').List} list
    * @returns {boolean}
    */
