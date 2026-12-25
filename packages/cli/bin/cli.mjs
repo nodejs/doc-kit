@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { constants } from 'node:os';
 import process from 'node:process';
 
 import { LogLevel } from '@doc-kit/core/logger/constants.mjs';
@@ -20,6 +21,12 @@ const program = new Command()
   .hook('preAction', cmd => logger.setLogLevel(cmd.opts().logLevel))
   .addCommand(generate)
   .addCommand(preview);
+
+// A signal ends the process without its `exit` event, on which generators remove
+// their temporary files
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.once(signal, () => process.exit(128 + constants.signals[signal]));
+}
 
 // Parse and execute command-line arguments
 program.parse(process.argv);
