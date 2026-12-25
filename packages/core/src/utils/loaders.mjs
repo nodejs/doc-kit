@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import { dirname, extname, isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { DOWNLOAD_TIMEOUT } from './constants.mjs';
+
 /**
  * Converts a URL or file path to a URL
  *
@@ -28,7 +30,13 @@ export const loadFromURL = async location => {
     return readFile(url, 'utf-8');
   }
 
-  const response = await fetch(url);
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Could not download ${url}: ${response.status}`);
+  }
 
   return response.text();
 };

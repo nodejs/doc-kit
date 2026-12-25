@@ -52,12 +52,36 @@ describe('loadFromURL', () => {
   });
 
   it('should fetch content from an http URL', async () => {
-    mock.method(globalThis, 'fetch', async () => ({
-      text: async () => 'fetched content',
-    }));
+    mock.method(
+      globalThis,
+      'fetch',
+      async () => new Response('fetched content')
+    );
 
     const result = await loadFromURL('https://nodejs.org/data.txt');
     assert.strictEqual(result, 'fetched content');
+  });
+
+  it('should fail on an error response', async () => {
+    mock.method(
+      globalThis,
+      'fetch',
+      async () => new Response('error page', { status: 404 })
+    );
+
+    await assert.rejects(loadFromURL('https://nodejs.org/data.txt'), {
+      message: 'Could not download https://nodejs.org/data.txt: 404',
+    });
+  });
+
+  it('should fail when the server takes too long', async () => {
+    mock.method(AbortSignal, 'timeout', () =>
+      AbortSignal.abort(new Error('timed out'))
+    );
+
+    await assert.rejects(loadFromURL('https://nodejs.org/data.txt'), {
+      message: 'timed out',
+    });
   });
 });
 
