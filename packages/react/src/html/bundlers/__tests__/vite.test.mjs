@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   default as getConfig,
@@ -43,6 +44,26 @@ describe('Vite virtual modules', () => {
 });
 
 describe('Vite configuration', () => {
+  it('resolves Preact from the generator package', () => {
+    const config = createViteConfig({
+      sources: new Map(),
+      input: {},
+      server: false,
+      outDir: output,
+      config: getConfig('html'),
+    });
+
+    const preactAlias = config.resolve.alias.find(
+      ({ find }) => find instanceof RegExp && find.test('preact')
+    );
+
+    assert.ok(preactAlias);
+    assert.strictEqual(preactAlias.find.test('preact/jsx-runtime'), false);
+    assert.strictEqual(
+      preactAlias.replacement,
+      fileURLToPath(import.meta.resolve('preact'))
+    );
+  });
   it('uses the generated client entry and configured output', () => {
     const vite = {
       base: '/custom/',

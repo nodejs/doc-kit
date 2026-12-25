@@ -168,22 +168,43 @@ export const createViteConfig = ({
           conditions: ['rolldown', ...conditions],
           dedupe: ['preact'],
 
-          alias: {
-            'react/jsx-runtime': resolveFromPackage(
-              'preact/compat/jsx-runtime'
+          alias: [
+            {
+              find: /^preact$/,
+              replacement: resolveFromPackage('preact'),
+            },
+            {
+              find: 'react/jsx-runtime',
+              replacement: resolveFromPackage('preact/compat/jsx-runtime'),
+            },
+            {
+              find: 'react/jsx-dev-runtime',
+              replacement: resolveFromPackage('preact/compat/jsx-dev-runtime'),
+            },
+            {
+              find: 'react-dom/client',
+              replacement: resolveFromPackage('preact/compat/client'),
+            },
+            {
+              find: 'react-dom/server',
+              replacement: resolveFromPackage('preact/compat/server'),
+            },
+            {
+              find: 'react-dom/test-utils',
+              replacement: resolveFromPackage('preact/compat/test-utils'),
+            },
+            {
+              find: 'react-dom',
+              replacement: resolveFromPackage('preact/compat'),
+            },
+            {
+              find: 'react',
+              replacement: resolveFromPackage('preact/compat'),
+            },
+            ...Object.entries(resolveThemeAliases(webConfig.imports, root)).map(
+              ([find, replacement]) => ({ find, replacement })
             ),
-            'react/jsx-dev-runtime': resolveFromPackage(
-              'preact/compat/jsx-dev-runtime'
-            ),
-            'react-dom/client': resolveFromPackage('preact/compat/client'),
-            'react-dom/server': resolveFromPackage('preact/compat/server'),
-            'react-dom/test-utils': resolveFromPackage(
-              'preact/compat/test-utils'
-            ),
-            'react-dom': resolveFromPackage('preact/compat'),
-            react: resolveFromPackage('preact/compat'),
-            ...resolveThemeAliases(webConfig.imports, root),
-          },
+          ],
         },
       }
     ).resolve,
