@@ -9,9 +9,9 @@ import { DISABLED_SECTION } from '@doc-kit/core/incremental/section.mjs';
 import logger from '@doc-kit/core/logger/index.mjs';
 import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
-import { lazy } from '@doc-kit/core/utils/misc.mjs';
 
 import { resolveBundler } from './bundlers/index.mjs';
+import { bundle } from './utils/bundle.mjs';
 import { createPageCompiler } from './utils/compile.mjs';
 import { copyStaticAssets } from './utils/copying.mjs';
 import createProgramBuilder from './utils/generate.mjs';
@@ -101,25 +101,17 @@ const buildSite = async (input, options) => {
   // go of it
   const { worker, outDir, config, template, incremental } = options;
 
-  // Loaded here rather than with the generator, so the threads rendering
-  // pages, which load this module too, never load what only this needs
-  const { bundle } = await import('./utils/bundle.mjs');
-
   const { buildLibraryProgram, buildPageProgram, clientProgram } =
     createProgramBuilder();
 
   const modulesDir = join(outDir, 'pages');
   await mkdir(modulesDir);
 
-  // Loaded the first time something is compiled or bundled
-  const loadBundler = lazy(() => resolveBundler(config.bundler));
-
-  // What another bundler reads isn't known, so its bundles are always built
-  const reusable = incremental.enabled && !config.bundler;
+  const bundler = await resolveBundler(config.bundler);
 
   const compiler = createPageCompiler({
     modulesDir,
-    loadBundler,
+    bundler,
     buildPageProgram,
     incremental,
     deferred: incremental.enabled,
@@ -164,9 +156,7 @@ const buildSite = async (input, options) => {
       outDir,
       library: buildLibraryProgram(),
       client: clientProgram,
-      loadBundler,
-      incremental,
-      reusable,
+      bundler,
     });
 
     writing = bundling.then(async ({ assets, digest }) => {

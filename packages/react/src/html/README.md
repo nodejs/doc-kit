@@ -45,12 +45,9 @@ on, a page is only rendered again when one of these changes:
   and the `#theme/config` module, so editing a component, upgrading a
   dependency, or adding or removing a page renders every page again.
 
-Only the pages to render are compiled, and the library and the client assets
-are only bundled again when a file they were built from changes, or the
-packages are installed again. A new file that changes how an import resolves
-isn't noticed. With a [custom bundler](#bundler-adapters), the files it reads
-aren't known, so the library and the assets are bundled on every build. Pages and
-client files that a build no longer produces are removed.
+Only the pages to render are compiled, while the library and the client assets
+are bundled on every build. Pages and client files that a build no longer
+produces are removed.
 
 ## Configuring
 

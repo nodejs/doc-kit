@@ -115,15 +115,6 @@ export function buildChunkGroups(input) {
 }
 
 /**
- * Renders an entry's description, which is read from its content.
- *
- * @param {import('@doc-kit/core/generators/metadata/types').MetadataEntry} entry
- * @returns {string}
- */
-export const describeEntry = entry =>
-  renderAsHTML(parseInline(getEntryDescription(entry), true));
-
-/**
  * Pre-compute the entries rendered by the `<DocumentationIndex />` component:
  * every page other than the index itself, plus its description.
  *
@@ -132,17 +123,16 @@ export const describeEntry = entry =>
  * that list them by document, this one included, still need to link to them.
  *
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} input
- * @param {(entry: import('@doc-kit/core/generators/metadata/types').MetadataEntry) => string} [describe] - Renders an entry's description
  * @returns {Array<{api: string, name: string, index: string | undefined, description: string}>}
  */
-export function buildDocumentationIndex(input, describe = describeEntry) {
+export function buildDocumentationIndex(input) {
   return getSortedHeadNodes(input)
     .filter(entry => entry.api !== 'index')
     .map(entry => ({
       api: entry.api,
       name: entry.heading.data.name,
       index: entry.stability?.data.index,
-      description: describe(entry),
+      description: renderAsHTML(parseInline(getEntryDescription(entry), true)),
     }));
 }
 
@@ -178,10 +168,9 @@ export function buildLanguageDisplayNameMap() {
  *
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} input - Per-page metadata
  * @param {boolean} [server=false] - Whether the module is for the server build.
- * @param {Parameters<typeof buildDocumentationIndex>[1]} [describe]
  * @returns {string} JavaScript source code string with named exports
  */
-export default function createConfigSource(input, server = false, describe) {
+export default function createConfigSource(input, server = false) {
   const { version: configVersion, ...config } = getConfig('html');
 
   // Only the real module pages are listed in the sidebar and the index;
@@ -219,7 +208,7 @@ export default function createConfigSource(input, server = false, describe) {
     versions: buildVersionEntries(config.changelog, pageURL),
     editURL,
     pages: buildPageList(pages),
-    documentationIndex: buildDocumentationIndex(pages, describe),
+    documentationIndex: buildDocumentationIndex(pages),
     chunks: buildChunkGroups(input),
     server,
   };
@@ -245,15 +234,9 @@ export default function createConfigSource(input, server = false, describe) {
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} datas - Per-page metadata
  * @param {Record<string, string>} virtualImports
  * @param {boolean} server
- * @param {Parameters<typeof buildDocumentationIndex>[1]} [describe]
  * @returns {Record<string, string>}
  */
-export const createVirtualImports = (
-  datas,
-  virtualImports,
-  server,
-  describe
-) => ({
+export const createVirtualImports = (datas, virtualImports, server) => ({
   ...virtualImports,
-  '#theme/config': createConfigSource(datas, server, describe),
+  '#theme/config': createConfigSource(datas, server),
 });

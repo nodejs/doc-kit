@@ -6,7 +6,6 @@ import {
   readFile,
   rm,
   stat,
-  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -724,7 +723,7 @@ describe('web generate', () => {
         )
       );
 
-    it('renders nothing the second time and leaves every file alone', async context => {
+    it('renders nothing the second time and leaves every page alone', async context => {
       const { output } = await createTestConfiguration(context);
 
       const parts = await buildPages([
@@ -744,17 +743,17 @@ describe('web generate', () => {
       const files = Object.values(first.manifest.generators.html).flatMap(
         Object.keys
       );
-      const before = await mtimes(output, files);
+      const pageFiles = files.filter(file => !file.startsWith('assets/'));
+      const before = await mtimes(output, pageFiles);
 
       const second = await build(pages, output);
 
-      // Neither the pages nor the client's files are written again: the
-      // previous build's bundles are used
+      // The client is bundled again, into the same files
       assert.deepEqual(second.rendered, []);
-      assert.deepEqual(await mtimes(output, files), before);
-      assert.deepEqual(second.manifest, first.manifest);
-      assert.ok(
-        existsSync(join(output, '.doc-kit', 'html-bundle', 'bundle.json'))
+      assert.deepEqual(await mtimes(output, pageFiles), before);
+      assert.deepEqual(
+        Object.keys(second.manifest.generators.html),
+        Object.keys(first.manifest.generators.html)
       );
 
       // The pages and the client's files are all recorded
@@ -801,7 +800,7 @@ describe('web generate', () => {
       );
     });
 
-    it('builds the bundles again when a stylesheet imported by another changes', async context => {
+    it('renders every page again when an imported stylesheet changes', async context => {
       const { config, output } = await createTestConfiguration(context);
 
       const theme = await mkdtemp(join(tmpdir(), 'doc-kit-theme-'));
@@ -810,11 +809,8 @@ describe('web generate', () => {
       const colors = join(theme, 'colors.css');
       const index = join(theme, 'index.css');
 
-      // Written long before the build, not during it
       await writeFile(colors, '.probe { color: red }');
-      await utimes(colors, 10, 10);
       await writeFile(index, '@import "./colors.css";');
-      await utimes(index, 10, 10);
       config.html.stylesheets = [index];
 
       const pages = await buildPages([createEntry('fs', 'File system')]);

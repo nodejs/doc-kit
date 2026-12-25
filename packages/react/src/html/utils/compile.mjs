@@ -13,14 +13,14 @@ import { moduleFileName } from './generate.mjs';
  *
  * @param {object} options
  * @param {string} options.modulesDir - Where the programs are written
- * @param {() => Promise<import('../types').WebBundler>} options.loadBundler
+ * @param {import('../types').WebBundler} options.bundler
  * @param {(page: import('../types').Page, librarySource: string) => string} options.buildPageProgram
  * @param {import('@doc-kit/core/incremental/types').IncrementalSection} options.incremental
  * @param {boolean} options.deferred - Whether to only compile the pages that turn out to be stale
  */
 export const createPageCompiler = ({
   modulesDir,
-  loadBundler,
+  bundler,
   buildPageProgram,
   incremental,
   deferred,
@@ -49,7 +49,6 @@ export const createPageCompiler = ({
   const compile = async page => {
     const { api } = page.data;
 
-    const bundler = await loadBundler();
     const code = await bundler.compile(
       buildPageProgram(page, `../${LIBRARY_MODULE}`),
       `${api}.jsx`
