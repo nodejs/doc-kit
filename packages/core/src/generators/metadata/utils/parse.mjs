@@ -63,7 +63,7 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   );
 
   // Removes all the original definitions from the tree as they are not needed anymore
-  remove(tree, markdownDefinitions);
+  remove(tree, 'definition');
 
   // Make all the typeMap links relative to us
   const relativeTypeMap = Object.fromEntries(
