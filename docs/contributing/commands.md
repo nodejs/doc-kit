@@ -104,7 +104,9 @@ either side of the command name (`doc-kit --log-level debug my-command` or
   testing in `@doc-kit/core`, with its tests in a `__tests__` directory next
   to it.
 - **Document it** with a section on the [CLI page](../cli.md) (`docs/cli.md`),
-  using the same option-list format as the existing commands, and in
+  using the same option-list format as the existing commands; with a
+  `### <command>` section in the root `README.md`, showing the example
+  invocation followed by the command's full `--help` output; and in
   `packages/cli/README.md` if it changes how people use the package. If it
   adds a flag that sets configuration, name the key it sets, as the
   `generate` options do.
