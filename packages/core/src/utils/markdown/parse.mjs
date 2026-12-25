@@ -3,27 +3,19 @@ import { EXIT, visit } from 'unist-util-visit';
 import { normalizeTypeAnnotation } from '#plugins/type-annotations/mdast.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 
+import {
+  ESCAPED_BRACE,
+  LINE_START,
+  SATTERI_ARCHITECTURES,
+  SATTERI_FEATURES,
+  TYPE_OPENING,
+} from './constants.mjs';
 import { getProcessor } from './processor.mjs';
-
-// The architectures satteri, a Rust parser, has binaries for. Node.js builds its
-// docs on others too, where micromark parses instead
-const SATTERI_ARCHITECTURES = ['x64', 'arm64'];
 
 const hasSatteri =
   SATTERI_ARCHITECTURES.includes(process.arch) && process.platform !== 'sunos';
 
 const satteri = hasSatteri && (await import('satteri'));
-
-const SATTERI_FEATURES = { gfm: true, frontmatter: false };
-
-// Escapes and entities that stand for a brace
-const ESCAPED_BRACE = /\\[{}]|&(?:#0*12[35]|#x0*7[bd]|[lr]cub|[lr]brace);/i;
-
-// What a line within a block quote starts with
-const LINE_START = /\n[ \t>]+/g;
-
-// A `{` that opens a type, as `syntax.mjs` defines it
-const TYPE_OPENING = /(?<!\$)\{[ \t\r\n]*[\w$([{<'"`\-&|\\\u0080-\uffff]/g;
 
 /**
  * Finds the offset after the `}` closing a type.
