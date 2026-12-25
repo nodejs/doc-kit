@@ -50,4 +50,31 @@ describe('llms-txt-full', () => {
         '---\nurl: https://example.com/b.md\n---\nOther.\n'
     );
   });
+
+  it('serialises type annotations back to Markdown', async () => {
+    const content = u('root', [
+      u('paragraph', [
+        u('text', 'Returns a '),
+        u('typeAnnotation', { value: 'Promise<string>' }),
+        u('text', '.'),
+      ]),
+    ]);
+
+    const [page] = await processChunk([[{ path: '/a', content }]], [0]);
+
+    assert.match(page, /\nReturns a \{Promise<string>\}\.\n$/);
+  });
+
+  it('serialises the JSX of MDX pages', async () => {
+    const content = u('root', [
+      u('mdxJsxFlowElement', { name: 'Foo', attributes: [] }, []),
+    ]);
+
+    const [page] = await processChunk(
+      [[{ path: '/a', content, mdx: true }]],
+      [0]
+    );
+
+    assert.match(page, /\n<Foo \/>\n$/);
+  });
 });
