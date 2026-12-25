@@ -21,8 +21,8 @@ file's frontmatter sets `mdx` (see
 
 Markdown is parsed with [satteri](https://github.com/bruits/satteri), a parser
 written in Rust. It is an optional dependency: without a binary for your
-platform, or with remark plugins configured, micromark parses it instead, into
-the same trees. MDX is always parsed with micromark.
+platform, or with remark plugins configured, micromark parses it instead. MDX
+is always parsed with micromark.
 
 ## Page paths
 
