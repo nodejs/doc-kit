@@ -63,6 +63,22 @@ describe('Vite configuration', () => {
       preactAlias.replacement,
       fileURLToPath(import.meta.resolve('preact'))
     );
+
+    for (const specifier of [
+      'preact/hooks',
+      'preact/jsx-runtime',
+      'preact/jsx-dev-runtime',
+    ]) {
+      const alias = config.resolve.alias.find(
+        ({ find }) => find instanceof RegExp && find.test(specifier)
+      );
+
+      assert.ok(alias, `Missing alias for ${specifier}`);
+      assert.strictEqual(
+        alias.replacement,
+        fileURLToPath(import.meta.resolve(specifier))
+      );
+    }
   });
   it('uses the generated client entry and configured output', () => {
     const vite = {
