@@ -1,15 +1,11 @@
 {
   "all": true,
+  "include": ["packages/*/src/**", "scripts/comparators/**"],
   "exclude": [
-    "eslint.config.mjs",
+    "**/__tests__/**",
+    "**/*.test.mjs",
     "**/fixtures",
     "packages/react/src/html/ui",
-    "**/*.d.ts",
-    "www/**",
-    "out/**",
-    "node/**",
-    "playwright.config.js",
-    "**/doc-kit.config.mjs",
-    "e2e/**"
+    "**/*.d.ts"
   ]
 }

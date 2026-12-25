@@ -1,5 +1,3 @@
-'use strict';
-
 import { createCache } from './caching.mjs';
 import {
   loadGenerators,

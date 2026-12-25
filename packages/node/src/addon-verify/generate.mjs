@@ -1,5 +1,3 @@
-'use strict';
-
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 

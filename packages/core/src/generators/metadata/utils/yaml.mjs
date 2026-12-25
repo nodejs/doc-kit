@@ -1,5 +1,3 @@
-'use strict';
-
 import yaml from 'yaml';
 
 import { QUERIES } from '#utils/queries/index.mjs';

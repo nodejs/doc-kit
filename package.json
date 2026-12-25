@@ -19,6 +19,7 @@
     "test:watch": "node --test --experimental-test-module-mocks --watch \"packages/*/src/**/*.test.mjs\" \"scripts/**/*.test.mjs\"",
     "bench": "node bench/generate.bench.mjs",
     "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit -p .",
     "prepare": "husky || exit 0",
     "run": "node packages/cli/bin/cli.mjs",
     "watch": "node --watch packages/cli/bin/cli.mjs",
@@ -49,7 +50,9 @@
     "lint-staged": "17.7.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
+    "serve": "14.2.8",
     "tinybench": "6.2.5",
+    "typescript": "^6.0.3",
     "wrangler": "4.173.1"
   }
 }

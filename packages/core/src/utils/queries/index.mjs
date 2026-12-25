@@ -1,5 +1,3 @@
-'use strict';
-
 import { transformNodesToString } from '#utils/unist.mjs';
 
 import { isTypedListItem, isTypedList } from './utils.mjs';

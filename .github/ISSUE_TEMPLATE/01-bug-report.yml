@@ -1,50 +1,46 @@
-name: Report a Technical/Visual Issue on the Node.js API Docs
-description: 'Is something not working as expected? Did you encounter a glitch or a bug with the docs?'
+name: Report a bug
+description: 'Is doc-kit, or a site it built, not working as expected?'
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting an issue you've found with Node.js' API docs.
+        Thanks for reporting an issue you've found with doc-kit.
         Please fill in the template below. If unsure about something, just do as best
-        as you're able. If you are reporting a visual glitch, it will be much easier
-        for us to fix it when you attach a screenshot as well.
+        as you're able.
+
+        If the issue is with the content of the Node.js API docs rather than with how
+        they are built or displayed, please report it to [nodejs/node](https://github.com/nodejs/node/issues) instead.
   - type: input
     attributes:
-      label: 'URL:'
-      description: The URL of the page you are reporting an issue on.
-      placeholder: https://nodejs.org/api/
+      label: 'Versions:'
+      description: The versions of the doc-kit packages you are using (`npm ls @doc-kit/cli @doc-kit/core @doc-kit/generator-react @node-core/doc-kit @doc-kit/typedoc`), and of Node.js (`node -v`).
+      placeholder: '@doc-kit/cli 1.1.3, @doc-kit/generator-react 0.6.2, Node.js 26.14.0'
     validations:
       required: true
-  - type: input
+  - type: textarea
     attributes:
-      label: 'Browser Name:'
-      description: What kind of browser are you using?
-      placeholder: Chrome
-    validations:
-      required: true
-  - type: input
-    attributes:
-      label: 'Browser Version:'
-      description: What version of browser are you using?
-      placeholder: '103.0.5060.134'
-    validations:
-      required: true
-  - type: input
-    attributes:
-      label: 'Operating System:'
-      description: What kind of operation system are you using
-        (Write it in full, with version number)?
-      placeholder: 'Windows 10, 21H2, 19044.1826'
-    validations:
-      required: true
+      label: 'Command and configuration:'
+      description: The command you ran, and your configuration file if you have one.
+      render: shell
+      placeholder: npx @doc-kit/cli generate -t html -i "docs/**/*.md" -o out
   - type: textarea
     attributes:
       label: 'How to reproduce the issue:'
       placeholder: |
         1. What I did.
         2. What I expected to happen.
-        3. What I actually got.
-        4. If possible, images or videos are welcome.
+        3. What I actually got (with the output of `--log-level debug` if it is an error).
+        4. If possible, the Markdown that reproduces it, images or videos are welcome.
     validations:
       required: true
+  - type: input
+    attributes:
+      label: 'URL:'
+      description: For an issue with a built site, the URL of the page it shows on.
+      placeholder: https://nodejs.org/api/
+  - type: input
+    attributes:
+      label: 'Browser and operating system:'
+      description: For an issue with a built site, the browser and operating system you see it in, with their versions.
+      placeholder: 'Chrome 143 on Windows 11'

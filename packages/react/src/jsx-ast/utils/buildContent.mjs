@@ -1,5 +1,3 @@
-'use strict';
-
 import { enforceArray } from '@doc-kit/core/utils/array.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import {

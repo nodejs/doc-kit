@@ -16,19 +16,25 @@ Two workflows work together:
    push to `main`. It records the latest nodejs/node commit, generates every
    target in its matrix from that commit's docs, and uploads each target's
    output directory as an artifact named after the target.
-2. On a pull request, the same workflow finds the `main` run for the pull
-   request's base commit and reuses its Node.js commit. Both sides are built
-   from the same sources, so any difference comes from the pull request.
+2. On a pull request, the same workflow finds the successful `main` run for
+   the pull request's base commit and reuses its Node.js commit. Both sides
+   are built from the same sources, so any difference comes from the pull
+   request. Without such a run, the pull request is built but not compared.
 3. Each matrix entry generates into `out/`. Those with a `compare` field then
    download the target's artifact from the `main` run into `base/` and run
    `node scripts/comparators/<compare>.mjs > out/comparison.txt`.
 4. When the workflow finishes, `.github/workflows/leave-comment.yml` joins
    every `comparison.txt` and posts the result as a single comment on the pull
-   request (tagged `compared`, so later pushes update it). If every report is
-   empty, it posts nothing.
+   request, which later pushes update. If every report is empty, it posts
+   nothing, and removes the comment an earlier push left.
 
 Matrix entries without `compare` (at the moment `man-page`, `addon-verify` and
 `json-simple`) are generated and uploaded, but not compared.
+
+An entry's `target` names its artifact and is the generator it runs, unless
+the entry also has a `generator`: the `html` generator's entry is still called
+`web`, its former name, so that pull requests find the artifact `main`
+uploaded.
 
 ## Built-in comparators
 

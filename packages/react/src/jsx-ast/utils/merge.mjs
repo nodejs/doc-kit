@@ -1,5 +1,3 @@
-'use strict';
-
 import { createChannel } from './channel.mjs';
 
 /**

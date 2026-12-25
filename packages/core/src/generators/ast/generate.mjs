@@ -1,5 +1,3 @@
-'use strict';
-
 import { readFile } from 'node:fs/promises';
 import { relative, sep } from 'node:path/posix';
 

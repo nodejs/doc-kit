@@ -1,5 +1,3 @@
-'use strict';
-
 import { join } from 'node:path';
 
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';

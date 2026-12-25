@@ -16,6 +16,11 @@ concurrency:
 jobs:
   aggregate:
     name: Aggregate Comparison Results
+    # Only pull request runs compare their output against `main`, and a
+    # cancelled one is missing reports rather than free of differences
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -35,54 +40,111 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: results
 
-      - name: Combine results
-        id: combine
-        # Even if the cat fails (no files found), we don't want to fail the workflow
-        continue-on-error: true
-        run: |
-          {
-            echo "combined<<EOF"
-            cat results/*/comparison.txt
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Resolve Pull Request Number
-        id: pr
-        if: steps.combine.outputs.combined
+      # The reports are written by the pull request's own run, so they are
+      # untrusted: they are only ever read as data here, never interpolated
+      # into a script or a step output, and their size is capped.
+      - name: Update the comparison comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
+            const { existsSync, readdirSync, readFileSync } = require('node:fs');
+            const { join } = require('node:path');
+
+            // Marks the comment this workflow owns, so later runs update or
+            // remove it. The second one is the marker of the action that
+            // used to post it.
+            const MARKER = '<!-- doc-kit:compared -->';
+            const LEGACY_MARKER =
+              '<!-- thollander/actions-comment-pull-request "compared" -->';
+
+            // GitHub rejects comments over 65536 characters
+            const MAX_LENGTH = 60000;
+
             const run = context.payload.workflow_run;
+            const { owner, repo } = context.repo;
 
             // 1. For same-repo Pull Requests the run is already linked to its PR(s).
-            if (run.pull_requests && run.pull_requests.length) {
-              core.setOutput('number', run.pull_requests[0].number);
-              return;
-            }
+            let number = run.pull_requests?.[0]?.number;
 
             // 2. For forks that list is empty, so find the open Pull Request who has the
             // correct branch information
-            const match = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              head: `${run.head_repository.owner.login}:${run.head_branch}`,
-              sort: 'updated',
-              direction: 'desc',
-              per_page: 1,
-            }).then(r => r.data[0]);
+            if (!number) {
+              const { data } = await github.rest.pulls.list({
+                owner,
+                repo,
+                state: 'open',
+                head: `${run.head_repository.owner.login}:${run.head_branch}`,
+                sort: 'updated',
+                direction: 'desc',
+                per_page: 1,
+              });
 
-            if (!match) {
+              number = data[0]?.number;
+            }
+
+            if (!number) {
               core.info(`No open pull request found for HEAD ${run.head_sha}`);
               return;
             }
 
-            core.setOutput('number', match.number);
+            const reports = existsSync('results')
+              ? readdirSync('results')
+                  .sort()
+                  .map(target => join('results', target, 'comparison.txt'))
+                  .filter(file => existsSync(file))
+                  .map(file => readFileSync(file, 'utf-8'))
+              : [];
 
-      - name: Add Comment to PR
-        if: steps.combine.outputs.combined && steps.pr.outputs.number != ''
-        uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
-        with:
-          comment-tag: compared
-          message: ${{ steps.combine.outputs.combined }}
-          pr-number: ${{ steps.pr.outputs.number }}
+            let report = reports.join('').trim();
+
+            if (report.length > MAX_LENGTH) {
+              report = `${report.slice(0, MAX_LENGTH)}\n\n_The report was truncated._`;
+            }
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: number,
+              per_page: 100,
+            });
+
+            const [existing, ...duplicates] = comments.filter(
+              ({ user, body }) =>
+                user?.type === 'Bot' &&
+                (body?.includes(MARKER) || body?.includes(LEGACY_MARKER))
+            );
+
+            // With nothing to report, a comment left by an earlier run is out
+            // of date: remove it rather than leave it claiming a difference
+            const stale = report ? duplicates : [existing, ...duplicates];
+
+            for (const comment of stale.filter(Boolean)) {
+              await github.rest.issues.deleteComment({
+                owner,
+                repo,
+                comment_id: comment.id,
+              });
+            }
+
+            if (!report) {
+              core.info('Nothing to report.');
+              return;
+            }
+
+            const body = `${report}\n\n${MARKER}`;
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: number,
+                body,
+              });
+            }

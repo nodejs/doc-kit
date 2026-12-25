@@ -1,5 +1,3 @@
-'use strict';
-
 import getConfig from '#utils/configuration/index.mjs';
 import { loadFromURL } from '#utils/loaders.mjs';
 

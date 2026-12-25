@@ -1,5 +1,3 @@
-'use strict';
-
 import logger from './logger/index.mjs';
 import { once } from './utils/generators.mjs';
 import { isAsyncIterable } from './utils/misc.mjs';

@@ -1,5 +1,3 @@
-'use strict';
-
 import { buildHierarchy } from '#utils/hierarchy.mjs';
 import { annotateOverloads } from '#utils/overloads.mjs';
 

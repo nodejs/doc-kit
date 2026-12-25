@@ -9,7 +9,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Runs on main are the baselines pull requests compare against
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -54,8 +55,9 @@ jobs:
           # `174604400` refers to `generate.yml`'s workflow ID, available at https://api.github.com/repos/nodejs/doc-kit/actions/workflows/generate.yml
           # The `databaseId` is a given runs run ID (Ref: https://docs.github.com/en/enterprise-cloud@latest/graphql/reference/objects#workflowrun)
           # Only `push` runs upload the `commit` artifact: a PR stacked on another PR's branch can find that PR's `pull_request` run for its base
-          ID=$(gh run list --repo $GITHUB_REPOSITORY -c $BASE_SHA -w 174604400 -e push -L 1 --json databaseId --jq ".[].databaseId")
-          echo "run_id=$ID" >> $GITHUB_OUTPUT
+          # Only a successful run has every target's artifact to compare against
+          ID=$(gh run list --repo "$GITHUB_REPOSITORY" -c "$BASE_SHA" -w 174604400 -e push -s success -L 1 --json databaseId --jq ".[].databaseId")
+          echo "run_id=$ID" >> "$GITHUB_OUTPUT"
 
       - name: Download metadata artifact
         if: ${{ github.event_name == 'pull_request' && steps.main.outputs.run_id }}
@@ -65,8 +67,8 @@ jobs:
           run-id: ${{ steps.main.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      # A PR whose base has no `main` run, such as one stacked on another PR's
-      # branch, has nothing to compare against: it builds from the latest SHA
+      # A PR whose base has no successful `main` run, such as one stacked on
+      # another PR's branch, has nothing to compare against: it builds from the latest SHA
       # from nodejs/node, and `generate` skips the comparison
       - id: pr
         if: ${{ github.event_name == 'pull_request' }}
@@ -106,7 +108,11 @@ jobs:
             input: './node/doc/api/*.md'
             compare: object-assertion
 
+          # `target` names the artifact and the report, and `main` uploads
+          # this one as `web` (the `html` generator's former name): keeping
+          # it lets pull requests find their base's artifact
           - target: web
+            generator: html
             input: './node/doc/api/*.md'
             compare: file-size
 
@@ -135,10 +141,10 @@ jobs:
       - name: Create output directory
         run: mkdir -p out/${{ matrix.target }}
 
-      - name: Generate ${{ matrix.target }}
+      - name: Generate ${{ matrix.generator || matrix.target }}
         run: |
           node packages/cli/bin/cli.mjs generate \
-            -t ${{ matrix.target }} \
+            -t ${{ matrix.generator || matrix.target }} \
             -i "${{ matrix.input }}" \
             -o out \
             -c ./node/CHANGELOG.md \
@@ -158,7 +164,7 @@ jobs:
       - name: Compare to base branch
         if: ${{ matrix.compare && needs.prepare.outputs.base-run }}
         env:
-          GENERATOR: ${{ matrix.target }}
+          GENERATOR: ${{ matrix.generator || matrix.target }}
         run: |
           node scripts/comparators/${{ matrix.compare }}.mjs > out/comparison.txt
 

@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * The default number of items each worker task processes.
  */

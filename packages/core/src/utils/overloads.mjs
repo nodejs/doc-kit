@@ -1,5 +1,3 @@
-'use strict';
-
 // Heading types that document a callable and therefore may appear several times
 // in a row as overloaded signatures of the same function.
 const OVERLOADABLE_TYPES = new Set(['method', 'ctor', 'classMethod']);

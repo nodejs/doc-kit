@@ -1,5 +1,3 @@
-'use strict';
-
 import { slice } from 'mdast-util-slice-markdown';
 import { toString } from 'mdast-util-to-string';
 
