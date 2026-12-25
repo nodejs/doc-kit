@@ -123,6 +123,21 @@ describe('Vite configuration', () => {
     assert.strictEqual(config.build.cssMinify, undefined);
   });
 
+  it('transforms CSS with PostCSS where Lightning CSS has no bindings', t => {
+    t.mock.property(process, 'arch', 'riscv64');
+
+    const config = createViteConfig({
+      sources: new Map(),
+      input: {},
+      server: false,
+      outDir: output,
+      config: getConfig('html'),
+    });
+
+    assert.strictEqual(config.css.transformer, 'postcss');
+    assert.strictEqual(config.build.cssMinify, false);
+  });
+
   it('keeps the server library self-contained', () => {
     const vite = {
       ssr: {

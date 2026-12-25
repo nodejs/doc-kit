@@ -2,6 +2,7 @@ import { readFile, rm, rmdir } from 'node:fs/promises';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { supportsRustTooling } from '@doc-kit/core/utils/platform/index.mjs';
 import {
   build as viteBuild,
   defaultClientConditions,
@@ -137,11 +138,7 @@ export const createViteConfig = ({
   const root = resolve(vite.root ?? process.cwd());
   const conditions = server ? defaultServerConditions : defaultClientConditions;
 
-  // Lightning CSS publishes no native bindings for these platforms
-  const lightningcss =
-    process.platform !== 'sunos' &&
-    process.arch !== 'ppc64' &&
-    process.arch !== 's390x';
+  const lightningcss = supportsRustTooling();
 
   return {
     ...vite,
