@@ -100,13 +100,39 @@ const removeFiles = async (output, files) => {
 };
 
 /**
- * Creates a generator's section of the incremental state.
+ * Removes the files the previous build recorded and this one did not, unless
+ * something else changed them since.
  *
+ * @param {string} output - The absolute output directory
+ * @param {import('./types').Outputs} previous
+ * @param {import('./types').Files} recorded - By this build
+ * @returns {Promise<number>} How many were removed
+ */
+const removeStaleFiles = async (output, previous, recorded) => {
+  const before = Object.assign({}, ...Object.values(previous));
+
+  // Stamped again, as on a case-insensitive file system this build may have
+  // written one of these under another name
+  const left = await stampFiles(
+    output,
+    Object.keys(before).filter(file => !Object.hasOwn(recorded, file))
+  );
+
+  const unused = Object.keys(left).filter(
+    file => left[file] !== '' && left[file] === before[file]
+  );
+
+  await removeFiles(output, unused);
+
+  return unused.length;
+};
+
+/**
  * Output files are recorded with a stamp. One that no longer matches its stamp
  * was changed by something else: it is written again, and never removed.
  *
- * @param {string} name - The generator's
- * @param {Record<string, unknown>} config - The generator's configuration
+ * @param {string} name - The generator's name
+ * @param {Record<string, unknown>} config
  * @param {string} output - The absolute output directory
  * @param {import('./types').Outputs} [previous] - What the previous build recorded
  * @returns {Promise<{ section: import('./types').IncrementalSection, close(): Promise<import('./types').Outputs> }>}
@@ -126,40 +152,30 @@ export const createSection = async (name, config, output, previous = {}) => {
     )
   );
 
-  const openStore = lazy(lazyField =>
-    openResults(join(output, STATE_DIRECTORY, name), lazyField)
+  const openStore = lazy(() =>
+    openResults(join(output, STATE_DIRECTORY, name))
   );
 
   /** @type {Map<string, Array<string>>} The files this build recorded, by key */
   const outputs = new Map();
+
+  const base = hash(installation(), name, omitKeys(config, IGNORED_CONFIG));
 
   let salt;
   let reused = 0;
   let total = 0;
 
   /**
-   * @param {Array<unknown>} [parts] - Computed at run time
-   * @returns {string}
-   */
-  const seal = (parts = []) =>
-    (salt = hash(
-      installation(),
-      name,
-      omitKeys(config, IGNORED_CONFIG),
-      ...parts
-    ));
-
-  /**
    * @param {unknown} parts - What identifies an item: one value or an array
    * @returns {string}
    */
-  const keyOf = parts => hash(salt ?? seal(), ...enforceArray(parts));
+  const keyOf = parts => hash((salt ??= base), ...enforceArray(parts));
 
   /** @type {import('./types').IncrementalSection} */
   const section = {
     /** @type {import('./types').IncrementalSection['reuse']} */
     async *reuse(items, make, { key, file, read, lazy: lazyField } = {}) {
-      const store = file ? undefined : await openStore(lazyField);
+      const store = file ? undefined : await openStore();
 
       yield* reuseResults(items, make, {
         name,
@@ -171,8 +187,8 @@ export const createSection = async (name, config, output, previous = {}) => {
           let load;
 
           if (store) {
-            if (store.claim(itemKey)) {
-              load = store.load.bind(store, itemKey);
+            if (store.claim(itemKey, lazyField)) {
+              load = store.load.bind(store, itemKey, lazyField);
             }
           } else {
             const path = normalizePath(file(item));
@@ -190,7 +206,8 @@ export const createSection = async (name, config, output, previous = {}) => {
           return { key: itemKey, load };
         },
 
-        save: store?.save,
+        /** @returns {Promise<void> | undefined} */
+        save: (itemKey, result) => store?.save(itemKey, result, lazyField),
       });
     },
 
@@ -220,7 +237,7 @@ export const createSection = async (name, config, output, previous = {}) => {
         throw new Error(`"${name}" salted after its keys were derived`);
       }
 
-      seal(await compute());
+      salt = hash(base, ...(await compute()));
     },
 
     digest: hash,
@@ -229,38 +246,21 @@ export const createSection = async (name, config, output, previous = {}) => {
   return {
     section,
 
-    /**
-     * Removes what the previous build left and this one did not use, and
-     * returns the files this one recorded.
-     *
-     * @returns {Promise<import('./types').Outputs>}
-     */
+    /** @returns {Promise<import('./types').Outputs>} What this build recorded */
     async close() {
       const stamps = await stampFiles(
         output,
         new Set([...outputs.values()].flat())
       );
 
-      // Stamped again, as on a case-insensitive file system this build may
-      // have written one of these under another name
-      const before = Object.assign({}, ...Object.values(previous));
-      const left = await stampFiles(
-        output,
-        Object.keys(before).filter(file => !Object.hasOwn(stamps, file))
-      );
-
-      const removed = Object.keys(left).filter(
-        file => left[file] !== '' && left[file] === before[file]
-      );
-
-      await removeFiles(output, removed);
+      const removed = await removeStaleFiles(output, previous, stamps);
 
       const store = await openStore();
       const unused = await store.prune();
 
       if (total > 0) {
         incrementalLogger.info(
-          `Reused ${reused} of ${total} items, removed ${removed.length} files and ${unused} stored results`,
+          `Reused ${reused} of ${total} items, removed ${removed} files and ${unused} stored results`,
           { generator: name }
         );
       }

@@ -206,9 +206,6 @@ describe('partition', () => {
     await write(output, [a]);
     await first.store.save();
 
-    /**
-     * Whether `a` is fresh under a configuration and a computed part.
-     */
     const isFresh = async (config, part) => {
       const { section } = await open(output, config);
 
@@ -252,7 +249,6 @@ describe('partition', () => {
     assert.equal(existsSync(join(output, 'kept.html')), true);
     assert.equal(existsSync(join(output, 'mine.txt')), true);
     assert.equal(existsSync(join(output, 'stale.html')), false);
-    // The emptied directory is removed too
     assert.equal(existsSync(join(output, 'api')), false);
 
     assert.deepEqual((await loadManifest(output)).html, {
@@ -355,6 +351,55 @@ describe('reuse', () => {
     assert.throws(() => unread.results[0].id, { code: 'ENOENT' });
   });
 
+  it('makes a result again when the file of its lazy field is gone', async context => {
+    const output = await createOutput(context);
+    const stored = join(output, STATE_DIRECTORY, 'html');
+
+    await build(output, [a], { lazy: 'id' });
+
+    const names = await readdir(stored);
+
+    await rm(
+      join(
+        stored,
+        names.find(name => name.endsWith('.id'))
+      )
+    );
+
+    const { made, results } = await build(output, [a], { lazy: 'id' });
+
+    assert.deepEqual(made, [a]);
+    assert.deepEqual(results, [{ id: 'A' }]);
+  });
+
+  it('applies `lazy` to its own call only', async context => {
+    const output = await createOutput(context);
+
+    const always = result =>
+      async function* (stale) {
+        for await (const batch of stale) {
+          yield batch.map(() => result);
+        }
+      };
+
+    const run = async () => {
+      const { store, section } = await open(output);
+
+      const objects = await Array.fromAsync(
+        section.reuse([a], always({ id: 'A' }), { lazy: 'id' })
+      );
+      const arrays = await Array.fromAsync(section.reuse([b], always(['B'])));
+
+      await store.save();
+
+      return structuredClone([objects, arrays]);
+    };
+
+    const first = await run();
+
+    assert.deepEqual(await run(), first);
+  });
+
   it('reuses the results an interrupted build stored', async context => {
     const output = await createOutput(context);
 
@@ -398,9 +443,6 @@ describe('reuse', () => {
   it('reads results from the files the generator wrote', async context => {
     const output = await createOutput(context);
 
-    /**
-     * Makes a document of each item, written to a file of its own.
-     */
     const run = async items => {
       const { store, section } = await open(output);
       const made = [];
@@ -433,7 +475,6 @@ describe('reuse', () => {
     assert.deepEqual(await run([a, b]), { documents: [a, b], made: [] });
     assert.equal(existsSync(join(output, STATE_DIRECTORY, 'html')), false);
 
-    // A file that is no longer made is removed
     assert.deepEqual(await run([b]), { documents: [b], made: [] });
     assert.equal(existsSync(join(output, 'a.json')), false);
   });
@@ -464,9 +505,6 @@ describe('reuse', () => {
     const output = await createOutput(context);
     const { section } = await open(output);
 
-    /**
-     * Reuses `a` and `b` with a `make` that yields the given results.
-     */
     const reuse = results =>
       Array.fromAsync(
         section.reuse([a, b], async function* (stale) {

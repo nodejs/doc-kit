@@ -169,7 +169,7 @@ const createGenerator = () => {
     pool = createWorkerPool(threads);
 
     incremental = createIncrementalStore({
-      enabled: configuration.experimentalIncremental === true,
+      enabled: configuration.experimentalIncremental,
     });
 
     // Schedule all generators

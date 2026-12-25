@@ -348,7 +348,6 @@ describe('json', () => {
         built: ['module', 'misc'],
       });
 
-      // Nothing changed: the documents are read back, in the same order
       const second = await build(['module.md', 'misc.md'], output);
 
       assert.deepEqual(second, { documents: ['module', 'misc'], built: [] });

@@ -169,8 +169,6 @@ const syntheticGenerators = {
       return { chunks };
     },
   },
-  // A generator recording an output through the incremental section it is
-  // handed, and one failing after it
   'gen-record': {
     name: 'gen-record',
     dependsOn: 'metadata',

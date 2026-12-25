@@ -7,15 +7,7 @@ import { dirname, join } from 'node:path';
 
 import { findFiles } from '#utils/glob.mjs';
 
-// Hex characters kept from each digest (128 bits)
-const HASH_LENGTH = 32;
-
-const LOCKFILES = [
-  'pnpm-lock.yaml',
-  'package-lock.json',
-  'yarn.lock',
-  'bun.lock',
-];
+import { HASH_LENGTH, LOCKFILES } from './constants.mjs';
 
 /**
  * The key each result was stored under, which is hashed in place of its

@@ -107,8 +107,7 @@ export async function processChunk(inputSlice, itemIndices) {
 }
 
 /**
- * Generates AST trees from markdown input files. An incremental build only
- * parses the files that changed.
+ * Generates AST trees from markdown input files.
  *
  * @type {import('./types').Generator['generate']}
  */
@@ -127,7 +126,6 @@ export async function* generate(
       .map(child => [child, parent]);
   });
 
-  // Parse markdown files in parallel using worker threads
   yield* incremental.reuse(files, stale => worker.stream(stale), {
     /** @param {[string, string]} file */
     key: async file => [...file, await readFile(file[0])],

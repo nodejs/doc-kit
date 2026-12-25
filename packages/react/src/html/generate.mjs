@@ -35,8 +35,7 @@ const htmlLogger = logger.child('html');
  * 3. A composed page (with `parts`, which come before it) imports their
  * compiled programs, so nothing is built twice.
  * 4. The worker pool imports, renders, templates, minifies and writes the
- * pages as they are compiled, one page in memory per worker. An incremental
- * build only renders the pages that changed.
+ * pages as they are compiled, one page in memory per worker.
  *
  * @type {import('./types').Generator['generate']}
  */
@@ -201,8 +200,6 @@ const buildSite = async (input, options) => {
   const rendering = createChannel();
 
   /**
-   * Filters out the pages that haven't changed since the previous build.
-   *
    * @param {AsyncIterable<Array<import('./types').PageTask>>} batches
    * @yields {Array<import('./types').PageTask>} Each batch's pages to render
    */

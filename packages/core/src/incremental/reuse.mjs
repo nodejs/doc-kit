@@ -6,6 +6,19 @@ import { isAsyncIterable } from '#utils/misc.mjs';
 import { trace } from './hash.mjs';
 
 /**
+ * @param {{ result?: unknown, ready?: true }} slot
+ * @param {() => Promise<unknown>} load
+ */
+const loadInto = async (slot, load) => {
+  try {
+    slot.result = await load();
+    slot.ready = true;
+  } catch {
+    // Left waiting, so the result is made again
+  }
+};
+
+/**
  * Yields one result per item, in the items' order: the stored one when there
  * is one, otherwise the one `make` yields for it. `make` runs alongside, so
  * the results ahead of an item still being made are yielded without waiting
@@ -19,7 +32,7 @@ import { trace } from './hash.mjs';
  * @param {(item: T) => Promise<{ key: string, load?: () => Promise<R> }>} options.open -
  * An item's key and, when a result is stored for it, how to load it. A result
  * that fails to load is made again
- * @param {(key: string, result: R) => Promise<void>} [options.save] - Stores a made result
+ * @param {(key: string, result: R) => Promise<void> | undefined} options.save
  * @yields {Array<R>}
  */
 export async function* reuseResults(items, make, { name, open, save }) {
@@ -49,10 +62,9 @@ export async function* reuseResults(items, make, { name, open, save }) {
   };
 
   /**
-   * Creates a slot for each item, loads the stored results, and yields the
-   * items without one.
+   * Creates a slot for each item, and loads the stored results.
    *
-   * @yields {Array<T>} Each batch's stale items
+   * @yields {Array<T>} Each batch's items without a result
    */
   async function* staleItems() {
     for await (const batch of isAsyncIterable(items) ? items : [items]) {
@@ -62,18 +74,7 @@ export async function* reuseResults(items, make, { name, open, save }) {
       slots.push(...added);
 
       await Promise.all(
-        opened.map(async ({ load }, index) => {
-          if (load) {
-            try {
-              Object.assign(added[index], {
-                result: await load(),
-                ready: true,
-              });
-            } catch {
-              // Made again
-            }
-          }
-        })
+        opened.map(({ load }, index) => load && loadInto(added[index], load))
       );
 
       const stale = batch.filter((_, index) => !added[index].ready);
@@ -104,7 +105,7 @@ export async function* reuseResults(items, make, { name, open, save }) {
 
         await Promise.all(
           made.map(async (slot, index) => {
-            await save?.(slot.key, results[index]);
+            await save(slot.key, results[index]);
 
             Object.assign(slot, { result: results[index], ready: true });
           })

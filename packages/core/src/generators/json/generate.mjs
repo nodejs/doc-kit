@@ -25,9 +25,7 @@ export async function processChunk(slicedInput, itemIndices, dependencies) {
 }
 
 /**
- * Generates one JSON document per input file. An incremental build only
- * builds the modules that changed, and reads the other documents from the
- * files the previous build wrote.
+ * Generates one JSON document per input file.
  *
  * @type {import('./types').Generator['generate']}
  */
@@ -55,8 +53,6 @@ export async function* generate(
   }));
 
   /**
-   * Builds the modules' documents and writes each to its file.
-   *
    * @param {AsyncIterable<typeof modules> | typeof modules} stale
    * @yields {Array<import('./types').Document>}
    */

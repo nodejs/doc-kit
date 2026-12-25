@@ -6,8 +6,6 @@ import { loadManifest, saveManifest } from './manifest.mjs';
 import { createSection, DISABLED_SECTION } from './section.mjs';
 
 /**
- * Creates the incremental state for a run: one manifest per output directory.
- *
  * @param {{ enabled: boolean }} options
  * @returns {import('./types').IncrementalStore}
  */

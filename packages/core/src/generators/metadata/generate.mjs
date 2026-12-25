@@ -26,8 +26,7 @@ export async function processChunk(fullInput, itemIndices, typeMap) {
 }
 
 /**
- * Generates a flattened list of metadata entries from API docs. An
- * incremental build only parses the trees that changed.
+ * Generates a flattened list of metadata entries from API docs.
  *
  * @type {import('./types').Generator['generate']}
  */

@@ -53,9 +53,6 @@ await loadMarkdownPlugins(
   await loadGenerator(import.meta.resolve('../../jsx-ast/index.mjs'))
 );
 
-/**
- * Builds the pages of module entries, one page per module.
- */
 const buildPages = async entries =>
   Promise.all(entries.map(entry => buildContent([entry], entry))).then(
     contents => contents.map(toPage)
@@ -710,9 +707,6 @@ describe('web generate', () => {
       return { rendered, manifest: await loadManifest(output) };
     };
 
-    /**
-     * The modification times of the given files, by file.
-     */
     const mtimes = async (output, files) =>
       Object.fromEntries(
         await Promise.all(
@@ -749,7 +743,6 @@ describe('web generate', () => {
       assert.deepEqual(second.rendered, []);
       assert.deepEqual(await mtimes(output, pageFiles), before);
 
-      // The pages and the client's files are all recorded
       assert.ok(files.includes('fs.html'));
       assert.ok(files.some(file => file.startsWith('assets/')));
     });
@@ -761,9 +754,6 @@ describe('web generate', () => {
       const zlib = createEntry('zlib', 'Zlib');
       const files = ['fs.html', 'zlib.html', 'combined.html'];
 
-      /**
-       * The module pages, and a composed page of them.
-       */
       const buildSite = async () => {
         const parts = await buildPages([fs, zlib]);
 

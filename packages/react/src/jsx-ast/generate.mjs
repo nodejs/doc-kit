@@ -48,8 +48,7 @@ export async function processChunk(slicedInput, itemIndices) {
  *
  * Pages are emitted as they are built, in the order they arrive, the synthetic
  * pages last. Once the input ends, `{ manifest }` lists every page's head in
- * the site's order, without waiting for the pages still being built. An
- * incremental build only builds the pages whose entries changed.
+ * the site's order, without waiting for the pages still being built.
  *
  * @type {import('./types').Generator['generate']}
  */

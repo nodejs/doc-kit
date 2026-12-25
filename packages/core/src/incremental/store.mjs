@@ -9,13 +9,14 @@ import { writeFile } from '#utils/file.mjs';
 import { lazy } from '#utils/misc.mjs';
 
 /**
- * Opens the directory a generator's results are stored in, one file per key.
+ * Opens the directory a generator's results are stored in.
+ *
+ * `lazyField` names a field of a result to store in a second file, which is only
+ * loaded once the field is read.
  *
  * @param {string} directory
- * @param {string} [lazyField] - A field of each result to store in a second
- * file, which is only loaded once the field is read
  */
-export const openResults = async (directory, lazyField) => {
+export const openResults = async directory => {
   const stored = new Set(await readdir(directory).catch(() => []));
 
   /** @type {Set<string>} */
@@ -23,39 +24,40 @@ export const openResults = async (directory, lazyField) => {
 
   /**
    * @param {string} key
-   * @returns {string} The file name of a result's lazy field
+   * @param {string} [lazyField]
+   * @returns {Array<string>} The names of the files a result is stored in
    */
-  const lazyName = key => `${key}.${lazyField}`;
+  const namesOf = (key, lazyField) =>
+    lazyField ? [key, `${key}.${lazyField}`] : [key];
 
   return {
     /**
      * Marks a key as used by this build.
      *
      * @param {string} key
+     * @param {string} [lazyField]
      * @returns {boolean} Whether a result is stored under it
      */
-    claim(key) {
-      used.add(key);
+    claim(key, lazyField) {
+      const files = namesOf(key, lazyField);
 
-      if (lazyField) {
-        used.add(lazyName(key));
-      }
+      files.forEach(name => used.add(name));
 
-      return stored.has(key);
+      return files.every(name => stored.has(name));
     },
 
     /**
      * @param {string} key
+     * @param {string} [lazyField]
      * @returns {Promise<unknown>}
      */
-    async load(key) {
-      const result = deserialize(await readFile(join(directory, key)));
+    async load(key, lazyField) {
+      const [file, lazyFile] = namesOf(key, lazyField);
+      const result = deserialize(await readFile(join(directory, file)));
 
-      if (lazyField) {
-        const file = join(directory, lazyName(key));
-
+      if (lazyFile) {
         Object.defineProperty(result, lazyField, {
-          get: lazy(() => deserialize(readFileSync(file))),
+          get: lazy(() => deserialize(readFileSync(join(directory, lazyFile)))),
           enumerable: true,
         });
       }
@@ -66,27 +68,25 @@ export const openResults = async (directory, lazyField) => {
     /**
      * @param {string} key
      * @param {unknown} result
+     * @param {string} [lazyField]
      */
-    async save(key, result) {
+    async save(key, result, lazyField) {
+      const [file, lazyFile] = namesOf(key, lazyField);
       let eager = result;
 
-      if (lazyField) {
+      if (lazyFile) {
         const { [lazyField]: field, ...rest } = result;
 
         // First, so a result that can be loaded always has its field
-        await writeFile(join(directory, lazyName(key)), serialize(field));
+        await writeFile(join(directory, lazyFile), serialize(field));
 
         eager = rest;
       }
 
-      await writeFile(join(directory, key), serialize(eager));
+      await writeFile(join(directory, file), serialize(eager));
     },
 
-    /**
-     * Removes the results this build did not use.
-     *
-     * @returns {Promise<number>} How many were removed
-     */
+    /** @returns {Promise<number>} How many unused files were removed */
     async prune() {
       const unused = stored.difference(used);
 
