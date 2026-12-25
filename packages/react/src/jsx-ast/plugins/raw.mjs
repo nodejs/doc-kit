@@ -1,7 +1,7 @@
 'use strict';
 
 import rehypeRaw from 'rehype-raw';
-import { visit } from 'unist-util-visit';
+import { EXIT, visit } from 'unist-util-visit';
 
 import { AST_NODE_TYPES } from '../constants.mjs';
 
@@ -10,7 +10,7 @@ const codeMetaProperty = 'codeMeta';
 /**
  * Stores fenced code metadata on properties before rehypeRaw reparses the tree.
  */
-const preserveCodeMeta = () => tree => {
+const preserveCodeMeta = tree => {
   visit(tree, 'element', node => {
     const meta = node.data?.meta;
 
@@ -24,7 +24,7 @@ const preserveCodeMeta = () => tree => {
 /**
  * Restores fenced code metadata so the Shiki plugin can read displayName.
  */
-const restoreCodeMeta = () => tree => {
+const restoreCodeMeta = tree => {
   visit(tree, 'element', node => {
     const meta = node.properties?.[codeMetaProperty];
 
@@ -36,17 +36,45 @@ const restoreCodeMeta = () => tree => {
 };
 
 /**
- * Converts any `raw` HTML in the Markdown to AST, in order for Recma to
- * understand it, keeping the metadata of fenced code.
+ * Whether a page has any HTML of its own.
  *
- * @type {import('unified').PluggableList}
+ * @param {import('hast').Root} tree
+ * @returns {boolean}
  */
-export default [
-  preserveCodeMeta,
+const hasRaw = tree => {
+  let found = false;
+
+  visit(tree, 'raw', () => {
+    found = true;
+
+    return EXIT;
+  });
+
+  return found;
+};
+
+/**
+ * Converts any `raw` HTML in the Markdown to AST, in order for Recma to
+ * understand it, keeping the metadata of fenced code. A page without any is
+ * left as it is.
+ */
+export default function rawToAST() {
   // HTML and JSX nodes pass through, as we created them during the generation
-  [
-    rehypeRaw,
-    { passThrough: ['element', ...Object.values(AST_NODE_TYPES.MDX)] },
-  ],
-  restoreCodeMeta,
-];
+  const parse = rehypeRaw({
+    passThrough: ['element', ...Object.values(AST_NODE_TYPES.MDX)],
+  });
+
+  return (tree, file) => {
+    if (!hasRaw(tree)) {
+      return;
+    }
+
+    preserveCodeMeta(tree);
+
+    const parsed = parse(tree, file);
+
+    restoreCodeMeta(parsed);
+
+    return parsed;
+  };
+}
