@@ -459,6 +459,10 @@ itself.
 - Several generators can splice in at the same point; they form a chain.
 - A dependent whose pipeline never reads the generator's `dependsOn` is an
   error.
+- To change an entry, yield a changed copy (`structuredClone(entry)`). Other
+  generators may read the same object, and
+  [incremental builds](#incremental-builds) don't detect what was edited in
+  place.
 
 ## Markdown pipelines
 
