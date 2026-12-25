@@ -50,7 +50,7 @@
     "README.md"
   ],
   "dependencies": {
-    "@node-core/rehype-shiki": "^1.5.1",
+    "@node-core/rehype-shiki": "^1.5.2",
     "@swc/html-wasm": "^1.16.30",
     "@swc/wasm": "^1.16.22",
     "acorn": "^8.19.2",
