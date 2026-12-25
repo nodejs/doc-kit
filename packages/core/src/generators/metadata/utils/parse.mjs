@@ -20,9 +20,8 @@ import { resolveTypeAnnotations } from './resolveTypes.mjs';
 import createNodeSlugger from './slugger.mjs';
 import { transformNodeToHeading } from './transformers.mjs';
 import {
-  visitImageReference,
-  visitLinkReference,
   visitMarkdownLink,
+  visitReference,
   visitStability,
   visitTextWithUnixManualNode,
   visitYAML,
@@ -65,14 +64,9 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   // Get all Markdown Heading entries from the tree
   const headingNodes = selectAll('heading', tree);
 
-  // Handles Markdown link references and updates them to be plain links
-  visit(tree, UNIST.isLinkReference, node =>
-    visitLinkReference(node, markdownDefinitions)
-  );
-
-  // Handles Markdown image references and updates them to be plain images
-  visit(tree, UNIST.isImageReference, node =>
-    visitImageReference(node, markdownDefinitions)
+  // Handles Markdown link and image references and updates them to plain links and images
+  visit(tree, UNIST.isReference, node =>
+    visitReference(node, markdownDefinitions)
   );
 
   // Removes all the original definitions from the tree as they are not needed anymore

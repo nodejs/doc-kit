@@ -198,6 +198,48 @@ describe('parseApiDoc', () => {
 
       assert.strictEqual(findLink(entry)?.url, 'https://example.com');
     });
+
+    it('preserves optional title from the definition', () => {
+      const tree = u('root', [
+        h('fs'),
+        u('paragraph', [
+          u('linkReference', { identifier: 'ref', referenceType: 'full' }, [
+            u('text', 'a link'),
+          ]),
+        ]),
+        u('definition', {
+          identifier: 'ref',
+          url: 'https://example.com',
+          title: 'Example link',
+        }),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+      const link = findLink(entry);
+
+      assert.strictEqual(link?.url, 'https://example.com');
+      assert.strictEqual(link?.title, 'Example link');
+    });
+
+    it('leaves unresolved link references unchanged', () => {
+      const tree = u('root', [
+        h('fs'),
+        u('paragraph', [
+          u('linkReference', { identifier: 'missing', referenceType: 'full' }, [
+            u('text', 'a link'),
+          ]),
+        ]),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+      const paragraph = entry.content.children.find(
+        n => n.type === 'paragraph'
+      );
+      const unresolved = paragraph?.children?.find(
+        n => n.type === 'linkReference'
+      );
+
+      assert.strictEqual(findLink(entry), undefined);
+      assert.strictEqual(unresolved?.identifier, 'missing');
+    });
   });
 
   describe('image references', () => {
@@ -281,6 +323,33 @@ describe('parseApiDoc', () => {
       assert.strictEqual(findImage(entry), undefined);
       assert.strictEqual(unresolved?.identifier, 'missing');
       assert.strictEqual(unresolved?.alt, 'example');
+    });
+
+    it('resolves image references nested inside link references', () => {
+      const tree = u('root', [
+        h('fs'),
+        u('paragraph', [
+          u('linkReference', { identifier: 'ref', referenceType: 'full' }, [
+            u('imageReference', {
+              identifier: 'img',
+              alt: 'example',
+              referenceType: 'full',
+            }),
+          ]),
+        ]),
+        u('definition', { identifier: 'ref', url: 'https://example.com' }),
+        u('definition', {
+          identifier: 'img',
+          url: 'https://example.com/image.png',
+        }),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+      const link = findLink(entry);
+      const image = link?.children?.find(n => n.type === 'image');
+
+      assert.strictEqual(link?.url, 'https://example.com');
+      assert.strictEqual(image?.url, 'https://example.com/image.png');
+      assert.strictEqual(image?.alt, 'example');
     });
   });
 

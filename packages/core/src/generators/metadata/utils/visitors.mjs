@@ -66,44 +66,29 @@ export const visitTextWithUnixManualNode = (node, parent) =>
   );
 
 /**
- * Updates a Markdown Link Reference into an actual Link to the Definition
- * @param {import('@types/mdast').LinkReference} node A link reference node
+ * Updates a Markdown link or image reference into a plain link or image
+ * using its matching definition
+ * @param {import('@types/mdast').LinkReference | import('@types/mdast').ImageReference} node A link or image reference node
  * @param {Array<import('@types/mdast').Definition>} definitions The Definitions of the API Doc
  */
-export const visitLinkReference = (node, definitions) => {
-  const definition = definitions.find(
-    ({ identifier }) => identifier === node.identifier
-  );
-
-  node.type = 'link';
-  node.url = definition.url;
-
-  return [SKIP];
-};
-
-/**
- * Updates a Markdown Image Reference into an actual Image from the Definition
- * @param {import('@types/mdast').ImageReference} node An image reference node
- * @param {Array<import('@types/mdast').Definition>} definitions The Definitions of the API Doc
- */
-export const visitImageReference = (node, definitions) => {
+export const visitReference = (node, definitions) => {
   const definition = definitions.find(
     ({ identifier }) => identifier === node.identifier
   );
 
   if (!definition) {
-    return [SKIP];
+    return;
   }
 
-  node.type = 'image';
+  node.type = node.type === 'imageReference' ? 'image' : 'link';
   node.url = definition.url;
 
   if (definition.title !== null && definition.title !== undefined) {
     node.title = definition.title;
   }
-
-  return [SKIP];
 };
+
+export const visitLinkReference = visitReference;
 
 /**
  * Parses a Stability Index Entry and updates the current Metadata
