@@ -42,7 +42,7 @@ const detectProject = () => {
 };
 
 /**
- * Get's the default configuration for the loaded generators
+ * Gets the default configuration for the loaded generators
  *
  * @param {Map<string, GeneratorMetadata>} generators - Loaded generators
  * @param {Partial<import('./types').Configuration>} config - The user configuration

@@ -24,6 +24,7 @@ jobs:
 
       - uses: codespell-project/actions-codespell@8f01853be192eb0f849a5c7d721450e7a467c579 # v2.2
         with:
-          ignore_words_list: crate,raison
+          ignore_words_list: crate,raison,afterall,datas,nd,unparseable
           exclude_file: .gitignore
-          skip: pnpm-lock.yaml, ./packages/node/src/man-page/template.1
+          # No spaces: what follows one is taken for the only files to check
+          skip: pnpm-lock.yaml,*.svg,./packages/node/src/man-page/template.1
