@@ -7,9 +7,8 @@ instead: `doc-kit generate --target` already runs custom generators.
 
 The CLI is built on [Commander](https://github.com/tj/commander.js). Each
 command is a module in `packages/cli/bin/commands/` whose default export is a
-Commander `Command`. `packages/cli/bin/cli.mjs` adds every command listed in
-`packages/cli/bin/commands/index.mjs` to the program. The commands that exist
-today are documented on the [CLI](../cli.md) page.
+Commander `Command`, which `packages/cli/bin/cli.mjs` adds to the program.
+The commands that exist today are documented on the [CLI](../cli.md) page.
 
 ## Create the command
 
@@ -17,21 +16,21 @@ today are documented on the [CLI](../cli.md) page.
 import logger from '@doc-kit/core/logger/index.mjs';
 import { Command, Option } from 'commander';
 
-import { errorWrap } from '../utils.mjs';
-
 export default new Command('my-command')
   .description('Does something useful')
   .addOption(new Option('-f, --force', 'Overwrite existing files'))
-  .action(
-    errorWrap(async opts => {
-      logger.info(`Running with force: ${Boolean(opts.force)}`);
-    })
-  );
+  .action(async (opts, command) => {
+    if (!opts.force) {
+      command.error('error: Nothing to do without --force.');
+    }
+
+    logger.info('Running');
+  });
 ```
 
-Wrap every action in `errorWrap` from `packages/cli/bin/utils.mjs`. It awaits
-the action, logs anything it throws (synchronously or not) with the doc-kit
-logger, and exits with code 1. To fail a command, throw an `Error`.
+For a mistake in how the command was called, use Commander's `command.error()`:
+it prints the message and exits with code 1. Anything an action throws is
+logged with its stack trace by `cli.mjs`, which exits with code 1 too.
 
 Log through the logger from `@doc-kit/core/logger/index.mjs` rather than
 `console`. A `preAction` hook in `cli.mjs` sets its level from `--log-level`
@@ -39,15 +38,16 @@ before any command runs.
 
 ## Register it
 
-Import the command in `packages/cli/bin/commands/index.mjs` and add it to the
-exported array:
+Import the command in `packages/cli/bin/cli.mjs` and add it to the program:
 
-```js displayName="packages/cli/bin/commands/index.mjs"
-import generate from './generate.mjs';
-import myCommand from './my-command.mjs';
-import preview from './preview.mjs';
+```js displayName="packages/cli/bin/cli.mjs"
+import myCommand from './commands/my-command.mjs';
 
-export default [generate, preview, myCommand];
+const program = new Command()
+  // ...
+  .addCommand(generate)
+  .addCommand(preview)
+  .addCommand(myCommand);
 ```
 
 Nothing else needs to change. Commander builds the help text from the
@@ -70,11 +70,9 @@ export default new Command('my-command')
       .choices(['fast', 'safe'])
       .default('safe')
   )
-  .action(
-    errorWrap(async (name, opts) => {
-      // opts.output, opts.count, opts.mode
-    })
-  );
+  .action(async (name, opts) => {
+    // opts.output, opts.count, opts.mode
+  });
 ```
 
 | Syntax               | Meaning                                         |

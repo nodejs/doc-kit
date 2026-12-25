@@ -93,7 +93,7 @@ function handleExpression(node, basename, nameToLineNumberMap) {
         // module.exports = {}
         // we need to go through all of the properties and register them
         rhs.properties.forEach(({ value }) => {
-          switch (value.type) {
+          switch (value?.type) {
             case 'Identifier': {
               exports.identifiers.push(value.name);
 

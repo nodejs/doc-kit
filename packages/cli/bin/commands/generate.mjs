@@ -6,30 +6,32 @@ import {
 } from '@doc-kit/core/utils/configuration/index.mjs';
 import { Command, Option } from 'commander';
 
-import { errorWrap } from '../utils.mjs';
-
 const { runGenerators } = createGenerator();
 
 /**
- * @typedef {Object} CLIOptions
- * @property {string} configFile
- * @property {string[]} input
- * @property {string[]} target
- * @property {string[]} ignore
- * @property {string} output
- * @property {number} threads
- * @property {number} chunkSize
- * @property {string} version
- * @property {string} changelog
- * @property {string} gitRef
- * @property {string} index
- * @property {boolean} minify
- * @property {string} typeMap
+ * Builds the docs, also for the `preview` command
+ *
+ * @param {import('@doc-kit/core/utils/configuration/types').CLIOptions} opts
+ * @param {Command} command - The command asking for the build
+ * @returns {Promise<string>} The directory the docs were written to
  */
+export const build = async (opts, command) => {
+  const config = await setConfig(opts);
+
+  try {
+    assertRunnableOptions(config);
+  } catch (error) {
+    command.error(`error: ${error.message}`);
+  }
+
+  await runGenerators({ ...config, discardResults: true });
+
+  return config.global.output;
+};
 
 /**
  * The `generate` options, also shared with the `preview` command, which
- * builds on demand when any of them is passed
+ * builds on demand when any of them but `--output` is passed
  */
 export const generateOptions = [
   new Option('--config-file <path>', 'Config file'),
@@ -59,11 +61,4 @@ const generate = new Command('generate').description('Generate API docs');
 
 generateOptions.forEach(option => generate.addOption(option));
 
-export default generate.action(
-  errorWrap(async opts => {
-    const config = await setConfig(opts);
-    assertRunnableOptions(config);
-
-    await runGenerators({ ...config, discardResults: true });
-  })
-);
+export default generate.action(build);

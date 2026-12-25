@@ -25,8 +25,25 @@ const inlinedTypes = members => {
   /** @type {Map<import('typedoc').Reflection, import('typedoc').DeclarationReflection>} */
   const inlined = new Map();
 
+  /**
+   * Whether a member is documented on a type's page. Inlining the type on it
+   * (`ListNode` on its own `next`) would leave neither with a page.
+   *
+   * @param {import('typedoc').DeclarationReflection | undefined} member
+   * @param {import('typedoc').Reflection} type
+   * @returns {boolean}
+   */
+  const isOnPageOf = (member, type) =>
+    member !== undefined &&
+    (member.parent === type || isOnPageOf(inlined.get(member.parent), type));
+
   for (const [type, [member, ...others]] of users) {
-    if (type && !others.length && membersOf(type).length) {
+    if (
+      type &&
+      !others.length &&
+      membersOf(type).length &&
+      !isOnPageOf(member, type)
+    ) {
       inlined.set(type, member);
     }
   }

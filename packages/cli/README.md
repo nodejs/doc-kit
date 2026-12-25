@@ -32,17 +32,19 @@ or see the [CLI reference](https://doc-kit.nodejs.org/cli), for every option.
 ## Preview the output
 
 To verify the output locally, `preview` serves it over HTTP. Passing any
-`generate` option builds first; otherwise the existing output directory
-(`./out` by default) is served as-is, without reading your configuration file.
+`generate` option besides `-o, --output` builds first; otherwise the output
+directory (`./out` by default) is served as it is, without reading your
+configuration file.
 
 ```bash
 npx @doc-kit/cli preview --host localhost --port 3000
 ```
 
-If your build writes somewhere other than `./out`, pass your configuration file
-(or `-o`) so it builds and serves that directory:
+If your build wrote somewhere other than `./out`, name that directory with
+`-o`, or pass your configuration file to build and serve what it describes:
 
 ```bash
+npx @doc-kit/cli preview -o dist
 npx @doc-kit/cli preview --config-file doc-kit.config.mjs
 ```
 

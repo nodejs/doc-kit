@@ -3,7 +3,7 @@
  * This function processes the node recursively, converting each supported node type
  * to its corresponding Mandoc markup representation. Unsupported node types will be ignored.
  *
- * @param {import('@types/mdast').Node} node - The AST node to be converted to Mandoc format.
+ * @param {import('mdast').Node} node - The AST node to be converted to Mandoc format.
  * @returns {string} The Mandoc formatted string representing the given node and its children.
  */
 export function convertNodeToMandoc(node) {
@@ -15,10 +15,13 @@ export function convertNodeToMandoc(node) {
     node.children.map(convertNodeToMandoc).filter(Boolean).join(separator);
 
   /**
-   * Escapes special characters in plain text content.
+   * Escapes backslashes, and a `.` or `'` opening a line, which roff would
+   * read as a macro.
+   * @param {string} [text]
    * @returns {string}
    */
-  const escapeText = () => node.value.replace(/\\/g, '\\\\');
+  const escapeText = (text = node.value) =>
+    text.replace(/\\/g, '\\\\').replace(/\n(?=[.'])/g, '\n\\&');
 
   switch (node.type) {
     case 'root':
@@ -56,11 +59,14 @@ export function convertNodeToMandoc(node) {
 
     case 'code':
       // Format code blocks as literal text using .Bd -literal and .Ed for start and end.
-      return `.Bd -literal\n${escapeText()}\n.Ed`;
+      return `.Bd -literal${escapeText(`\n${node.value}`)}\n.Ed`;
 
     case 'list':
-      // Convert to a bullet list in Mandoc, starting with .Bl -bullet and ending with .El.
-      return `.Bl -bullet\n${convertChildren('\n')}\n.El`;
+      // Convert to a list in Mandoc, starting with .Bl and ending with .El.
+      return `.Bl -${node.ordered ? 'enum' : 'bullet'}\n${convertChildren('\n')}\n.El`;
+
+    case 'break':
+      return '\n.br\n';
 
     case 'emphasis':
       // Format emphasized text in Mandoc using italic markup (\\fI ... \\fR).
@@ -82,32 +88,17 @@ export function convertNodeToMandoc(node) {
  * @returns {string} The Mandoc formatted representation of the flag and its value.
  */
 export function flagValueToMandoc(flag) {
-  // The separator is '=' or ' '.
-  let sep = flag.match(/[= ]/)?.[0];
+  // Split at the first '=' or ' ', as the value may hold more of them.
+  const [, separator, value] = flag.match(/([= ])(.+)/) ?? [];
 
-  if (sep == null) {
-    // This flag does not have a default value.
-    return '';
-  }
-
-  // Split the flag into the name and value based on the separator ('=' or space).
-  let value = flag.split(sep)[1];
-
-  // If the value ends with ']', the flag's argument is optional.
-  if (value.endsWith(']')) {
-    value = '[' + value;
-  }
-
-  // If there is no value, return an empty string.
   if (!value) {
     return '';
   }
 
-  // Determine the prefix based on the separator type.
-  const prefix = sep === ' ' ? '' : ' Ns = Ns';
+  const prefix = separator === ' ' ? '' : ' Ns = Ns';
 
-  // Combine prefix and formatted value.
-  return `${prefix} Ar ${value}`;
+  // If the value ends with ']', the flag's argument is optional.
+  return `${prefix} Ar ${value.endsWith(']') ? '[' : ''}${value}`;
 }
 
 /**
@@ -157,9 +148,9 @@ export function convertOptionToMandoc(element) {
  */
 export function convertEnvVarToMandoc(element) {
   // Split the environment variable into name and optional value.
-  const [varName, varValue] = element.heading.data.text
+  const [, varName, varValue] = element.heading.data.text
     .replace(/`/g, '')
-    .split('=');
+    .match(/^([^=]*)=?(.*)$/);
 
   // Format the variable value if present.
   const formattedValue = varValue ? ` Ar ${varValue}` : '';

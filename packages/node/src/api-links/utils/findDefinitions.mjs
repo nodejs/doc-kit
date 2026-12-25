@@ -16,8 +16,8 @@ function handleAssignmentExpression(node, nameToLineNumberMap, exports) {
 
   const { left: lhs, right: rhs } = expression;
 
-  if (lhs.type !== 'MemberExpression') {
-    // Not an assignment to a member, not relevant to us
+  if (lhs.type !== 'MemberExpression' || lhs.property.type !== 'Identifier') {
+    // Not an assignment to a named member, not relevant to us
     return;
   }
 
@@ -124,8 +124,9 @@ function handleClassDeclaration(node, nameToLineNumberMap, exports) {
 
   nameToLineNumberMap[node.id.name] = node.loc.start.line;
 
-  node.body.body.forEach(({ key, type, kind, loc }) => {
-    if (!loc || type !== 'MethodDefinition') {
+  node.body.body.forEach(({ key, type, kind, computed, loc }) => {
+    // Private (`#foo()`) and computed (`[foo]()`) methods aren't documented
+    if (type !== 'MethodDefinition' || computed || key.type !== 'Identifier') {
       return;
     }
 
