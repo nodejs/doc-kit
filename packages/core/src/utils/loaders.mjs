@@ -31,6 +31,9 @@ export const loadFromURL = async location => {
   const response = await fetch(url);
 
   if (!response.ok) {
+    // The error page is not read, which would keep the connection open
+    await response.body?.cancel();
+
     throw new Error(`Could not download ${url}: ${response.status}`);
   }
 
