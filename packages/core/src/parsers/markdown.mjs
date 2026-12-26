@@ -29,11 +29,11 @@ export const parseChangelog = async path => {
 /**
  * Retrieves all the document titles for sidebar generation.
  *
- * @param {string|URL} path Path to changelog
+ * @param {string|URL} [path] Path to the index document
  * @returns {Promise<Array<{ section: string, api: string }>>}
  */
 export const parseIndex = async path => {
-  if (!path || !path.length) {
+  if (!path) {
     return [];
   }
 

@@ -116,15 +116,20 @@ export async function* generate(
 ) {
   const { ast: config } = getConfig();
 
-  const files = config.input.flatMap(input => {
+  const files = new Map();
+
+  for (const input of config.input) {
     const parent = globParent(input);
 
-    return findFiles(input, { ignore: config.ignore })
-      .sort()
-      .map(child => [child, parent]);
-  });
+    for (const child of findFiles(input, { ignore: config.ignore }).sort()) {
+      // Only the first pattern matching a file reads it
+      if (!files.has(child)) {
+        files.set(child, [child, parent]);
+      }
+    }
+  }
 
-  yield* incremental.reuse(files, stale => worker.stream(stale), {
+  yield* incremental.reuse([...files.values()], stale => worker.stream(stale), {
     /** @param {[string, string]} file */
     key: async file => [...file, await readFile(file[0])],
     lazy: 'tree',
