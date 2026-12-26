@@ -132,9 +132,9 @@ const buildChunkPages = (input, { maxDepth, exclude }) => {
 
     const anchors = buildAnchorMap(chunks);
 
-    chunks.forEach((chunk, index) => {
+    for (const [index, chunk] of chunks.entries()) {
       pages.push(...buildChunkEntries(module, chunk, index, anchors));
-    });
+    }
   }
 
   return pages;

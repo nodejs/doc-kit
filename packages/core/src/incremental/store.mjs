@@ -39,7 +39,9 @@ export const openResults = async directory => {
     claim(key, lazyField) {
       const files = namesOf(key, lazyField);
 
-      files.forEach(name => used.add(name));
+      for (const name of files) {
+        used.add(name);
+      }
 
       return files.every(name => stored.has(name));
     },

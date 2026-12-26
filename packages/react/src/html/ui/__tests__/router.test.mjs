@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { isPage, withoutFragment } from '../router.mjs';
 
-const root = 'https://nodejs.org/docs/latest/api/';
+const ROOT = 'https://nodejs.org/docs/latest/api/';
 
 describe('isPage', () => {
   it('accepts the HTML pages under the site root', () => {
@@ -13,18 +13,18 @@ describe('isPage', () => {
       'fs.html?view=all#fs_readfile',
       '',
     ]) {
-      assert.ok(isPage(new URL(page, root), root), page);
+      assert.ok(isPage(new URL(page, ROOT), ROOT), page);
     }
   });
 
   it('accepts extensionless pages, as hosts with clean URLs serve them', () => {
-    assert.ok(isPage(new URL('fs', root), root));
-    assert.ok(isPage(new URL('fs/', root), root));
+    assert.ok(isPage(new URL('fs', ROOT), ROOT));
+    assert.ok(isPage(new URL('fs/', ROOT), ROOT));
   });
 
   it("rejects the site's other files", () => {
     for (const file of ['fs.json', 'fs.md', 'orama-db.json', 'llms.txt']) {
-      assert.ok(!isPage(new URL(file, root), root), file);
+      assert.ok(!isPage(new URL(file, ROOT), ROOT), file);
     }
   });
 
@@ -35,7 +35,7 @@ describe('isPage', () => {
       'https://nodejs.org/docs/latest/api',
       'https://example.com/docs/latest/api/fs.html',
     ]) {
-      assert.ok(!isPage(new URL(page), root), page);
+      assert.ok(!isPage(new URL(page), ROOT), page);
     }
   });
 });
@@ -43,12 +43,12 @@ describe('isPage', () => {
 describe('withoutFragment', () => {
   it('strips the fragment and keeps the query', () => {
     assert.strictEqual(
-      withoutFragment(`${root}fs.html?view=all#fs_readfile`),
-      `${root}fs.html?view=all`
+      withoutFragment(`${ROOT}fs.html?view=all#fs_readfile`),
+      `${ROOT}fs.html?view=all`
     );
   });
 
   it('leaves a URL without a fragment unchanged', () => {
-    assert.strictEqual(withoutFragment(`${root}fs.html`), `${root}fs.html`);
+    assert.strictEqual(withoutFragment(`${ROOT}fs.html`), `${ROOT}fs.html`);
   });
 });

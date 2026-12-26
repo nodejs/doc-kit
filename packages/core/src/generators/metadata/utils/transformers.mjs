@@ -67,8 +67,7 @@ export const resolveTypeReference = (name, typeMap) => {
 /**
  * Parses a raw Heading string into Heading metadata
  *
- * @param {import('mdast').Heading} heading The raw Heading text
- * @param {number} depth The depth of the heading
+ * @param {import('mdast').Heading} node The raw Heading
  * @returns {HeadingMetadataEntry} Parsed Heading entry
  */
 export const transformNodeToHeading = node => {
@@ -85,7 +84,7 @@ export const transformNodeToHeading = node => {
         text,
         type,
         // The highest match group should be used.
-        name: matches.filter(Boolean).at(-1),
+        name: matches.findLast(Boolean),
       };
     }
   }

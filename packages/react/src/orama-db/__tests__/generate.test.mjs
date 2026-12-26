@@ -4,11 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { createIncrementalStore } from '@doc-kit/core/incremental/index.mjs';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
 import { create, load, search } from '@orama/orama';
 import { u } from 'unist-builder';
 
+import { OUTPUT_FILE } from '../constants.mjs';
 import { generate, processChunk } from '../generate.mjs';
+import oramaDb from '../index.mjs';
 
 const config = await setConfig({ target: ['orama-db'] });
 
@@ -95,9 +98,40 @@ describe('orama-db', () => {
     t.mock.property(config['orama-db'], 'output', output);
 
     const returned = await buildIndex(fs);
-    const written = await readFile(join(output, 'orama-db.json'), 'utf-8');
+    const written = await readFile(join(output, 'orama-db.json'), 'utf8');
 
     assert.equal(returned, undefined);
     assert.equal(written, JSON.stringify(expected, null, 2));
+  });
+
+  it('is only written again by an incremental build when an entry changed', async t => {
+    const output = await mkdtemp(join(tmpdir(), 'orama-db-'));
+
+    t.after(() => rm(output, { recursive: true }));
+    t.mock.property(config['orama-db'], 'output', output);
+
+    const build = async input => {
+      const store = createIncrementalStore({ enabled: true });
+      const incremental = await store.section(oramaDb, { output });
+      const result = await generate(input, worker, { incremental });
+
+      await store.save();
+
+      return result;
+    };
+
+    const file = join(output, OUTPUT_FILE);
+
+    await build(fs);
+    const written = await readFile(file, 'utf8');
+
+    await build(fs);
+    const kept = await readFile(file, 'utf8');
+
+    await build([...fs, ...http]);
+    const changed = await readFile(file, 'utf8');
+
+    assert.equal(kept, written);
+    assert.match(changed, /Sends a request/);
   });
 });

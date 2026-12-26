@@ -1,11 +1,12 @@
 import { rm, rmdir } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 
+import packageJSON from '@doc-kit/core/package.json' with { type: 'json' };
+
 import logger from '#logger/index.mjs';
 import { enforceArray } from '#utils/array.mjs';
 import { lazy, omitKeys } from '#utils/misc.mjs';
 
-import packageJSON from '../../package.json' with { type: 'json' };
 import { IGNORED_CONFIG, STATE_DIRECTORY } from './constants.mjs';
 import { hash, hashLockfile } from './hash.mjs';
 import { stampOf } from './manifest.mjs';
@@ -13,25 +14,6 @@ import { reuseResults } from './reuse.mjs';
 import { openResults } from './store.mjs';
 
 const incrementalLogger = logger.child('incremental');
-
-/**
- * The section used when incremental building is off: every item is stale, and
- * nothing is stored or removed.
- *
- * @type {import('./types').IncrementalSection}
- */
-export const DISABLED_SECTION = Object.freeze({
-  /** @returns {AsyncIterable<Array<unknown>>} */
-  reuse: (items, make) => make(items),
-  /** @returns {Array<unknown>} */
-  partition: items => items,
-  /** @returns {void} */
-  record: () => {},
-  /** @returns {Promise<void>} */
-  salt: async () => {},
-  /** @returns {string} */
-  digest: () => '',
-});
 
 // The lockfile covers the generators, the plugins and the other dependencies.
 // An install without one is only told apart by doc-kit's version

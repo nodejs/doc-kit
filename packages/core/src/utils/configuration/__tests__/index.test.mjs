@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -79,12 +79,14 @@ const {
 
 // Helper to reset all mocks
 const resetAllMocks = () => {
-  [
+  for (const m of [
     mockParseChangelog,
     mockParseIndex,
     mockConfigSearch,
     mockConfigLoad,
-  ].forEach(m => m.mock.resetCalls());
+  ]) {
+    m.mock.resetCalls();
+  }
 };
 
 // Helper to count specific function calls

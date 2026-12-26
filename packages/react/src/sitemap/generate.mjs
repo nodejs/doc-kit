@@ -18,12 +18,12 @@ export async function generate(entries) {
 
   const template = await readFile(
     join(import.meta.dirname, 'template.xml'),
-    'utf-8'
+    'utf8'
   );
 
   const entryTemplate = await readFile(
     join(import.meta.dirname, 'entry-template.xml'),
-    'utf-8'
+    'utf8'
   );
 
   const lastmod = new Date().toISOString().split('T')[0];
@@ -59,7 +59,7 @@ export async function generate(entries) {
   const sitemap = template.replace('__URLSET__', () => urlset);
 
   if (config.output) {
-    await writeFile(join(config.output, 'sitemap.xml'), sitemap, 'utf-8');
+    await writeFile(join(config.output, 'sitemap.xml'), sitemap, 'utf8');
   }
 
   return sitemap;

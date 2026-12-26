@@ -47,7 +47,11 @@ export const createLogger = (
     }
 
     if (Array.isArray(message)) {
-      return message.forEach(msg => log(level, msg, metadata));
+      for (const item of message) {
+        log(level, item, metadata);
+      }
+
+      return;
     }
 
     const timestamp = Date.now();

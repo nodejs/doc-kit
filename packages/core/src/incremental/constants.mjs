@@ -14,3 +14,22 @@ export const LOCKFILES = [
   'yarn.lock',
   'bun.lock',
 ];
+
+/**
+ * The section used when incremental building is off: every item is stale, and
+ * nothing is stored or removed.
+ *
+ * @type {import('./types').IncrementalSection}
+ */
+export const DISABLED_SECTION = Object.freeze({
+  /** @returns {AsyncIterable<Array<unknown>>} */
+  reuse: (items, make) => make(items),
+  /** @returns {Array<unknown>} */
+  partition: items => items,
+  /** @returns {void} */
+  record: () => {},
+  /** @returns {Promise<void>} */
+  salt: async () => {},
+  /** @returns {string} */
+  digest: () => '',
+});

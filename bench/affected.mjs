@@ -27,7 +27,7 @@ if (since) {
   const changed = execFileSync(
     'git',
     ['diff', '--name-only', '--no-renames', since],
-    { cwd: ROOT, encoding: 'utf-8' }
+    { cwd: ROOT, encoding: 'utf8' }
   )
     .split('\n')
     .filter(Boolean);
@@ -39,7 +39,7 @@ if (since) {
     const directories = new Map(
       readdirSync(join(ROOT, 'packages')).map(dir => [
         JSON.parse(
-          readFileSync(join(ROOT, 'packages', dir, 'package.json'), 'utf-8')
+          readFileSync(join(ROOT, 'packages', dir, 'package.json'), 'utf8')
         ).name,
         `packages/${dir}/`,
       ])

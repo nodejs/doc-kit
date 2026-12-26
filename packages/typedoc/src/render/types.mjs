@@ -36,7 +36,7 @@ export const renderType = type => {
  *
  * @param {import('typedoc').SomeType | undefined} type
  */
-export const renderMemberType = type => {
+const renderMemberType = type => {
   if (objectDeclaration(type)) {
     return 'Object';
   }

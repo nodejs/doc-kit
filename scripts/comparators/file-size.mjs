@@ -1,5 +1,5 @@
 import { stat } from 'node:fs/promises';
-import path from 'node:path';
+import { join } from 'node:path';
 
 import { BASE, HEAD, TITLE } from '../constants.mjs';
 import { listOutputFiles } from './files.mjs';
@@ -38,7 +38,11 @@ const formatBytes = bytes => {
 const getStats = async (dir, files) =>
   new Map(
     await Promise.all(
-      files.map(async f => [toKey(f), (await stat(path.join(dir, f))).size])
+      files.map(async f => {
+        const { size } = await stat(join(dir, f));
+
+        return [toKey(f), size];
+      })
     )
   );
 

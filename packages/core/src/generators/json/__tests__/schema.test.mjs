@@ -4,10 +4,8 @@ import { describe, it } from 'node:test';
 
 import Ajv from 'ajv';
 
-import {
-  compileSchemaTypes,
-  TYPES_PATH,
-} from '../../../../../../scripts/generate-json-types.mjs';
+import { JSON_SCHEMA_TYPES } from '../../../../../../scripts/constants.mjs';
+import { compileSchemaTypes } from '../../../../../../scripts/generate-json-types.mjs';
 import bundleSchema from '../../json-all/schema.json' with { type: 'json' };
 import { SCHEMA_VERSION } from '../constants.mjs';
 import schema from '../schema.json' with { type: 'json' };
@@ -29,7 +27,7 @@ describe('schema', () => {
 
   it('has its generated types committed', async () => {
     assert.equal(
-      await readFile(TYPES_PATH, 'utf-8'),
+      await readFile(JSON_SCHEMA_TYPES, 'utf8'),
       await compileSchemaTypes()
     );
   });

@@ -140,7 +140,7 @@ const Sidebar = ({ metadata }) => {
             value={
               compatibleVersions.find(v => v.label === currentVersion)?.value
             }
-            inline={true}
+            inline
             className={styles.select}
             placeholder={currentVersion}
             onChange={redirect}

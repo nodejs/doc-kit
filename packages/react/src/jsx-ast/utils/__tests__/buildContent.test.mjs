@@ -49,12 +49,12 @@ const jsxElementNames = node =>
 await setConfig({});
 
 describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
-  it('maps documentation/compilation to info', () => {
+  it('maps documentation/compilation to info', async () => {
     const entry = { api: 'deprecations' };
     const parent = makeParent('Documentation');
     const node = parent.children[0];
 
-    transformHeadingNode(entry, node, 0, parent);
+    await transformHeadingNode(entry, node, 0, parent);
 
     const alert = parent.children[1];
     const levelAttr = alert.attributes.find(a => a.name === 'level');
@@ -63,12 +63,12 @@ describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
     assert.equal(levelAttr.value, 'info');
   });
 
-  it('maps runtime/application to warning', () => {
+  it('maps runtime/application to warning', async () => {
     const entry = { api: 'deprecations' };
     const parent = makeParent('Runtime');
     const node = parent.children[0];
 
-    transformHeadingNode(entry, node, 0, parent);
+    await transformHeadingNode(entry, node, 0, parent);
 
     const alert = parent.children[1];
     const levelAttr = alert.attributes.find(a => a.name === 'level');
@@ -77,12 +77,12 @@ describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
     assert.equal(levelAttr.value, 'warning');
   });
 
-  it('falls back to danger for unknown types', () => {
+  it('falls back to danger for unknown types', async () => {
     const entry = { api: 'deprecations' };
     const parent = makeParent('SomeOtherThing');
     const node = parent.children[0];
 
-    transformHeadingNode(entry, node, 0, parent);
+    await transformHeadingNode(entry, node, 0, parent);
 
     const alert = parent.children[1];
     const levelAttr = alert.attributes.find(a => a.name === 'level');

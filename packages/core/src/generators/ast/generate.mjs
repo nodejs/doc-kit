@@ -3,12 +3,12 @@ import { relative, sep } from 'node:path/posix';
 
 import { parse as parseYaml } from 'yaml';
 
-import { DISABLED_SECTION } from '#incremental/section.mjs';
+import { DISABLED_SECTION } from '#incremental/constants.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 import { withExt } from '#utils/file.mjs';
 import { findFiles, globParent } from '#utils/glob.mjs';
 import { getProcessor } from '#utils/markdown/processor.mjs';
-import { QUERIES } from '#utils/queries/index.mjs';
+import { QUERIES } from '#utils/queries/constants.mjs';
 import { linkStabilityPrefixes } from '#utils/stability.mjs';
 
 import { STABILITY_INDEX_URL } from './constants.mjs';
@@ -51,7 +51,7 @@ export async function processChunk(filePaths) {
   const results = [];
 
   for (const [path, parent] of filePaths) {
-    const content = await readFile(path, 'utf-8');
+    const content = await readFile(path, 'utf8');
 
     const mdx = isMdxFile(path, content);
 

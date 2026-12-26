@@ -83,17 +83,27 @@ export const toParameter = (item, declared = {}, mdx) => {
 };
 
 /**
+ * The name `parseSignature` finds an item by. It calls the `Returns` item
+ * `return`.
+ *
+ * @param {import('#utils/signature/extractListItem.mjs').ExtractedListItem} item
+ */
+const toMarkdownName = ({ name, prefix }) => {
+  if (!prefix) {
+    return name;
+  }
+
+  return prefix === 'Returns' ? 'return' : prefix.toLowerCase();
+};
+
+/**
  * Wraps an extracted item the way `parseSignature` matches parameters
  * (by name, with the nested items as `options`)
  *
  * @param {import('#utils/signature/extractListItem.mjs').ExtractedListItem} item
  */
 const toMarkdownParameter = item => ({
-  name: item.prefix
-    ? item.prefix === 'Returns'
-      ? 'return'
-      : item.prefix.toLowerCase()
-    : item.name,
+  name: toMarkdownName(item),
   options: item.items.map(nested =>
     toMarkdownParameter(extractListItem(nested))
   ),

@@ -1,13 +1,11 @@
 import { globSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { SCHEMA_VERSION } from '../packages/core/src/generators/json/constants.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const REPO = join(ROOT, '..');
-const THEME = join(ROOT, 'theme');
+const REPO = join(import.meta.dirname, '..');
+const THEME = join(import.meta.dirname, 'theme');
 const GENERATORS = join(REPO, 'packages', 'core', 'src', 'generators');
 
 const require = createRequire(import.meta.url);
@@ -67,9 +65,7 @@ const HOME = Object.fromEntries(
   ['home/sections.jsx', 'home/previews.jsx'].map(file => [
     file,
     Array.from(
-      readFileSync(join(THEME, file), 'utf-8').matchAll(
-        /^export const (\w+)/gm
-      ),
+      readFileSync(join(THEME, file), 'utf8').matchAll(/^export const (\w+)/gm),
       ([, name]) => name
     ),
   ])
@@ -113,8 +109,8 @@ export default {
 
   global: {
     // `www/content/` is assembled by `scripts/build-docs-content.mjs`.
-    input: [join(ROOT, 'content', '**', '*.{md,mdx}')],
-    output: join(ROOT, 'out'),
+    input: [join(import.meta.dirname, 'content', '**', '*.{md,mdx}')],
+    output: join(import.meta.dirname, 'out'),
 
     project: 'doc-kit',
     version,
@@ -165,8 +161,8 @@ export default {
     showMarkdownLink: true,
 
     pathsToCopy: [
-      { [join(ROOT, 'content')]: '.' },
-      { [join(ROOT, 'public')]: '.' },
+      { [join(import.meta.dirname, 'content')]: '.' },
+      { [join(import.meta.dirname, 'public')]: '.' },
       { [join(REPO, 'docs', 'diagrams')]: 'diagrams' },
       {
         [join(INTER, 'files', 'inter-latin-wght-normal.woff2')]:

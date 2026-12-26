@@ -2,7 +2,7 @@ import { findAndReplace } from 'mdast-util-find-and-replace';
 import { SKIP } from 'unist-util-visit';
 
 import { DOC_MAN_BASE_URL } from '#generators/metadata/constants.mjs';
-import { QUERIES } from '#utils/queries/index.mjs';
+import { QUERIES } from '#utils/queries/constants.mjs';
 import { transformNodesToString } from '#utils/unist.mjs';
 
 import { parseMetadataComment } from './yaml.mjs';
@@ -62,8 +62,6 @@ export const visitReference = (node, definitions) => {
   }
 };
 
-export const visitLinkReference = visitReference;
-
 /**
  * Parses a Stability Index Entry and updates the current Metadata
  * @param {import('@types/mdast').Blockquote} node The blockquote node
@@ -78,16 +76,15 @@ export const visitStability = (node, metadata) => {
   // Attempts to grab the Stability index and description from the prefix
   const matches = QUERIES.stabilityIndex.exec(stabilityPrefix);
 
-  // Ensures that the matches are valid and that we have at least 3 entries
-  if (matches && matches.length === 3) {
+  if (matches) {
+    const [, index, description] = matches;
+
     // Updates the `data` property of the Stability Index node
     // so that the original node data can also be inferred
     node.data = {
-      // The 2nd match should be the group that matches the Stability Index
-      index: matches[1],
-      // The 3rd match should be the group containing all the remaining text
-      // which is used as a description (we trim it to an one liner)
-      description: matches[2].replace(/\n/g, ' ').trim(),
+      index,
+      // We trim the description to a one liner
+      description: description.replace(/\n/g, ' ').trim(),
     };
 
     // Adds the Stability Index metadata to the current Metadata entry
@@ -107,11 +104,11 @@ export const visitStability = (node, metadata) => {
 export const visitYAML = (node, metadata) => {
   const meta = parseMetadataComment(node.value);
 
-  Object.entries(meta).forEach(([key, value]) => {
+  for (const [key, value] of Object.entries(meta)) {
     if (Array.isArray(metadata[key])) {
-      return metadata[key].push(...value);
+      metadata[key].push(...value);
+    } else {
+      metadata[key] = value;
     }
-
-    metadata[key] = value;
-  });
+  }
 };

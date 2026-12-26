@@ -1,12 +1,13 @@
 import { join } from 'node:path';
 
+import { DISABLED_SECTION } from '@doc-kit/core/incremental/constants.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { writeFile } from '@doc-kit/core/utils/file.mjs';
 import { groupNodesByModule, once } from '@doc-kit/core/utils/generators.mjs';
 import { transformNodeToString } from '@doc-kit/core/utils/unist.mjs';
 import { create, save, insertMultiple } from '@orama/orama';
 
-import { SCHEMA } from './constants.mjs';
+import { OUTPUT_FILE, SCHEMA } from './constants.mjs';
 import { buildHierarchicalTitle } from './utils/title.mjs';
 
 /**
@@ -28,7 +29,7 @@ export async function processChunk([documents]) {
   }
 
   await writeFile(
-    join(config.output, 'orama-db.json'),
+    join(config.output, OUTPUT_FILE),
     config.minify ? JSON.stringify(index) : JSON.stringify(index, null, 2)
   );
 
@@ -40,7 +41,20 @@ export async function processChunk([documents]) {
  *
  * @type {import('./types').Generator['generate']}
  */
-export async function generate(input, worker) {
+export async function generate(
+  input,
+  worker,
+  { incremental = DISABLED_SECTION } = {}
+) {
+  const stale = incremental.partition([input], {
+    /** @returns {string} */
+    files: () => OUTPUT_FILE,
+  });
+
+  if (stale.length === 0) {
+    return undefined;
+  }
+
   const apiGroups = groupNodesByModule(input);
 
   // Process all API groups and flatten into a single document array
@@ -69,7 +83,13 @@ export async function generate(input, worker) {
   // The saved index follows insertion order, which depends on the order the
   // generator's input arrives in. Sort without a locale so it is stable on
   // every machine.
-  documents.sort((a, b) => (a.href < b.href ? -1 : a.href > b.href ? 1 : 0));
+  documents.sort((a, b) => {
+    if (a.href === b.href) {
+      return 0;
+    }
+
+    return a.href < b.href ? -1 : 1;
+  });
 
   // As a stream, since a single item is otherwise processed on this thread
   const [index] = await Array.fromAsync(worker.stream(once([documents])));

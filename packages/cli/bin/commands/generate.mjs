@@ -59,6 +59,8 @@ export const generateOptions = [
 
 const generate = new Command('generate').description('Generate API docs');
 
-generateOptions.forEach(option => generate.addOption(option));
+for (const option of generateOptions) {
+  generate.addOption(option);
+}
 
 export default generate.action(errorWrap(build));

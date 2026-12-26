@@ -16,11 +16,11 @@ import { findDefinitions } from './utils/findDefinitions.mjs';
 export async function generate(input) {
   const config = getConfig('api-links');
   /**
-   * @type Record<string, string>
+   * @type {Record<string, string>}
    */
   const definitions = {};
 
-  input.forEach(program => {
+  for (const program of input) {
     /**
      * Mapping of definitions to their line number
      *
@@ -44,12 +44,10 @@ export async function generate(input) {
     });
 
     // Add the exports we found in this program to our output
-    Object.keys(nameToLineNumberMap).forEach(key => {
-      const lineNumber = nameToLineNumberMap[key];
-
+    for (const [key, lineNumber] of Object.entries(nameToLineNumberMap)) {
       definitions[key] = `${fullGitUrl}#L${lineNumber}`;
-    });
-  });
+    }
+  }
 
   if (config.output) {
     const out = join(config.output, 'apilinks.json');

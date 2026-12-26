@@ -43,6 +43,7 @@
       "./src/parsers/*.d.ts"
     ],
     "#plugins/*": "./src/plugins/*",
+    "#threading/*": "./src/threading/*",
     "#utils/*": "./src/utils/*"
   },
   "files": [

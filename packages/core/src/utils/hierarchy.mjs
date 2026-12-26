@@ -35,14 +35,14 @@ export const buildHierarchy = entries => {
   // Wrapper nodes, index-aligned with `entries`
   const nodes = entries.map(entry => ({ entry, children: [] }));
 
-  nodes.forEach((node, i) => {
+  for (const [i, node] of nodes.entries()) {
     const parent =
       node.entry.heading.depth <= 1
         ? undefined
         : findParent(node.entry, nodes, i - 1);
 
     (parent?.children ?? roots).push(node);
-  });
+  }
 
   return roots;
 };

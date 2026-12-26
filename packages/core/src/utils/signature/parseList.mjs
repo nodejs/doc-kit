@@ -1,4 +1,5 @@
-import { QUERIES, UNIST } from '#utils/queries/index.mjs';
+import { QUERIES } from '#utils/queries/constants.mjs';
+import { isLooselyTypedList } from '#utils/queries/utils.mjs';
 import { transformNodesToString } from '#utils/unist.mjs';
 
 import {
@@ -35,7 +36,7 @@ const extractPattern = (text, pattern, key, current) => {
 export function parseListItem(child) {
   const current = {};
 
-  const subList = child.children.find(UNIST.isLooselyTypedList);
+  const subList = child.children.find(isLooselyTypedList);
 
   // Extract and clean raw text from the node, excluding nested lists.
   // Type annotations serialize back to their `{Type}` source form.

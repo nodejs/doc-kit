@@ -2,12 +2,10 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, it } from 'node:test';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { after, describe, it } from 'node:test';
 
-import {
+import getConfig, {
   setConfig,
-  default as getConfig,
 } from '@doc-kit/core/utils/configuration/index.mjs';
 
 import { buildServer } from '../../../bundlers/vite.mjs';
@@ -15,8 +13,7 @@ import { buildServer } from '../../../bundlers/vite.mjs';
 const output = await mkdtemp(join(tmpdir(), 'doc-kit-render-label-test-'));
 const renderLabelModule = await buildServer({
   entry: `export { renderLabel } from ${JSON.stringify(
-    pathToFileURL(fileURLToPath(new URL('../renderLabel.jsx', import.meta.url)))
-      .href
+    new URL('../renderLabel.jsx', import.meta.url)
   )};`,
   virtualImports: {},
   outDir: output,
@@ -32,7 +29,7 @@ const renderLabelModule = await buildServer({
 });
 const { renderLabel } = await import(renderLabelModule);
 
-process.once('exit', () => rm(output, { recursive: true, force: true }));
+after(() => rm(output, { recursive: true, force: true }));
 
 describe('renderLabel', () => {
   it('returns the label unchanged when it is not a string', () => {

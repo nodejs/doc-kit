@@ -337,7 +337,7 @@ describe('insertSignatureCodeBlock', () => {
     insertSignatureCodeBlock({ children: [list] }, { data }, 0);
 
     assert.deepStrictEqual(
-      list.children.map(({ data }) => data),
+      list.children.map(child => child.data),
       [undefined, { optional: true }]
     );
   });

@@ -9,8 +9,8 @@ import NavBar from '#theme/Navigation';
 import SideBar from '#theme/Sidebar';
 
 import { relativeOrAbsolute } from '../../utils/relativeOrAbsolute.mjs';
-import { renderLabel } from '../../utils/renderLabel';
-import Banner from '../Banner';
+import { renderLabel } from '../../utils/renderLabel.jsx';
+import Banner from '../Banner.jsx';
 import styles from './index.module.css';
 
 /**

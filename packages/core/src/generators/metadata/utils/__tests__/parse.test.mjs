@@ -6,7 +6,6 @@ import { visit } from 'unist-util-visit';
 
 import { parseApiDoc } from '../parse.mjs';
 
-const path = 'fs';
 const typeMap = {};
 
 const h = (text, depth = 1) => u('heading', { depth }, [u('text', text)]);
@@ -19,6 +18,8 @@ const findLink = entry => {
 };
 
 describe('parseApiDoc', () => {
+  const path = 'fs';
+
   describe('basic heading', () => {
     it('produces one entry for a single heading', () => {
       const tree = u('root', [
