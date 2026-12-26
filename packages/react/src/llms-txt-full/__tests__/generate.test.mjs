@@ -23,9 +23,7 @@ const entry = (path, text, extra = {}) => ({
 
 const worker = {
   async *stream(pages) {
-    const chunk = await processChunk(pages, [...pages.keys()]);
-
-    yield chunk;
+    yield await processChunk(pages);
   },
 };
 
@@ -60,7 +58,7 @@ describe('llms-txt-full', () => {
       ]),
     ]);
 
-    const [page] = await processChunk([[{ path: '/a', content }]], [0]);
+    const [page] = await processChunk([[{ path: '/a', content }]]);
 
     assert.match(page, /\nReturns a \{Promise<string>\}\.\n$/);
   });
@@ -70,10 +68,7 @@ describe('llms-txt-full', () => {
       u('mdxJsxFlowElement', { name: 'Foo', attributes: [] }, []),
     ]);
 
-    const [page] = await processChunk(
-      [[{ path: '/a', content, mdx: true }]],
-      [0]
-    );
+    const [page] = await processChunk([[{ path: '/a', content, mdx: true }]]);
 
     assert.match(page, /\n<Foo \/>\n$/);
   });
