@@ -58,7 +58,7 @@ It powers the [Node.js API docs](https://nodejs.org/api), which serve about 5 bi
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/benchmark-dark.svg">
-    <img src="docs/diagrams/benchmark-light.svg" width="720" alt="Bar charts of build times for the Node.js API docs. Cold build: Eleventy 1.0 s, doc-kit 2.7 s, VitePress 5.8 s, Starlight 6.6 s, Docusaurus 7.8 s, Rspress 18.0 s. Incremental build: Eleventy 0.9 s, doc-kit 0.8 s, VitePress 5.9 s, Starlight 2.6 s, Docusaurus 2.6 s, Rspress 4.7 s">
+    <img src="docs/diagrams/benchmark-light.svg" width="720" alt="Bar charts of build times for the Node.js API docs. Cold build: Eleventy 1.0 s, doc-kit 2.9 s, VitePress 5.8 s, Starlight 6.6 s, Docusaurus 7.8 s, Rspress 18.0 s. Incremental build: Eleventy 0.9 s, doc-kit 0.8 s, VitePress 5.9 s, Starlight 2.6 s, Docusaurus 2.6 s, Rspress 4.7 s">
   </picture>
 </p>
 
