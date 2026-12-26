@@ -108,6 +108,30 @@ const isEscaped = (source, offset) => {
 };
 
 /**
+ * Finds the first character after an offset that isn't blank, nor the marker of
+ * a block quote starting a line.
+ *
+ * @param {string} source
+ * @param {number} start
+ * @returns {string | undefined}
+ */
+const findContent = (source, start) => {
+  let onNextLine = false;
+
+  for (let offset = start + 1; offset < source.length; offset++) {
+    const character = source[offset];
+
+    onNextLine ||= character === '\n';
+
+    if (character.trim() && !(onNextLine && character === '>')) {
+      return character;
+    }
+  }
+
+  return undefined;
+};
+
+/**
  * Whether the `{` at an offset opens a type: not escaped, nor of a template
  * literal's `${`, and followed by what a type can start with, on its line or
  * the next ones.
@@ -116,18 +140,10 @@ const isEscaped = (source, offset) => {
  * @param {number} start
  * @returns {boolean}
  */
-export const isTypeOpening = (source, start) => {
-  const [first, ...lines] = source.slice(start + 1).split('\n');
-  const content = [first, ...lines.map(trimLineStart)].find(line =>
-    line.trim()
-  );
-
-  return (
-    !isEscaped(source, start) &&
-    source[start - 1] !== '$' &&
-    isTypeStart(content?.trim()[0])
-  );
-};
+export const isTypeOpening = (source, start) =>
+  !isEscaped(source, start) &&
+  source[start - 1] !== '$' &&
+  isTypeStart(findContent(source, start));
 
 /**
  * @param {string} text
