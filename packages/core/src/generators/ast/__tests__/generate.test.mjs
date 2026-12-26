@@ -164,6 +164,21 @@ describe('processChunk', () => {
       assert.strictEqual(link.url, STABILITY_INDEX_URL);
     });
 
+    it('links the prefix of a stability index that has a type', async () => {
+      const result = await process(
+        await file('typed.md', '# fs\n\n> Stability: 1 - Use {string}\n')
+      );
+
+      const blockquote = result.tree.children.find(
+        n => n.type === 'blockquote'
+      );
+
+      assert.deepEqual(
+        blockquote.children[0].children.map(({ type }) => type),
+        ['link', 'text', 'typeAnnotation']
+      );
+    });
+
     it('rewrites the stability prefix into a link in MDX mode', async () => {
       const result = await process(
         await file('stab.mdx', '# fs\n\n> Stability: 2 - Stable\n')

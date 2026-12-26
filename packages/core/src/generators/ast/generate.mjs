@@ -90,10 +90,10 @@ export async function processChunk(filePaths) {
       tree = await parseMarkdown(value);
     }
 
+    tree = await processor.run(tree, { path, value });
+
     // After the types, as the nodes it adds have no position in the source
     linkStabilityPrefixes(tree, STABILITY_INDEX_URL);
-
-    tree = await processor.run(tree, { path, value });
 
     results.push({ tree, path: relativePath, mdx });
   }
