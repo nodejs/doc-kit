@@ -14,8 +14,11 @@ export default {
   hasParallelProcessor: true,
 
   markdown: {
+    parser: '#utils/markdown/parse.mjs',
     remarkPlugins: [
+      // Parses MDX, and sets up what every parser's tree is serialized with
       'remark-parse',
+      'parser',
       '#plugins/type-annotations/remark.mjs',
       'remark-gfm',
       '...',

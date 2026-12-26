@@ -177,6 +177,10 @@ const configureMarkdown = (generator, markdown = {}, global) => {
     }
   }
 
+  if (pipeline.parser) {
+    configured.parser = markdown.parser ?? global.markdown.parser;
+  }
+
   return generator.markdown && configured;
 };
 

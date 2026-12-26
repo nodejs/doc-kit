@@ -43,7 +43,7 @@ export function parseListItem(child) {
   current.textRaw = transformNodesToString(
     child.children.filter(node => node !== subList)
   )
-    .replace(/\s+/g, ' ')
+    .replace(QUERIES.whitespace, ' ')
     .replace(/<!--.*?-->/gs, '');
 
   let text = current.textRaw;

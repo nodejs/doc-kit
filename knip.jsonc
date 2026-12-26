@@ -6,7 +6,6 @@
     "estree-jsx",
     "hast",
     "mdast-util-(from|to)-(hast|markdown)",
-    "micromark-util-types",
   ],
   "ignoreExportsUsedInFile": { "type": true },
   // Resolved when a site is bundled
@@ -14,6 +13,10 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/**/*.mjs", "e2e/*.{js,mjs}"],
+    },
+    "packages/core": {
+      // Loaded with `require`, so TypeScript does not load its types
+      "ignoreDependencies": ["satteri"],
     },
     "packages/node": {
       "ignoreDependencies": ["acorn"],

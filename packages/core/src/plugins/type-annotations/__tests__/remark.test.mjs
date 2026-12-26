@@ -158,6 +158,111 @@ describe('remarkTypeAnnotations', () => {
     ]);
   });
 
+  it('keeps Markdown syntax within types out of the parser', () => {
+    assert.deepEqual(valuesIn('{Array<*>} and {Foo<*>}'), [
+      'Array<*>',
+      'Foo<*>',
+    ]);
+  });
+
+  it('finds types next to links found in text', () => {
+    assert.deepEqual(
+      valuesIn('See [the docs at https://a.b/c] for {string}.'),
+      ['string']
+    );
+  });
+
+  it('finds types after code and an entity', () => {
+    assert.deepEqual(valuesIn('Use `x` or &#123; then {string} and {Buffer}'), [
+      'string',
+      'Buffer',
+    ]);
+  });
+
+  it('finds types in a file with a byte order mark', () => {
+    assert.deepEqual(valuesIn('\ufeffTakes {string}.'), ['string']);
+  });
+
+  it('gives an annotation the position of its braces', () => {
+    const [annotation] = annotationsIn('# Title\n\nA {string} here.');
+
+    assert.deepEqual(annotation.position, {
+      start: { line: 3, column: 3, offset: 11 },
+      end: { line: 3, column: 11, offset: 19 },
+    });
+  });
+
+  it('finds types in the text of a link', () => {
+    assert.deepEqual(valuesIn('[{string}](https://a.b/{string})'), ['string']);
+  });
+
+  it('does not take a `>` in braces for a block quote', () => {
+    assert.deepEqual(valuesIn('{>a} and {> a}'), []);
+  });
+
+  it('finds types that wrap after a line break', () => {
+    assert.deepEqual(valuesIn('A {string |  \nBuffer} union.'), [
+      'string | Buffer',
+    ]);
+    assert.equal(valuesIn('A {string |\\\nBuffer} union.').length, 1);
+  });
+
+  it("leaves the document's own brackets as they are", () => {
+    const tree = processor.parse('A {string} and \u2e28text\u2e29.');
+
+    assert.deepEqual(
+      selectAll('text', tree).map(node => node.value),
+      ['A ', ' and \u2e28text\u2e29.']
+    );
+  });
+
+  it('keeps a reference named like a type', () => {
+    const tree = processor.parse('[{string}]\n\n[{string}]: https://a.b');
+
+    assert.equal(selectAll('linkReference', tree).length, 1);
+  });
+
+  it('leaves nothing hidden outside of texts', () => {
+    const sources = [
+      '{a} [https://a.b/{b: {c}}',
+      '[{a}]: https://a.b\ntitle {b}\n---',
+    ];
+
+    for (const source of sources) {
+      const tree = JSON.stringify(processor.parse(source));
+
+      assert.doesNotMatch(tree, /[\ue000-\ue07f\u2e28\u2e29]/, source);
+    }
+  });
+
+  it('finds types after code blocks', () => {
+    const blocks = [
+      '```js\nlet a = `{b}`;\n````',
+      '~~~\nif (a) {\n~~~',
+      '    if (a) { `',
+    ];
+
+    for (const block of blocks) {
+      assert.deepEqual(valuesIn(`${block}\n\nA {string} }`), ['string'], block);
+    }
+  });
+
+  it('keeps the blocks that braces would span', () => {
+    const tree = processor.parse('- {a\n- b} c\n\n# {d\n# e} f');
+
+    assert.deepEqual(
+      tree.children.map(({ type }) => type),
+      ['list', 'heading', 'heading']
+    );
+  });
+
+  it('does not match inside bare URLs', () => {
+    assert.deepEqual(
+      valuesIn('https://nodejs.org/{a} and <https://nodejs.org/{b}> {string}'),
+      ['string']
+    );
+  });
+
   it('round-trips through stringify', () => {
     const output = processor.stringify(
       processor.parse('Returns: {Promise<Buffer|string>} on success.')

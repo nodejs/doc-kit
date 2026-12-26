@@ -50,9 +50,9 @@ const validate = new Ajv({ allErrors: true, strict: true }).compile(schema);
  * The metadata entries of a fixture, as the `metadata` generator yields them.
  */
 const parseFixture = async name => {
-  const tree = getProcessor('ast').parse(
-    await readFile(new URL(name, fixtures), 'utf8')
-  );
+  const source = await readFile(new URL(name, fixtures), 'utf8');
+  const processor = getProcessor('ast');
+  const tree = processor.runSync(processor.parse(source), source);
 
   // As the `ast` stage does
   linkStabilityPrefixes(tree, 'documentation.html#stability-index');

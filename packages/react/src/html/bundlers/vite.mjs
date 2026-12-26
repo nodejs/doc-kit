@@ -137,9 +137,10 @@ export const createViteConfig = ({
   const conditions = server ? defaultServerConditions : defaultClientConditions;
 
   // Lightning CSS publishes no native bindings for these platforms
-  const lightningcss =
+  const supportsLightningCSS =
     process.platform !== 'sunos' &&
     process.arch !== 'ppc64' &&
+    process.arch !== 'riscv64' &&
     process.arch !== 's390x';
 
   return {
@@ -203,7 +204,7 @@ export const createViteConfig = ({
     // Vite's PostCSS pipeline transforms it instead.
     css: {
       ...vite.css,
-      transformer: lightningcss ? 'lightningcss' : 'postcss',
+      transformer: supportsLightningCSS ? 'lightningcss' : 'postcss',
     },
 
     build: {
@@ -211,7 +212,7 @@ export const createViteConfig = ({
 
       // Vite's only CSS minifier is Lightning CSS itself, so without its
       // bindings the CSS is left as PostCSS produced it.
-      ...(lightningcss ? {} : { cssMinify: false }),
+      ...(supportsLightningCSS ? {} : { cssMinify: false }),
 
       // Both builds are complete Vite outputs. The server library goes to a
       // private directory; the client writes into the final site.
