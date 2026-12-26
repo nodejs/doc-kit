@@ -337,6 +337,7 @@ export const buildServer = async ({
  */
 export const compile = async (code, fileName) => {
   const result = await transformWithOxc(code, fileName, {
+    sourcemap: false,
     jsx: {
       runtime: 'classic',
       pragma: JSX_PRAGMA,
