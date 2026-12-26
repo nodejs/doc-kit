@@ -780,7 +780,10 @@ describe('web generate', () => {
       );
 
     it('renders nothing the second time and leaves every page alone', async context => {
-      const { output } = await createTestConfiguration(context);
+      const { config, output } = await createTestConfiguration(context);
+      const calls = [];
+
+      config.html.bundler = createRecordingBundler(calls);
 
       const parts = await buildPages([
         createEntry('fs', 'File system'),
@@ -800,9 +803,12 @@ describe('web generate', () => {
       const pageFiles = files.filter(file => file.endsWith('.html'));
       const before = await mtimes(output, pageFiles);
 
+      calls.length = 0;
+
       const second = await build(pages, output);
 
       assert.deepEqual(second.rendered, []);
+      assert.deepEqual(calls, ['server', 'client']);
       assert.deepEqual(await mtimes(output, pageFiles), before);
 
       assert.ok(files.includes('fs.html'));

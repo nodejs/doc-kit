@@ -125,38 +125,47 @@ const buildSite = async (input, options) => {
    */
   const sources = new Map();
 
+  // The programs not compiled yet, by `api`
+  const programs = new Map();
+
   /**
-   * Compiles a page's program to disk and describes it for the workers.
+   * Compiles a page's program to disk, unless it already was.
+   *
+   * @param {string} api
+   */
+  const compile = async api => {
+    if (programs.has(api)) {
+      const code = await bundler.compile(programs.get(api), `${api}.jsx`);
+
+      await writeFile(join(modulesDir, moduleFileName(api)), code);
+
+      programs.delete(api);
+    }
+  };
+
+  /**
+   * Builds a page's program and describes it for the workers.
    *
    * @param {import('./types').Page} page
-   * @returns {Promise<import('./types').PageTask>}
+   * @returns {import('./types').PageTask}
    */
-  const compile = async page => {
-    const file = join(modulesDir, moduleFileName(page.data.api));
+  const describe = page => {
+    const { data, headings, readingTime, parts = [] } = page;
+    const program = buildPageProgram(page, `../${libraryModule}`);
 
-    const code = await bundler.compile(
-      buildPageProgram(page, `../${libraryModule}`),
-      `${page.data.api}.jsx`
-    );
-
-    await writeFile(file, code);
-
-    const { data, headings, readingTime } = page;
+    programs.set(data.api, program);
 
     sources.set(
       data.api,
-      incremental.digest(
-        page,
-        code,
-        ...(page.parts ?? []).map(api => sources.get(api))
-      )
+      incremental.digest(page, program, ...parts.map(api => sources.get(api)))
     );
 
     return {
-      moduleURL: pathToFileURL(file).href,
+      moduleURL: pathToFileURL(join(modulesDir, moduleFileName(data.api))).href,
       data,
       headings,
       readingTime,
+      parts,
     };
   };
 
@@ -213,6 +222,12 @@ const buildSite = async (input, options) => {
       });
 
       if (stale.length > 0) {
+        for (const { data, parts } of stale) {
+          for (const api of [...parts, data.api]) {
+            await compile(api);
+          }
+        }
+
         yield stale;
       }
     }
@@ -276,7 +291,12 @@ const buildSite = async (input, options) => {
           continue;
         }
 
-        const task = await compile(item);
+        const task = describe(item);
+
+        // An incremental build only compiles the pages that changed, known later
+        if (incremental === DISABLED_SECTION) {
+          await compile(item.data.api);
+        }
 
         compiled.push(task);
         tasks.push(task);
@@ -302,7 +322,7 @@ const buildSite = async (input, options) => {
       manifest = undefined;
     }
 
-    htmlLogger.debug(`Compiled ${compiled.length} page programs`);
+    htmlLogger.debug(`Built ${compiled.length} page programs`);
   } catch (error) {
     // Pages still waiting for a worker aren't written
     rendering.clear();
