@@ -72,7 +72,7 @@ describe('annotateOverloads', () => {
     annotateOverloads(entries);
 
     assert.deepEqual(
-      entries.map(e => !!e.heading.data.isOverload),
+      entries.map(e => Boolean(e.heading.data.isOverload)),
       [false, true, false, true]
     );
   });

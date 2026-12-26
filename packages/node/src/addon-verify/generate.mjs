@@ -40,8 +40,8 @@ export async function generate(input) {
     .filter(([, files]) => isBuildableSection(files));
 
   return Promise.all(
-    examples.map(async ([sectionName, codeBlocks], index) => {
-      const files = generateFileList(codeBlocks);
+    examples.map(async ([sectionName, sectionBlocks], index) => {
+      const files = generateFileList(sectionBlocks);
 
       if (config.output) {
         const folderName = generateSectionFolderName(

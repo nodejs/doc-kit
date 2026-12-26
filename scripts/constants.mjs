@@ -19,3 +19,13 @@ export const MDN_COMPAT_URL =
 export const MDN_TYPE_MAP = fileURLToPath(
   import.meta.resolve('../packages/core/src/generators/metadata/maps/mdn.json')
 );
+
+// JSON Schema Constants
+export const JSON_SCHEMA = fileURLToPath(
+  import.meta.resolve('../packages/core/src/generators/json/schema.json')
+);
+
+export const JSON_SCHEMA_TYPES = fileURLToPath(
+  import.meta
+    .resolve('../packages/core/src/generators/json/generated/schema.d.ts')
+);

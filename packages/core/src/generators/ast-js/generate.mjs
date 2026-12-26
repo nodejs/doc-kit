@@ -16,7 +16,7 @@ export async function processChunk(filePaths) {
   const results = [];
 
   for (const path of filePaths) {
-    const value = await readFile(path, 'utf-8');
+    const value = await readFile(path, 'utf8');
 
     const parsed = parse(value, {
       allowReturnOutsideFunction: true,

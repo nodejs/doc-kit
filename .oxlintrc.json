@@ -1,15 +1,28 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["import"],
+  "plugins": ["import", "jsx-a11y", "oxc", "react", "typescript", "unicorn"],
   "jsPlugins": [
     "eslint-plugin-react-x",
     {
+      "name": "eslint-js",
+      "specifier": "oxlint-plugin-eslint"
+    },
+    {
       "name": "jsdoc-js",
       "specifier": "eslint-plugin-jsdoc"
+    },
+    {
+      "name": "node-test",
+      "specifier": "eslint-node-test"
     }
   ],
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
   "categories": {
-    "correctness": "off"
+    "correctness": "error"
   },
   "env": {
     "builtin": true
@@ -28,68 +41,79 @@
     "packages/node/src/api-links/__tests__/fixtures/"
   ],
   "rules": {
-    "constructor-super": "error",
-    "for-direction": "error",
-    "getter-return": "error",
-    "no-async-promise-executor": "error",
     "no-case-declarations": "error",
-    "no-class-assign": "error",
-    "no-compare-neg-zero": "error",
-    "no-cond-assign": "error",
-    "no-const-assign": "error",
-    "no-constant-binary-expression": "error",
-    "no-constant-condition": "error",
-    "no-control-regex": "error",
-    "no-debugger": "error",
-    "no-delete-var": "error",
-    "no-dupe-class-members": "error",
-    "no-dupe-else-if": "error",
-    "no-dupe-keys": "error",
-    "no-duplicate-case": "error",
     "no-empty": "error",
-    "no-empty-character-class": "error",
-    "no-empty-pattern": "error",
-    "no-empty-static-block": "error",
-    "no-ex-assign": "error",
-    "no-extra-boolean-cast": "error",
     "no-fallthrough": "error",
-    "no-func-assign": "error",
-    "no-global-assign": "error",
-    "no-import-assign": "error",
-    "no-invalid-regexp": "error",
-    "no-irregular-whitespace": "error",
-    "no-loss-of-precision": "error",
-    "no-misleading-character-class": "error",
-    "no-new-native-nonconstructor": "error",
-    "no-nonoctal-decimal-escape": "error",
-    "no-obj-calls": "error",
     "no-prototype-builtins": "error",
     "no-redeclare": "error",
     "no-regex-spaces": "error",
-    "no-self-assign": "error",
-    "no-setter-return": "error",
-    "no-shadow-restricted-names": "error",
-    "no-sparse-arrays": "error",
-    "no-this-before-super": "error",
-    "no-unassigned-vars": "error",
     "no-undef": "error",
     "no-unexpected-multiline": "error",
-    "no-unreachable": "error",
-    "no-unsafe-finally": "error",
-    "no-unsafe-negation": "error",
-    "no-unsafe-optional-chaining": "error",
-    "no-unused-labels": "error",
-    "no-unused-private-class-members": "error",
-    "no-unused-vars": "error",
     "no-useless-assignment": "error",
-    "no-useless-backreference": "error",
-    "no-useless-catch": "error",
-    "no-useless-escape": "error",
-    "no-with": "error",
     "preserve-caught-error": "error",
-    "require-yield": "error",
-    "use-isnan": "error",
-    "valid-typeof": "error",
+    "array-callback-return": "error",
+    "arrow-body-style": "error",
+    "eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "logical-assignment-operators": "error",
+    "no-else-return": "error",
+    "no-implicit-coercion": "error",
+    "no-lonely-if": "error",
+    "no-negated-condition": "error",
+    "no-nested-ternary": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "name": "node:assert",
+        "message": "Use `node:assert/strict` instead."
+      }
+    ],
+    "no-shadow": "error",
+    "no-throw-literal": "error",
+    "no-unneeded-ternary": "error",
+    "no-useless-concat": "error",
+    "no-useless-return": "error",
+    "no-var": "error",
+    "operator-assignment": "error",
+    "prefer-arrow-callback": "error",
+    "prefer-const": [
+      "error",
+      {
+        "destructuring": "all"
+      }
+    ],
+    "prefer-object-spread": "error",
+    "prefer-promise-reject-errors": "error",
+    "prefer-template": "error",
+    "radix": "error",
+    "prefer-destructuring": [
+      "error",
+      {
+        "VariableDeclarator": {
+          "object": true,
+          "array": false
+        },
+        "AssignmentExpression": {
+          "object": false,
+          "array": false
+        }
+      }
+    ],
+    "import/named": "error",
+    "import/export": "error",
+    "import/no-named-as-default": "warn",
+    "import/no-named-as-default-member": "warn",
+    "import/no-duplicates": "warn",
+    "import/first": "error",
+    "import/newline-after-import": "error",
+    "import/no-cycle": "error",
+    "import/no-mutable-exports": "error",
+    "import/no-named-default": "error",
     "react-x/error-boundaries": "error",
     "react-x/exhaustive-deps": "warn",
     "react-x/no-access-state-in-setstate": "error",
@@ -127,13 +151,62 @@
     "react-x/unsupported-syntax": "error",
     "react-x/use-memo": "error",
     "react-x/use-state": "warn",
-    "import/named": "error",
-    "import/namespace": "error",
-    "import/default": "error",
-    "import/export": "error",
-    "import/no-named-as-default": "warn",
-    "import/no-named-as-default-member": "warn",
-    "import/no-duplicates": "warn"
+    "react/jsx-boolean-value": "error",
+    "react/jsx-curly-brace-presence": "error",
+    "react/jsx-fragments": "error",
+    "react/jsx-no-useless-fragment": "error",
+    "react/self-closing-comp": "error",
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          {
+            "from": "package",
+            "package": "node:test",
+            "name": ["describe", "it", "test"]
+          }
+        ]
+      }
+    ],
+    "typescript/no-misused-promises": "error",
+    "typescript/prefer-optional-chain": "error",
+    "typescript/no-deprecated": "error",
+    "typescript/return-await": "error",
+    "unicorn/consistent-assert": "error",
+    "unicorn/no-array-for-each": "error",
+    "unicorn/no-await-expression-member": "error",
+    "unicorn/no-useless-promise-resolve-reject": "error",
+    "unicorn/prefer-array-find": "error",
+    "unicorn/prefer-array-flat-map": "error",
+    "unicorn/prefer-array-some": "error",
+    "unicorn/prefer-at": "error",
+    "unicorn/prefer-import-meta-properties": "error",
+    "unicorn/prefer-includes": "error",
+    "unicorn/prefer-node-protocol": "error",
+    "unicorn/prefer-optional-catch-binding": "error",
+    "unicorn/prefer-string-slice": "error",
+    "unicorn/catch-error-name": "error",
+    "unicorn/import-style": [
+      "error",
+      {
+        "extendDefaultStyles": false,
+        "styles": {
+          "node:path": {
+            "named": true
+          }
+        }
+      }
+    ],
+    "unicorn/prefer-logical-operator-over-ternary": "error",
+    "unicorn/text-encoding-identifier-case": "error",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "typescript/await-thenable": "off",
+    "typescript/no-base-to-string": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/no-redundant-type-constituents": "off",
+    "typescript/no-useless-default-assignment": "off",
+    "typescript/restrict-template-expressions": "off",
+    "unicorn/no-useless-spread": "off"
   },
   "overrides": [
     {
@@ -144,7 +217,35 @@
         "curly": ["error", "all"],
         "import/namespace": "off",
         "import/no-named-as-default": "off",
-        "import/no-named-as-default-member": "off"
+        "import/no-named-as-default-member": "off",
+        "eslint-js/no-restricted-syntax": [
+          "error",
+          {
+            "selector": ":matches(ExportNamedDeclaration[source], ExportAllDeclaration)",
+            "message": "Import from the file that defines it instead of re-exporting it."
+          },
+          {
+            "selector": ":matches(Program, Program > ExportNamedDeclaration) > VariableDeclaration[kind='const'] > VariableDeclarator[id.type='Identifier']:matches([init.type='Identifier'], [init.object.type='MetaProperty'])",
+            "message": "Use the original directly instead of renaming it."
+          },
+          {
+            "selector": ":matches(Program, Program > ExportNamedDeclaration) > VariableDeclaration[kind='const'] > VariableDeclarator[init.type='Literal'][id.name!=/^[A-Z][A-Z0-9_]*$/]",
+            "message": "Name constants in `ALL_CAPS`."
+          },
+          {
+            "selector": "CallExpression[callee.name='fileURLToPath'] > NewExpression[callee.name='URL']",
+            "message": "Join the path to `import.meta.dirname` instead."
+          },
+          {
+            "selector": "ForOfStatement > VariableDeclaration[kind='let']",
+            "message": "Declare a new variable instead of reassigning the loop's."
+          },
+          {
+            "selector": "Program > ExpressionStatement > CallExpression[callee.name='it']",
+            "message": "Put the test in a `describe`."
+          }
+        ],
+        "import/extensions": ["error", "ignorePackages"]
       },
       "globals": {
         "AsyncDisposableStack": "readonly",
@@ -162,10 +263,25 @@
       }
     },
     {
+      "files": ["**/*.{mjs,jsx,js}"],
+      "excludeFiles": ["**/constants.mjs"],
+      "rules": {
+        "no-restricted-exports": [
+          "error",
+          {
+            "restrictedNamedExportsPattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/*/src/**/*.mjs", "packages/*/bin/**/*.mjs"],
       "rules": {
         "jsdoc-js/check-alignment": "error",
         "jsdoc-js/check-indentation": "error",
+        "jsdoc-js/check-param-names": "error",
+        "jsdoc-js/require-returns-check": "error",
+        "jsdoc-js/valid-types": "error",
         "jsdoc-js/require-jsdoc": [
           "error",
           {
@@ -185,7 +301,33 @@
       "rules": {
         "jsdoc-js/check-alignment": "off",
         "jsdoc-js/check-indentation": "off",
-        "jsdoc-js/require-jsdoc": "off"
+        "jsdoc-js/check-param-names": "off",
+        "jsdoc-js/require-returns-check": "off",
+        "jsdoc-js/valid-types": "off",
+        "jsdoc-js/require-jsdoc": "off",
+        "typescript/unbound-method": "off",
+        "node-test/consistent-test-context-name": "error",
+        "node-test/consistent-test-it": [
+          "error",
+          {
+            "fn": "it"
+          }
+        ],
+        "node-test/no-assert-throws-async": "error",
+        "node-test/no-assert-throws-string": "error",
+        "node-test/no-async-fn-without-await": "error",
+        "node-test/no-identical-title": "error",
+        "node-test/no-mock-module-after-import": "error",
+        "node-test/no-nested-tests": "error",
+        "node-test/no-only-test": "error",
+        "node-test/no-standalone-assert": "error",
+        "node-test/no-unknown-test-options": "error",
+        "node-test/prefer-assert-match": "error",
+        "node-test/prefer-assert-throws": "error",
+        "node-test/prefer-equality-assertion": "error",
+        "node-test/prefer-mock-call-count": "error",
+        "node-test/require-throws-expectation": "error",
+        "node-test/test-title": "error"
       }
     },
     {
@@ -199,9 +341,40 @@
       }
     },
     {
+      "files": ["packages/react/src/html/ui/**/*"],
+      "excludeFiles": ["**/__tests__/**"],
+      "rules": {
+        "import/no-nodejs-modules": "error"
+      }
+    },
+    {
       "files": ["docs/showcase/*.js"],
       "env": {
         "commonjs": true
+      }
+    },
+    {
+      "files": ["packages/**"],
+      "excludeFiles": ["packages/react/src/html/ui/**"],
+      "rules": {
+        "no-console": "error"
+      }
+    },
+    {
+      "files": ["packages/core/src/**"],
+      "excludeFiles": ["**/__tests__/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./\\.\\./",
+                "message": "Use the `#` imports instead."
+              }
+            ]
+          }
+        ]
       }
     }
   ]

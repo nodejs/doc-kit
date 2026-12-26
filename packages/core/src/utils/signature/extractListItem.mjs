@@ -1,4 +1,5 @@
-import { QUERIES, UNIST } from '#utils/queries/index.mjs';
+import { QUERIES } from '#utils/queries/constants.mjs';
+import { isLooselyTypedList } from '#utils/queries/utils.mjs';
 import { transformNodesToString } from '#utils/unist.mjs';
 
 import { DEFAULT_EXPRESSION, TRIMMABLE_PADDING_REGEX } from './constants.mjs';
@@ -92,7 +93,7 @@ export const extractListItem = item => {
     .replace(/\.$/, '');
 
   for (const node of rest) {
-    if (result.items.length === 0 && UNIST.isLooselyTypedList(node)) {
+    if (result.items.length === 0 && isLooselyTypedList(node)) {
       // A bullet of prose in the list has nothing to show as a typed item
       const { typed = [], prose } = Object.groupBy(node.children, nested => {
         const { name, prefix, annotation } = extractListItem(nested);

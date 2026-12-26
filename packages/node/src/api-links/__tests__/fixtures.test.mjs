@@ -30,7 +30,7 @@ describe('api links', () => {
   });
 
   describe('should work correctly for all fixtures', () => {
-    sourceFiles.forEach(sourceFile => {
+    for (const sourceFile of sourceFiles) {
       it(`${basename(sourceFile)}`, async t => {
         config['ast-js'].input = [
           join(relativePath, 'fixtures', sourceFile).replaceAll(sep, '/'),
@@ -58,6 +58,6 @@ describe('api links', () => {
 
         t.assert.snapshot(actualOutput);
       });
-    });
+    }
   });
 });

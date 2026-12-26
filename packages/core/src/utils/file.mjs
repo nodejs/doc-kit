@@ -24,7 +24,7 @@ export const writeFile = (file, ...args) =>
  * @returns {Promise<any>}
  */
 export const readJSON = async file =>
-  JSON.parse(await fs.readFile(file, 'utf-8'));
+  JSON.parse(await fs.readFile(file, 'utf8'));
 
 /**
  * Writes a value as JSON

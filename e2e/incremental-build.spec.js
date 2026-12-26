@@ -62,9 +62,11 @@ test.describe('Incremental builds', () => {
 
     return Object.fromEntries(
       await Promise.all(
-        files
-          .toSorted()
-          .map(async file => [file, (await stat(join(output, file))).mtimeMs])
+        files.toSorted().map(async file => {
+          const { mtimeMs } = await stat(join(output, file));
+
+          return [file, mtimeMs];
+        })
       )
     );
   };
@@ -123,7 +125,7 @@ test.describe('Incremental builds', () => {
       'fs.html',
       'fs.json',
     ]);
-    expect(await readFile(join(output, 'fs.html'), 'utf-8')).toContain(
+    expect(await readFile(join(output, 'fs.html'), 'utf8')).toContain(
       'Watches them, too.'
     );
   });
@@ -150,7 +152,7 @@ test.describe('Incremental builds', () => {
     for (const page of Object.keys(after).filter(file =>
       file.endsWith('.html')
     )) {
-      const html = await readFile(join(output, page), 'utf-8');
+      const html = await readFile(join(output, page), 'utf8');
       const assets = html.matchAll(/(?:src|href)="([^"]*assets\/[^"]+)"/g);
 
       for (const [, asset] of assets) {

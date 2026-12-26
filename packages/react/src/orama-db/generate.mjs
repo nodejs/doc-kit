@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { DISABLED_SECTION } from '@doc-kit/core/incremental/section.mjs';
+import { DISABLED_SECTION } from '@doc-kit/core/incremental/constants.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { writeFile } from '@doc-kit/core/utils/file.mjs';
 import { groupNodesByModule, once } from '@doc-kit/core/utils/generators.mjs';
@@ -83,7 +83,13 @@ export async function generate(
   // The saved index follows insertion order, which depends on the order the
   // generator's input arrives in. Sort without a locale so it is stable on
   // every machine.
-  documents.sort((a, b) => (a.href < b.href ? -1 : a.href > b.href ? 1 : 0));
+  documents.sort((a, b) => {
+    if (a.href === b.href) {
+      return 0;
+    }
+
+    return a.href < b.href ? -1 : 1;
+  });
 
   // As a stream, since a single item is otherwise processed on this thread
   const [index] = await Array.fromAsync(worker.stream(once([documents])));

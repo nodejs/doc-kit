@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { DISABLED_SECTION } from '@doc-kit/core/incremental/constants.mjs';
 import { hashDirectory } from '@doc-kit/core/incremental/hash.mjs';
-import { DISABLED_SECTION } from '@doc-kit/core/incremental/section.mjs';
 import logger from '@doc-kit/core/logger/index.mjs';
 import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
@@ -44,7 +44,7 @@ export async function generate(
 ) {
   const config = getConfig('html');
 
-  const template = await readFile(config.templatePath, 'utf-8');
+  const template = await readFile(config.templatePath, 'utf8');
 
   // The built library and the compiled page programs live here until every
   // page is written; the directory is removed afterwards

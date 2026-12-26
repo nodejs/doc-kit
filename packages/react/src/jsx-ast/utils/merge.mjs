@@ -36,7 +36,7 @@ export async function* merge(...sources) {
   };
 
   for (const source of sources) {
-    pipe(source);
+    void pipe(source);
   }
 
   yield* channel;

@@ -1,4 +1,4 @@
-import { strictEqual } from 'node:assert';
+import { strictEqual } from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { LogLevel } from '../constants.mjs';
@@ -40,24 +40,27 @@ describe('createLogger', () => {
     });
 
     it('should filter DEBUG messages when logger level is set to INFO or higher', t => {
-      [LogLevel.info, LogLevel.warn, LogLevel.error, LogLevel.fatal].forEach(
-        loggerLevel => {
-          const transport = t.mock.fn();
+      for (const loggerLevel of [
+        LogLevel.info,
+        LogLevel.warn,
+        LogLevel.error,
+        LogLevel.fatal,
+      ]) {
+        const transport = t.mock.fn();
 
-          const logger = createLogger(transport, loggerLevel);
+        const logger = createLogger(transport, loggerLevel);
 
-          logger.debug('Hello, World!');
+        logger.debug('Hello, World!');
 
-          strictEqual(transport.mock.callCount(), 0);
-        }
-      );
+        strictEqual(transport.mock.callCount(), 0);
+      }
     });
   });
 
   describe('INFO', () => {
     it('should log INFO messages when logger level is set to INFO or lower', t => {
       t.mock.timers.enable({ apis: ['Date'] });
-      [LogLevel.info, LogLevel.debug].forEach(loggerLevel => {
+      for (const loggerLevel of [LogLevel.info, LogLevel.debug]) {
         const transport = t.mock.fn();
 
         const logger = createLogger(transport, loggerLevel);
@@ -73,11 +76,15 @@ describe('createLogger', () => {
           module: undefined,
           timestamp: 0,
         });
-      });
+      }
     });
 
     it('should filter INFO messages when logger level is set to WARN or higher', t => {
-      [LogLevel.warn, LogLevel.error, LogLevel.fatal].forEach(loggerLevel => {
+      for (const loggerLevel of [
+        LogLevel.warn,
+        LogLevel.error,
+        LogLevel.fatal,
+      ]) {
         const transport = t.mock.fn();
 
         const logger = createLogger(transport, loggerLevel);
@@ -85,7 +92,7 @@ describe('createLogger', () => {
         logger.info('Hello, World!');
 
         strictEqual(transport.mock.callCount(), 0);
-      });
+      }
     });
   });
 
@@ -93,7 +100,11 @@ describe('createLogger', () => {
     it('should log WARN messages when logger level is set to WARN or lower', t => {
       t.mock.timers.enable({ apis: ['Date'] });
 
-      [LogLevel.warn, LogLevel.info, LogLevel.debug].forEach(loggerLevel => {
+      for (const loggerLevel of [
+        LogLevel.warn,
+        LogLevel.info,
+        LogLevel.debug,
+      ]) {
         const transport = t.mock.fn();
 
         const logger = createLogger(transport, loggerLevel);
@@ -109,11 +120,11 @@ describe('createLogger', () => {
           module: undefined,
           timestamp: 0,
         });
-      });
+      }
     });
 
     it('should filter WARN messages when logger level is set to ERROR or higher', t => {
-      [LogLevel.error, LogLevel.fatal].forEach(loggerLevel => {
+      for (const loggerLevel of [LogLevel.error, LogLevel.fatal]) {
         const transport = t.mock.fn();
 
         const logger = createLogger(transport, loggerLevel);
@@ -121,7 +132,7 @@ describe('createLogger', () => {
         logger.warn('Hello, World!');
 
         strictEqual(transport.mock.callCount(), 0);
-      });
+      }
     });
   });
 
@@ -129,25 +140,28 @@ describe('createLogger', () => {
     it('should log ERROR messages when logger level is set to ERROR or lower', t => {
       t.mock.timers.enable({ apis: ['Date'] });
 
-      [LogLevel.error, LogLevel.warn, LogLevel.info, LogLevel.debug].forEach(
-        loggerLevel => {
-          const transport = t.mock.fn();
+      for (const loggerLevel of [
+        LogLevel.error,
+        LogLevel.warn,
+        LogLevel.info,
+        LogLevel.debug,
+      ]) {
+        const transport = t.mock.fn();
 
-          const logger = createLogger(transport, loggerLevel);
+        const logger = createLogger(transport, loggerLevel);
 
-          logger.error('Hello, World!', metadata);
+        logger.error('Hello, World!', metadata);
 
-          strictEqual(transport.mock.callCount(), 1);
+        strictEqual(transport.mock.callCount(), 1);
 
-          t.assert.nthCalledWith(transport, 1, {
-            level: LogLevel.error,
-            message: 'Hello, World!',
-            metadata,
-            module: undefined,
-            timestamp: 0,
-          });
-        }
-      );
+        t.assert.nthCalledWith(transport, 1, {
+          level: LogLevel.error,
+          message: 'Hello, World!',
+          metadata,
+          module: undefined,
+          timestamp: 0,
+        });
+      }
     });
 
     it('should filter ERROR messages when logger level is set to FATAL', t => {
@@ -167,9 +181,9 @@ describe('createLogger', () => {
     // silent logs
     const logger = createLogger(transport, 100);
 
-    Object.keys(LogLevel).forEach(level => {
+    for (const level of Object.keys(LogLevel)) {
       logger[level]('Hello, World!');
-    });
+    }
 
     strictEqual(transport.mock.callCount(), 0);
   });

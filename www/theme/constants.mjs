@@ -100,6 +100,3 @@ export const SHOWCASE = [
 
 // Monthly requests to the Node.js API docs, as presented at NodeConf EU 2026
 export const NODE_DOCS_REQUESTS = '5B';
-
-// Built-in generators, counted at build time
-export { generators as GENERATOR_COUNT } from '#theme/site';

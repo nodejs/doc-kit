@@ -2,7 +2,7 @@ import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 
 import { ROUTER_DATA_ATTRIBUTE } from '../ui/constants.mjs';
-import { THEME_SCRIPT } from '../ui/theme-script.mjs';
+import themeScript from '../ui/theme-script.mjs';
 import { relativeOrAbsolute } from './relativeOrAbsolute.mjs';
 
 /**
@@ -18,6 +18,7 @@ import { relativeOrAbsolute } from './relativeOrAbsolute.mjs';
 export const populateWithEvaluation = (template, config) => {
   const keys = Object.keys(config);
   const values = Object.values(config);
+  // oxlint-disable-next-line typescript/no-implied-eval -- templates are trusted
   const fn = new Function(...keys, `return \`${template}\`;`);
   return fn(...values);
 };
@@ -241,13 +242,11 @@ export const populatePage = ({ template, data, dehydrated, assets }) => {
       : '';
 
   return populateWithEvaluation(template, {
-    title: escapeHTML(
-      title ? (titleSuffix ? `${title} | ${titleSuffix}` : title) : titleSuffix
-    ),
+    title: escapeHTML([title, titleSuffix].filter(Boolean).join(' | ')),
     dehydrated,
     assets: buildAssetTags(assets, root),
     speculationRules: buildSpeculationRules(root),
-    themeScript: THEME_SCRIPT,
+    themeScript,
     preloads: buildPreloads(assets.fonts ?? [], root),
     root,
     canonical: escapeHTML(canonical),
