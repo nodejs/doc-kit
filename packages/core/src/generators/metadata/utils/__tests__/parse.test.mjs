@@ -1,5 +1,3 @@
-'use strict';
-
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -89,6 +87,27 @@ describe('parseApiDoc', () => {
   });
 
   describe('YAML metadata', () => {
+    it('uses an `anchor` as the slug, as it is written', () => {
+      const tree = u('root', [
+        h('Module'),
+        h('mapLimit(coll[, callback])', 2),
+        yaml('anchor: mapLimit'),
+      ]);
+
+      const slugs = parseApiDoc({ path, tree }, typeMap).map(
+        ({ heading }) => heading.data.slug
+      );
+
+      assert.deepStrictEqual(slugs, ['module', 'mapLimit']);
+    });
+
+    it('keeps the slug a string when the `anchor` is a number', () => {
+      const tree = u('root', [h('Not Found'), yaml('anchor: 404')]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+
+      assert.strictEqual(entry.heading.data.slug, '404');
+    });
+
     it('extracts added_in', () => {
       const tree = u('root', [h('fs'), yaml('added: v0.1.0')]);
       const [entry] = parseApiDoc({ path, tree }, typeMap);
@@ -140,6 +159,154 @@ describe('parseApiDoc', () => {
       const [entry] = parseApiDoc({ path, tree }, typeMap);
 
       assert.deepStrictEqual(entry.tags, ['legacy']);
+    });
+  });
+
+  describe('sections', () => {
+    const p = text => u('paragraph', [u('text', text)]);
+
+    it('keeps a quoted or listed heading in the section it is in', () => {
+      const tree = u('root', [
+        h('A'),
+        p('before'),
+        u('blockquote', [h('Quoted', 2), p('quoted')]),
+        u('list', [u('listItem', [h('Listed', 3)])]),
+        p('after'),
+        h('B', 2),
+      ]);
+      const entries = parseApiDoc({ path, tree }, typeMap);
+
+      assert.deepStrictEqual(
+        entries.map(({ heading }) => heading.data.text),
+        ['A', 'B']
+      );
+      assert.deepStrictEqual(
+        entries[0].content.children.map(({ type }) => type),
+        ['heading', 'paragraph', 'blockquote', 'list', 'paragraph']
+      );
+      assert.strictEqual(entries[1].content.children.length, 1);
+
+      const [, , quote, list] = entries[0].content.children;
+      assert.strictEqual(quote.children[0].data.slug, 'quoted');
+      assert.strictEqual(list.children[0].children[0].data.slug, 'listed');
+    });
+
+    it('starts a section at a heading in a JSX element', () => {
+      const tree = u('root', [
+        u('mdxJsxFlowElement', { name: 'div' }, [h('A'), h('Inner', 2)]),
+        p('after'),
+        h('B', 2),
+      ]);
+      const entries = parseApiDoc({ path, tree, mdx: true }, typeMap);
+
+      assert.deepStrictEqual(
+        entries.map(({ heading, content }) => [
+          heading.data.text,
+          content.children.map(({ type }) => type),
+        ]),
+        [
+          ['A', ['mdxJsxFlowElement', 'paragraph']],
+          ['B', ['heading']],
+        ]
+      );
+    });
+
+    it('keeps the content of a document whose headings are all h6', () => {
+      const tree = u('root', [h('Small', 6), p('content')]);
+      const entries = parseApiDoc({ path, tree }, typeMap);
+
+      assert.strictEqual(entries.length, 1);
+      assert.deepStrictEqual(
+        entries[0].content.children.map(({ type }) => type),
+        ['heading', 'heading', 'paragraph']
+      );
+    });
+
+    it('names a nested document after its whole path', () => {
+      const [entry] = parseApiDoc(
+        { path: '/guides/http/intro', tree: u('root', [h('Intro')]) },
+        typeMap
+      );
+
+      assert.strictEqual(entry.api, 'guides-http-intro');
+    });
+  });
+
+  describe('Unix manual references', () => {
+    const text = value => u('paragraph', [u('text', value)]);
+
+    it('links each reference, leaving the text around it as it is', () => {
+      const tree = u('root', [h('A'), text(' see open(2) and\nfg(1p), then ')]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+
+      assert.deepStrictEqual(entry.content.children[1].children, [
+        u('text', ' see '),
+        u(
+          'link',
+          {
+            title: null,
+            url: 'https://man7.org/linux/man-pages/man2/open.2.html',
+          },
+          [u('inlineCode', 'open(2)')]
+        ),
+        u('text', ' and\n'),
+        u(
+          'link',
+          {
+            title: null,
+            url: 'https://man7.org/linux/man-pages/man1/fg.1p.html',
+          },
+          [u('inlineCode', 'fg(1p)')]
+        ),
+        u('text', ', then '),
+      ]);
+    });
+
+    it('does not read the text around a reference as Markdown', () => {
+      const tree = u('root', [h('A'), text('<b>bold</b> _x_ see open(2)')]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+
+      assert.deepStrictEqual(
+        entry.content.children[1].children.map(({ type }) => type),
+        ['text', 'link']
+      );
+      assert.strictEqual(
+        entry.content.children[1].children[0].value,
+        '<b>bold</b> _x_ see '
+      );
+    });
+
+    it("leaves the references of a link's text alone", () => {
+      const tree = u('root', [
+        h('A'),
+        u('paragraph', [
+          u('link', { url: 'https://example.com' }, [
+            u('text', 'see write(2)'),
+          ]),
+        ]),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+
+      assert.deepStrictEqual(entry.content.children[1].children[0].children, [
+        u('text', 'see write(2)'),
+      ]);
+    });
+
+    it('links the references of every text of a paragraph', () => {
+      const tree = u('root', [
+        h('A'),
+        u('paragraph', [
+          u('text', 'open(2)'),
+          u('inlineCode', 'x'),
+          u('text', 'close(2)'),
+        ]),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+
+      assert.deepStrictEqual(
+        entry.content.children[1].children.map(({ type }) => type),
+        ['link', 'inlineCode', 'link']
+      );
     });
   });
 
@@ -401,6 +568,18 @@ describe('parseApiDoc', () => {
       const [entry] = parseApiDoc({ path, tree }, typeMap);
 
       assert.strictEqual(findLink(entry)?.url, 'events.html');
+    });
+
+    it('converts links to .mdx pages too', () => {
+      const tree = u('root', [
+        h('fs'),
+        u('paragraph', [
+          u('link', { url: './index.mdx#home' }, [u('text', 'home')]),
+        ]),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+
+      assert.strictEqual(findLink(entry)?.url, './index.html#home');
     });
 
     it('preserves hash fragments when converting .md links', () => {

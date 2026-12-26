@@ -1,32 +1,36 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, extname, isAbsolute, join, resolve } from 'node:path';
+import { dirname, extname, isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /**
- * Converts a value to a parsed URL object.
+ * Converts a URL or file path to a URL
  *
- * @param {string|URL} url - The URL string or URL object to parse
- * @returns {URL|null} The parsed URL object, or null if parsing fails
+ * @param {string|URL} location - The URL, or the path of a file
+ * @returns {URL}
  */
-export const toParsedURL = url => (url instanceof URL ? url : URL.parse(url));
+export const toURL = location =>
+  // An absolute Windows path parses as a URL with its drive letter as the
+  // protocol, so check for one first
+  isAbsolute(String(location))
+    ? pathToFileURL(location)
+    : (URL.parse(location) ?? pathToFileURL(location));
 
 /**
  * Loads content from a URL or file path
- * @param {string|URL} url The URL or file path to load
+ * @param {string|URL} location The URL or file path to load
  * @returns {Promise<string>} The content as a string
  */
-export const loadFromURL = async url => {
-  const parsedUrl = toParsedURL(url);
+export const loadFromURL = async location => {
+  const url = toURL(location);
 
-  if (!parsedUrl || parsedUrl.protocol === 'file:') {
-    // Load from file system
-    return readFile(parsedUrl ?? url, 'utf-8');
-  } else {
-    // Load from network
-    const response = await fetch(parsedUrl);
-    return response.text();
+  if (url.protocol === 'file:') {
+    return readFile(url, 'utf-8');
   }
+
+  const response = await fetch(url);
+
+  return response.text();
 };
 
 /**
@@ -60,17 +64,7 @@ export const importFromURL = async url => {
   const options =
     extname(String(url)) === '.json' ? { with: { type: 'json' } } : {};
 
-  let target = toParsedURL(url);
-
-  // An absolute Windows path parses as a URL with its drive letter as the
-  // protocol, so check for one first
-  if (typeof url === 'string' && isAbsolute(url)) {
-    target = pathToFileURL(url);
-  } else if (!target) {
-    target = pathToFileURL(join(process.cwd(), String(url)));
-  }
-
-  const imported = await import(target, options);
+  const imported = await import(toURL(url), options);
 
   return imported.default ?? imported;
 };

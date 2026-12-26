@@ -6,6 +6,7 @@ import { after, before, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 import { loadGenerator } from '#generators/loader.mjs';
+import { createIncrementalStore } from '#incremental/index.mjs';
 import { setConfig } from '#utils/configuration/index.mjs';
 import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
 
@@ -31,7 +32,7 @@ const file = async (name, content) => {
 
 // Runs a single file through `processChunk` and returns its result entry.
 const process = async tuple => {
-  const [result] = await processChunk([tuple], [0]);
+  const [result] = await processChunk([tuple]);
   return result;
 };
 
@@ -55,6 +56,15 @@ describe('processChunk', () => {
       const result = await process(await file('page.mdx', '# Title\n'));
 
       assert.strictEqual(result.mdx, true);
+    });
+
+    it('reports an MDX syntax error at its line in the file', async () => {
+      const broken = await file(
+        'broken.mdx',
+        '---\ntitle: Broken\n---\n\n# Title\n\nbad <br> here\n'
+      );
+
+      await assert.rejects(process(broken), /`<br>` \(7:5/);
     });
 
     it('lets frontmatter `mdx: true` opt a .md file in', async () => {
@@ -167,6 +177,55 @@ describe('processChunk', () => {
     });
   });
 
+  describe('stability index of several sections', () => {
+    const links = tree => {
+      const found = [];
+      const walk = node => {
+        if (node.type === 'link' && node.url === STABILITY_INDEX_URL) {
+          found.push(node.children[0].value);
+        }
+
+        node.children?.forEach(walk);
+      };
+
+      walk(tree);
+
+      return found;
+    };
+
+    it('links the stability index of every section, not the first', async () => {
+      const result = await process(
+        await file(
+          'several.md',
+          '# fs\n\n> Stability: 2 - Stable\n\n## a\n\n> Stability: 1.1 - Active\n\n' +
+            '* item\n\n  > Stability: 0 - Deprecated\n'
+        )
+      );
+
+      assert.deepStrictEqual(links(result.tree), [
+        'Stability: 2',
+        'Stability: 1.1',
+        'Stability: 0',
+      ]);
+    });
+
+    it('leaves a mention outside a block quote as it is', async () => {
+      const result = await process(
+        await file(
+          'mention.md',
+          '# fs\n\nMarked Stability: 1 for now.\n\n```text\n> Stability: 1\n```\n\n' +
+            '    > Stability: 3\n'
+        )
+      );
+
+      assert.deepStrictEqual(links(result.tree), []);
+      assert.strictEqual(
+        result.tree.children.find(n => n.type === 'code').value,
+        '> Stability: 1'
+      );
+    });
+  });
+
   describe('remark plugins', () => {
     before(async () => {
       // Records the file it runs on, and the headings of its document
@@ -204,12 +263,11 @@ describe('processChunk', () => {
   });
 
   describe('chunking', () => {
-    it('only processes the requested indices', async () => {
+    it('processes every file of the chunk, in order', async () => {
       const a = await file('a.md', '# A\n');
-      const b = await file('b.md', '# B\n');
       const c = await file('c.md', '# C\n');
 
-      const results = await processChunk([a, b, c], [0, 2]);
+      const results = await processChunk([a, c]);
 
       assert.strictEqual(results.length, 2);
       assert.strictEqual(results[0].path, '/a');
@@ -219,6 +277,36 @@ describe('processChunk', () => {
 });
 
 describe('generate', () => {
+  it('reads a file several patterns match once', async () => {
+    const folder = join(dir, 'overlapping');
+    await mkdir(folder);
+    await writeFile(join(folder, 'a.md'), '# A\n');
+    await writeFile(join(folder, 'b.md'), '# B\n');
+
+    await setConfig({
+      target: ['ast'],
+      input: [
+        toPosixPath(join(folder, '*.md')),
+        toPosixPath(join(folder, 'a.md')),
+      ],
+    });
+
+    let received;
+    const worker = {
+      async *stream(items) {
+        received = items;
+        yield [];
+      },
+    };
+
+    await Array.fromAsync(generate(undefined, worker));
+
+    assert.deepStrictEqual(
+      received.map(([child]) => child.split('/').at(-1)),
+      ['a.md', 'b.md']
+    );
+  });
+
   it('sorts files inside each pattern without reordering configured patterns', async () => {
     const first = join(dir, 'ordered-first');
     const second = join(dir, 'ordered-second');
@@ -258,5 +346,63 @@ describe('generate', () => {
         ['a.md', 'm.md', 'z.md'].map(name => `${parent}/${name}`)
       )
     );
+  });
+
+  it('only parses the files whose content changed in an incremental build', async () => {
+    const input = join(dir, 'incremental');
+    const output = join(dir, 'incremental-output');
+    await mkdir(input);
+
+    await writeFile(join(input, 'a.md'), '# A\n');
+    await writeFile(join(input, 'b.md'), '# B\n');
+
+    await setConfig({
+      target: ['ast'],
+      input: [toPosixPath(join(input, '*.md'))],
+    });
+
+    /**
+     * Runs an incremental build, through a worker that parses on this thread
+     * and notes which files it was given.
+     */
+    const build = async () => {
+      const parsed = [];
+
+      const worker = {
+        async *stream(batches) {
+          for await (const files of batches) {
+            parsed.push(...files.map(([path]) => path.split('/').at(-1)));
+
+            yield await processChunk(files);
+          }
+        },
+      };
+
+      const store = createIncrementalStore({ enabled: true });
+      const incremental = await store.section(ast, { output });
+      const chunks = await Array.fromAsync(
+        generate(undefined, worker, { incremental })
+      );
+
+      await store.save();
+
+      return {
+        parsed,
+        headings: chunks.flat().map(({ tree }) => tree.children[0].depth),
+      };
+    };
+
+    assert.deepStrictEqual(await build(), {
+      parsed: ['a.md', 'b.md'],
+      headings: [1, 1],
+    });
+    assert.deepStrictEqual(await build(), { parsed: [], headings: [1, 1] });
+
+    await writeFile(join(input, 'b.md'), '## B\n');
+
+    assert.deepStrictEqual(await build(), {
+      parsed: ['b.md'],
+      headings: [1, 2],
+    });
   });
 });

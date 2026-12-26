@@ -1,7 +1,7 @@
 {
   "name": "@doc-kit/typedoc",
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A TypeDoc plugin writing API references as doc-kit Markdown",
   "repository": {
     "type": "git",
@@ -9,6 +9,9 @@
     "directory": "packages/typedoc"
   },
   "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  },
   "scripts": {
     "test": "node --experimental-test-module-mocks --test \"src/**/*.test.mjs\"",
     "test:update-snapshots": "node --test --experimental-test-module-mocks --test-update-snapshots \"src/**/*.test.mjs\""
@@ -24,9 +27,13 @@
   ],
   "dependencies": {
     "@doc-kit/core": "workspace:*",
-    "typedoc": "^0.28.20"
+    "github-slugger": "^2.0.0"
   },
   "devDependencies": {
+    "typedoc": "^0.28.20",
     "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "typedoc": "^0.28.20"
   }
 }

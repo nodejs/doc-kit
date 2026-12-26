@@ -33,6 +33,16 @@ pages whose content it shows, which come before it in the input, and its
 `headings`. Its program imports theirs, so they are not built again. Node.js's
 `html-all` generator (`@node-core/doc-kit`) adds `all.html` this way.
 
+### Incremental builds
+
+With [`experimentalIncremental`](https://doc-kit.nodejs.org/configuration#execution-options)
+on, a page is only rendered again when it changes, or, for a composed page,
+when one of its parts does. A change to what all pages share (a component, a
+dependency, the template, the `html` configuration or the list of pages)
+renders every page again.
+
+The component library and the client assets are still bundled on every build.
+
 ## Configuring
 
 Several options are
@@ -56,6 +66,13 @@ the placeholders described below.
 - `showSearchBox` {boolean} Show the search box in the navigation bar. It
   queries the `orama-db.json` that `orama-db` writes to the site root.
   **Default:** `true` when `target` includes `orama-db`, `false` otherwise.
+- `showJSONLink` {boolean} Link each page to the `<page>.json` that `json`
+  writes, under "View As". **Default:** `true` when `target` includes `json`
+  or `json-all`, `false` otherwise.
+- `showMarkdownLink` {boolean} Link each page to its `<page>.md`, under "View
+  As". No generator writes these files, so turn it on when
+  [`pathsToCopy`](https://doc-kit.nodejs.org/publishing) copies them.
+  **Default:** `false`.
 - `navigation` {Object} The sidebar and the navigation bar. See
   [Navigation](#navigation).
   - `sidebar` {Object[]} Sidebar groups. **Default:** one "API Documentation"
@@ -324,18 +341,20 @@ on.
 
 ## Theme slots
 
-Every page is put together from six components, each imported through a
+Every page is put together from these components, each imported through a
 `#theme/*` alias. Point an alias in `imports` at a component of your own to
 replace that part; the aliases you leave out keep their defaults.
 
-| Alias               | Default                                                                   | Props                                             |
-| ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------- |
-| `#theme/Layout`     | `Layout`: the whole page, around the content                              | `metadata`, `headings`, `readingTime`, `children` |
-| `#theme/Navigation` | `NavBar`: the logo, links, search box, theme switch and GitHub link       | `metadata`                                        |
-| `#theme/Logo`       | `ProjectName`: `project` as plain text                                    | none                                              |
-| `#theme/Sidebar`    | `SideBar`: the page links and the version selector                        | `metadata`                                        |
-| `#theme/Metabar`    | `MetaBar`: the table of contents, reading time, and "Edit this page" link | `metadata`, `headings`, `readingTime`             |
-| `#theme/Footer`     | `NoOp`: nothing                                                           | none                                              |
+| Alias               | Default                                                                   | Props                                                 |
+| ------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `#theme/Layout`     | `Layout`: the whole page, around the content                              | `metadata`, `headings`, `readingTime`, `children`     |
+| `#theme/Navigation` | `NavBar`: the logo, links, search box, theme switch and GitHub link       | `metadata`                                            |
+| `#theme/Logo`       | `ProjectName`: `project` as plain text                                    | none                                                  |
+| `#theme/Sidebar`    | `SideBar`: the page links and the version selector                        | `metadata`                                            |
+| `#theme/Metabar`    | `MetaBar`: the table of contents, reading time, and "Edit this page" link | `metadata`, `headings`, `readingTime`                 |
+| `#theme/Footer`     | `NoOp`: nothing                                                           | none                                                  |
+| `#theme/CodeBox`    | `CodeBox`: a code block, with its copy button                             | `className`, `style`, `children`                      |
+| `#theme/CodeTabs`   | `CodeTabs`: consecutive code blocks, as tabs                              | `languages`, `displayNames`, `defaultTab`, `children` |
 
 ```js displayName="doc-kit.config.mjs"
 export default {
@@ -436,7 +455,9 @@ export default withIsland(Counter, { name: 'Counter', on: { idle: true } });
 
 - `name` {string} The component's tag name in `components`. The browser loads
   islands by that name, so every component that hydrates needs a `components`
-  entry, even a theme slot that no page uses as a tag.
+  entry, even a theme slot that no page uses as a tag. Replacements of
+  `#theme/Sidebar`, `#theme/CodeBox` and `#theme/CodeTabs` don't, if they're
+  named `SideBar`, `CodeBox` and `CodeTabs`.
 - `on` {Object} When the island hydrates: the
   [is-land](https://is-land.11ty.dev/) conditions without their `on:` prefix.
   Required.
@@ -469,16 +490,16 @@ the bundle:
 import { project, repository, editURL } from '#theme/config';
 ```
 
-| Export                   | Value                                                                                                                                         |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                | The documented version as a semver object: `version.version` is `'22.11.0'`, `version.major` is `22`.                                         |
-| `versions`               | The version selector's entries, `{ url, label, major }`, with `{path}` left in `url`.                                                         |
-| `editURL`                | `editURL` with everything but `{path}` filled in, or `undefined`.                                                                             |
-| `pages`                  | `[name, path]` pairs for every module page, in the default sidebar's order.                                                                   |
-| `documentationIndex`     | What `<DocumentationIndex />` lists: `{ api, name, index, description }` for every module page but `index`. `index` is the stability, if any. |
-| `chunks`                 | Each split module's section pages, by the module's path: `{ label, items }`, nested by heading depth. Empty without section pages.            |
-| `languageDisplayNameMap` | A `Map` from arrays of a language's names and aliases to its display name, for code block labels.                                             |
-| `server`                 | `true` in the server build, `false` in the browser.                                                                                           |
+| Export                   | Value                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                | The documented version as a semver object: `version.version` is `'22.11.0'`, `version.major` is `22`.                                               |
+| `versions`               | The version selector's entries, `{ url, label, major }`, with `{path}` left in `url`.                                                               |
+| `editURL`                | `editURL` with everything but `{path}` filled in, or `undefined`.                                                                                   |
+| `pages`                  | `[name, path]` pairs for every module page, in the default sidebar's order.                                                                         |
+| `documentationIndex`     | What `<DocumentationIndex />` lists: `{ api, path, name, index, description }` for every module page but `index`. `index` is the stability, if any. |
+| `chunks`                 | Each split module's section pages, by the module's path: `{ label, items }`, nested by heading depth. Empty without section pages.                  |
+| `languageDisplayNameMap` | A `Map` from arrays of a language's names and aliases to its display name, for code block labels.                                                   |
+| `server`                 | `true` in the server build, `false` in the browser.                                                                                                 |
 
 Every other option of the `html` section is exported under its own name too,
 including the global options it inherits, such as `project`, `repository`,
@@ -552,7 +573,8 @@ module's imports as they are, as the library they point to may not exist yet.
 - `buildServer(options)` {Function} Bundles the component library for Node.js
   and returns a promise of the `file:` URL of the built module.
   - `entry` {string} The library's source: re-exports of every component a
-    page may render, Preact's `h` and `Fragment`, and `renderToStringAsync`.
+    page may render, Preact's `h` and `Fragment`, `renderToStringAsync`, and
+    `islands`, the names of the interactive components in it.
   - `virtualImports` {Object} In-memory modules to make available, by module
     ID, `#theme/config` included.
   - `outDir` {string} An empty temporary directory to write the library to,
@@ -565,9 +587,11 @@ module's imports as they are, as the library they point to may not exist yet.
   share one Preact.
 - `buildClient(options)` {Function} Bundles the client entry into
   `config.output` and returns a promise of the assets every page loads:
-  `{ scripts, preloads, stylesheets, fonts }`, as paths relative to the output
-  directory. `preloads` are the chunks the scripts import statically, rendered
-  as `modulepreload` hints, and `fonts` (optional) are fonts to preload.
+  `{ scripts, preloads, stylesheets, fonts, emitted }`, as paths relative to
+  the output directory. `preloads` are the chunks the scripts import
+  statically, rendered as `modulepreload` hints, and `fonts` (optional) are
+  fonts to preload. `emitted` (optional) is every file the build wrote, which
+  a later [incremental build](#incremental-builds) removes once they are unused.
   - `entry` {string} The client program every page shares.
   - `virtualImports` {Object} In-memory modules to make available, by module
     ID, `#theme/config` included.

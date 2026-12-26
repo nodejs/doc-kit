@@ -1,4 +1,4 @@
-export type LogLevel = 'info' | 'warn' | 'error' | 'fatal' | 'trace' | 'debug';
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'fatal';
 
 export type LogMessage = string | Error | string[];
 

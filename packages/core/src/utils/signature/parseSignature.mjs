@@ -1,5 +1,3 @@
-'use strict';
-
 import { PARAM_EXPRESSION } from './constants.mjs';
 
 const OPTIONAL_LEVEL_CHANGES = { '[': 1, ']': -1 };

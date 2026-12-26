@@ -11,25 +11,23 @@ import { errorWrap } from '../utils.mjs';
 const { runGenerators } = createGenerator();
 
 /**
- * @typedef {Object} CLIOptions
- * @property {string} configFile
- * @property {string[]} input
- * @property {string[]} target
- * @property {string[]} ignore
- * @property {string} output
- * @property {number} threads
- * @property {number} chunkSize
- * @property {string} version
- * @property {string} changelog
- * @property {string} gitRef
- * @property {string} index
- * @property {boolean} minify
- * @property {string} typeMap
+ * Builds the docs, also for the `preview` command
+ *
+ * @param {import('@doc-kit/core/utils/configuration/types').CLIOptions} opts
+ * @returns {Promise<string>} The directory the docs were written to
  */
+export const build = async opts => {
+  const config = await setConfig(opts);
+  assertRunnableOptions(config);
+
+  await runGenerators({ ...config, discardResults: true });
+
+  return config.global.output;
+};
 
 /**
  * The `generate` options, also shared with the `preview` command, which
- * builds on demand when any of them is passed
+ * builds on demand when any of them but `--output` is passed
  */
 export const generateOptions = [
   new Option('--config-file <path>', 'Config file'),
@@ -53,17 +51,14 @@ export const generateOptions = [
   new Option('--index <url>', 'index.md URL or path'),
   new Option('--minify', 'Minify?'),
   new Option('--type-map <url>', 'Type map URL or path'),
+  new Option(
+    '--experimental-incremental',
+    'Rebuild only what changed since the previous build (experimental)'
+  ),
 ];
 
 const generate = new Command('generate').description('Generate API docs');
 
 generateOptions.forEach(option => generate.addOption(option));
 
-export default generate.action(
-  errorWrap(async opts => {
-    const config = await setConfig(opts);
-    assertRunnableOptions(config);
-
-    await runGenerators({ ...config, discardResults: true });
-  })
-);
+export default generate.action(errorWrap(build));

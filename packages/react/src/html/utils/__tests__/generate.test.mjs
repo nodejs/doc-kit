@@ -31,3 +31,25 @@ describe('buildPageProgram', () => {
     assert.doesNotMatch(imports, /ComposedPart/);
   });
 });
+
+describe('buildLibraryProgram', () => {
+  it('replaces a built-in component with the configured one', async () => {
+    const config = await setConfig({
+      target: ['html'],
+      version: 'v22.0.0',
+      changelog: [],
+      generators: { html: {} },
+    });
+
+    config.html.components = { CodeBox: '/my/CodeBox.jsx' };
+
+    const exported = createProgramBuilder()
+      .buildLibraryProgram()
+      .split('\n')
+      .filter(line => / as CodeBox /.test(line));
+
+    assert.deepEqual(exported, [
+      'export { default as CodeBox } from "/my/CodeBox.jsx";',
+    ]);
+  });
+});

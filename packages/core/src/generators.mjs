@@ -1,11 +1,10 @@
-'use strict';
-
 import { createCache } from './caching.mjs';
 import {
   loadGenerators,
   resolveGeneratorSpecifier,
 } from './generators/loader.mjs';
 import { resolvePipeline } from './generators/pipeline.mjs';
+import { createIncrementalStore } from './incremental/index.mjs';
 import logger from './logger/index.mjs';
 import createWorkerPool from './threading/index.mjs';
 import createParallelWorker from './threading/parallel.mjs';
@@ -22,11 +21,14 @@ const generatorsLogger = logger.child('generators');
  */
 const createGenerator = () => {
   // Owns all caching: generator results, stream collection, and the
-  // consumer-count bookkeeping that drives eviction.
-  const cache = createCache();
+  // consumer-count bookkeeping that drives eviction. Each run gets its own.
+  let cache;
 
   /** @type {import('piscina').Piscina} */
   let pool;
+
+  /** @type {import('./incremental/types').IncrementalStore} */
+  let incremental;
 
   /**
    * Gets the input from a dependency generator, collected or streamed.
@@ -110,7 +112,12 @@ const createGenerator = () => {
 
         // Returned rather than awaited, so this function doesn't hold on to the
         // input while the generator runs, and the generator can let it go
-        return generate(dependencyInput, await worker);
+        return generate(dependencyInput, await worker, {
+          incremental: await incremental.section(
+            generator,
+            configuration[name]
+          ),
+        });
       })().then(result => {
         // A streaming generator returns before it has produced anything, so
         // it isn't complete here
@@ -134,18 +141,16 @@ const createGenerator = () => {
   const runGenerators = async configuration => {
     const { target, threads, discardResults } = configuration;
 
+    cache = createCache();
+
     // Resolve shorthand names and load the full dependency closure up front,
     // so scheduling below is fully synchronous.
-    const generators = await loadGenerators(
-      target.map(resolveGeneratorSpecifier)
-    );
+    const specifiers = target.map(resolveGeneratorSpecifier);
+    const generators = await loadGenerators(specifiers);
 
     // Work out who reads from whom once generators declaring a `dependent`
     // have been spliced in, and which generators the run finally collects.
-    const { targets, inputOf } = resolvePipeline(
-      target.map(resolveGeneratorSpecifier),
-      generators
-    );
+    const { targets, inputOf } = resolvePipeline(specifiers, generators);
 
     generatorsLogger.debug(`Starting pipeline`, {
       generators: targets.join(', '),
@@ -159,19 +164,31 @@ const createGenerator = () => {
     // Create worker pool
     pool = createWorkerPool(threads);
 
-    // Schedule all generators
-    for (const specifier of targets) {
-      scheduleGenerator(specifier, generators, inputOf, configuration);
+    incremental = createIncrementalStore({
+      enabled: configuration.experimentalIncremental,
+    });
+
+    try {
+      // Schedule all generators
+      for (const specifier of targets) {
+        scheduleGenerator(specifier, generators, inputOf, configuration);
+      }
+
+      // Start all reads in parallel (don't await sequentially). Reading through
+      // the shared path lets the final read also trigger eviction.
+      const read = discardResults ? cache.drain : cache.consume;
+      const collected = await Promise.all(targets.map(read));
+
+      await incremental.save();
+
+      return discardResults ? undefined : collected;
+    } finally {
+      // A worker finishing while the pool closes makes it emit an `error`,
+      // which would end the process in place of the generator's own failure
+      pool.on('error', error => generatorsLogger.debug(error));
+
+      await pool.destroy();
     }
-
-    // Start all reads in parallel (don't await sequentially). Reading through
-    // the shared path lets the final read also trigger eviction.
-    const read = discardResults ? cache.drain : cache.consume;
-    const collected = await Promise.all(targets.map(read));
-
-    await pool.destroy();
-
-    return discardResults ? undefined : collected;
   };
 
   return { runGenerators };

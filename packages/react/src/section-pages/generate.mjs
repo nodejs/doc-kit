@@ -1,5 +1,3 @@
-'use strict';
-
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { groupNodesByModule } from '@doc-kit/core/utils/generators.mjs';
 import { visit } from 'unist-util-visit';

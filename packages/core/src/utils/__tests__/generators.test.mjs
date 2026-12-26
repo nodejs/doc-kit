@@ -19,6 +19,10 @@ describe('getEntryDescription', () => {
     assert.equal(result, 'LLM generated description');
   });
 
+  it('has no description for an entry without content', () => {
+    assert.equal(getEntryDescription({ api: 'all' }), '');
+  });
+
   it('extracts first paragraph when no llm_description', () => {
     const entry = {
       content: {

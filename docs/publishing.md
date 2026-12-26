@@ -77,22 +77,26 @@ write, or that you copy in yourself:
 | `<page>.md`     | The "View as MD" link on each page, `llms.txt` and `llms-full.txt` | Copy your Markdown, see below. |
 | `404.html`      | Your host, for URLs that don't exist                               | Written by default.            |
 
-The search box only appears when the search index is built in the same run as
-the pages. If you build the index separately, set `html.showSearchBox` to
-`true`.
+The search box and the "View as JSON" link only appear when the search index
+and the JSON files are built in the same run as the pages. If you build either
+separately, set `html.showSearchBox` or `html.showJSONLink` to `true`.
 
 To copy files into the output as part of the build, list them in
 `pathsToCopy`, relative to the working directory. A string copies a path under
 its own name (`'public'` lands in `out/public/`), and an object maps each
 source to a path inside the output. The default list is
 `['assets', 'public', 'static']`, and setting `pathsToCopy` replaces it rather
-than adding to it. This copies your Markdown next to the pages:
+than adding to it. This copies your Markdown next to the pages, and
+links each page to it:
 
 ```js displayName="doc-kit.config.mjs"
 export default {
   global: {
     // docs/kittens.md is published as kittens.md, next to kittens.html
     pathsToCopy: [{ docs: '.' }],
+  },
+  html: {
+    showMarkdownLink: true,
   },
 };
 ```

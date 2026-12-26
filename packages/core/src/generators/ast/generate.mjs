@@ -1,15 +1,15 @@
-'use strict';
-
 import { readFile } from 'node:fs/promises';
 import { relative, sep } from 'node:path/posix';
 
 import { parse as parseYaml } from 'yaml';
 
+import { DISABLED_SECTION } from '#incremental/section.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 import { withExt } from '#utils/file.mjs';
 import { findFiles, globParent } from '#utils/glob.mjs';
 import { getProcessor } from '#utils/markdown/processor.mjs';
 import { QUERIES } from '#utils/queries/index.mjs';
+import { linkStabilityPrefixes } from '#utils/stability.mjs';
 
 import { STABILITY_INDEX_URL } from './constants.mjs';
 
@@ -47,21 +47,13 @@ const isMdxFile = (path, content) => {
  *
  * @type {import('./types').Generator['processChunk']}
  */
-export async function processChunk(inputSlice, itemIndices) {
-  const filePaths = itemIndices.map(idx => inputSlice[idx]);
-
+export async function processChunk(filePaths) {
   const results = [];
 
   for (const [path, parent] of filePaths) {
     const content = await readFile(path, 'utf-8');
 
     const mdx = isMdxFile(path, content);
-
-    // Stability indexes become links in both modes.
-    const withStabilityLinks = content.replace(
-      QUERIES.stabilityIndexPrefix,
-      match => `[${match}](${STABILITY_INDEX_URL})`
-    );
 
     // The path is the relative path minus the extension
     const relativePath = sep + withExt(relative(parent, path));
@@ -72,12 +64,11 @@ export async function processChunk(inputSlice, itemIndices) {
 
     if (mdx) {
       // A `<!-- -->` HTML comment is invalid MDX, so the frontmatter can't be
-      // rewritten in-source. Strip it, parse as MDX, then re-attach it as the
-      // YAML `html` node the metadata stage expects.
+      // rewritten in-source. Blank it, so that errors keep their line, parse as
+      // MDX, then re-attach it as the YAML `html` node the metadata stage expects.
       const frontmatter = QUERIES.standardYamlFrontmatter.exec(content);
-      const source = withStabilityLinks.replace(
-        QUERIES.standardYamlFrontmatter,
-        ''
+      const source = content.replace(QUERIES.standardYamlFrontmatter, block =>
+        block.replace(/[^\n]/g, '')
       );
 
       tree = processor.parse(source);
@@ -89,13 +80,15 @@ export async function processChunk(inputSlice, itemIndices) {
         });
       }
     } else {
-      const value = withStabilityLinks.replace(
+      const value = content.replace(
         QUERIES.standardYamlFrontmatter,
         (_, yaml) => `<!-- YAML\n${yaml}\n-->`
       );
 
       tree = processor.parse(value);
     }
+
+    linkStabilityPrefixes(tree, STABILITY_INDEX_URL);
 
     tree = await processor.run(tree, { path });
 
@@ -110,19 +103,29 @@ export async function processChunk(inputSlice, itemIndices) {
  *
  * @type {import('./types').Generator['generate']}
  */
-export async function* generate(_, worker) {
+export async function* generate(
+  _,
+  worker,
+  { incremental = DISABLED_SECTION } = {}
+) {
   const { ast: config } = getConfig();
 
-  const files = config.input.flatMap(input => {
+  const files = new Map();
+
+  for (const input of config.input) {
     const parent = globParent(input);
 
-    return findFiles(input, { ignore: config.ignore })
-      .sort()
-      .map(child => [child, parent]);
-  });
-
-  // Parse markdown files in parallel using worker threads
-  for await (const chunkResult of worker.stream(files)) {
-    yield chunkResult;
+    for (const child of findFiles(input, { ignore: config.ignore }).sort()) {
+      // Only the first pattern matching a file reads it
+      if (!files.has(child)) {
+        files.set(child, [child, parent]);
+      }
+    }
   }
+
+  yield* incremental.reuse([...files.values()], stale => worker.stream(stale), {
+    /** @param {[string, string]} file */
+    key: async file => [...file, await readFile(file[0])],
+    lazy: 'tree',
+  });
 }

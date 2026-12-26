@@ -1,7 +1,5 @@
-'use strict';
-
 import llmsTxt from '../llms-txt/index.mjs';
-import { generate } from './generate.mjs';
+import { generate, processChunk } from './generate.mjs';
 
 /**
  * This generator generates a llms-full.txt file holding the Markdown of every
@@ -31,5 +29,8 @@ export default {
     ],
   },
 
+  hasParallelProcessor: true,
+
   generate,
+  processChunk,
 };

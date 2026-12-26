@@ -332,6 +332,18 @@ Anchors are heading slugs, made much as GitHub makes them:
 and `` ## Class: `kittens.Kitten` `` becomes `#class-kittenskitten`. When in
 doubt, copy the link from the heading on the rendered page.
 
+To choose an anchor yourself, such as to keep existing links working, set
+`anchor` in the heading's YAML comment. It's used exactly as written, so make
+sure nothing else on the page has it:
+
+```markdown
+## `kittens.adopt(name[, options])`
+
+<!-- YAML
+anchor: adopt
+-->
+```
+
 Reference-style links, with their definitions at the end of the file, keep
 long pages readable. A system call written like `open(2)` in plain text (not
 in a code span) links to its Linux manual page.

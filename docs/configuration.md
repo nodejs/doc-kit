@@ -185,6 +185,11 @@ These sit at the top level, next to `target` and `global`:
 - `discardResults` {boolean} Keep none of the requested generators' results,
   so each can be let go as soon as it's produced. `doc-kit generate` and
   `doc-kit preview` set it. **Default:** `false`.
+- `experimentalIncremental` {boolean} Reuse the previous build's output,
+  rebuilding only what changed and removing the files whose sources are gone.
+  The state is stored in `<output>/.doc-kit/`, which shouldn't be deployed.
+  Delete it after editing a local generator or plugin, as those changes
+  aren't detected. **Default:** `false`. **Experimental.**
 
 Each worker's heap is limited to 512 MB. If a build runs out of memory, lower
 `threads`, or raise the limit by running Node.js with `--max-old-space-size`,
@@ -312,7 +317,8 @@ dependencies so that your configuration file can resolve it.
   `{ cpp: 'cpp', 'c++': 'cpp' }` highlights C++ with its own grammar, and a
   grammar in `langs` for one of these languages needs an alias to it.
 - `themes` {Object} The themes code is shown in. **Default:**
-  `github-light-default` and a higher-contrast `nord`.
+  `github-light-default` and a higher-contrast `nord`. If you set only
+  one, code is always shown in it.
   - `light` {string|Object} The light theme: the name of a theme Shiki
     bundles, a module default-exporting a theme, or a theme.
   - `dark` {string|Object} The dark theme, in the same forms.

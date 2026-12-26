@@ -1,5 +1,3 @@
-'use strict';
-
 import { LogLevel } from './constants.mjs';
 
 /**

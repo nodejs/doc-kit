@@ -1,5 +1,3 @@
-'use strict';
-
 import { enforceArray } from '#utils/array.mjs';
 
 import { resolveGeneratorSpecifier } from './loader.mjs';

@@ -24,7 +24,16 @@ export interface OramaDbEntry {
  */
 export type OramaDb = Orama<OramaDbEntry>;
 
+export type OramaDocument = {
+  id: string;
+  title: string;
+  description: string | undefined;
+  href: string;
+  siteSection: string;
+};
+
 export type Generator = GeneratorMetadata<
   {},
-  Generate<Array<MetadataEntry>, Promise<RawData>>
+  Generate<Array<MetadataEntry>, Promise<RawData | undefined>>,
+  ProcessChunk<Array<OramaDocument>, RawData | undefined>
 >;

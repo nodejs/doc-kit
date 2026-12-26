@@ -7,6 +7,7 @@ import {
   JSX_PRAGMA,
   JSX_PRAGMA_FRAG,
   ROOT,
+  THEME_ISLANDS,
 } from '../constants.mjs';
 
 /**
@@ -86,10 +87,11 @@ export default () => {
   // User-configured components (for JSX-in-MDX), merged with the built-ins.
   const { components, stylesheets } = getConfig('html');
 
-  const componentImports = [
-    ...Object.values(JSX_IMPORTS),
-    ...Object.entries(components).map(normalizeComponent),
-  ];
+  // A configured component replaces the built-in one of the same name.
+  const componentImports = Object.entries({
+    ...JSX_IMPORTS,
+    ...components,
+  }).map(normalizeComponent);
 
   /**
    * The server-side component library: one module re-exporting every
@@ -102,6 +104,11 @@ export default () => {
   const buildLibraryProgram = () =>
     [
       ...componentImports.map(createExportDeclaration),
+      createExportDeclaration({
+        name: 'islands',
+        source: resolve(ROOT, './ui/islands/withIsland.jsx'),
+        isDefaultExport: false,
+      }),
       'export { h, Fragment } from "preact";',
       'export { renderToStringAsync } from "preact-render-to-string";',
     ].join('\n');
@@ -120,10 +127,10 @@ export default () => {
    * renders, so a part's elements can go once it's rendered.
    *
    * @param {import('../types').Page} page
-   * @param {string} libraryURL - The `file:` URL the page imports the component library from.
+   * @param {string} librarySource - Where the page imports the component library from.
    * @returns {string} The program, as JSX.
    */
-  const buildPageProgram = (page, libraryURL) => {
+  const buildPageProgram = (page, librarySource) => {
     const { imports, declarations, content } =
       'parts' in page
         ? {
@@ -152,7 +159,7 @@ export default () => {
     }
 
     return [
-      `import { ${[...RUNTIME_IMPORTS, ...used].join(', ')} } from ${quote(libraryURL)};`,
+      `import { ${[...RUNTIME_IMPORTS, ...used].join(', ')} } from ${quote(librarySource)};`,
       ...imports,
       ...declarations,
       `export const content = () => ${content};`,
@@ -160,41 +167,55 @@ export default () => {
     ].join('\n');
   };
 
-  // The client entry, shared verbatim by every page
-  const clientProgram = [
-    createImportDeclaration(null, resolve(ROOT, './ui/index.css')),
+  /**
+   * Builds the client entry, shared verbatim by every page.
+   *
+   * @param {Set<string>} islands - The names of the islands in the library
+   * @returns {string} The entry's source.
+   */
+  const buildClientProgram = islands =>
+    [
+      createImportDeclaration(null, resolve(ROOT, './ui/index.css')),
 
-    // Project stylesheets are bundled after the built-in one, so their rules
-    // and custom properties (e.g. `--color-brand-*`) win.
-    ...stylesheets.map(stylesheet =>
-      createImportDeclaration(null, resolve(stylesheet))
-    ),
+      // Project stylesheets are bundled after the built-in one, so their rules
+      // and custom properties (e.g. `--color-brand-*`) win.
+      ...stylesheets.map(stylesheet =>
+        createImportDeclaration(null, resolve(stylesheet))
+      ),
 
-    createImportDeclaration(
-      'registerIslands, unmountIslands, hydrated',
-      resolve(ROOT, './ui/islands/runtime.mjs'),
-      false
-    ),
+      createImportDeclaration(
+        'registerIslands, unmountIslands, hydrated',
+        resolve(ROOT, './ui/islands/runtime.mjs'),
+        false
+      ),
 
-    createImportDeclaration(
-      'startRouter',
-      resolve(ROOT, './ui/router.mjs'),
-      false
-    ),
+      createImportDeclaration(
+        'startRouter',
+        resolve(ROOT, './ui/router.mjs'),
+        false
+      ),
 
-    `registerIslands({${componentImports
-      .map(
-        ({ name, source }) =>
-          `${JSON.stringify(name)}: () => import(${JSON.stringify(source)})`
-      )
-      .join(', ')}});`,
+      // Static components are registered too: importing them is what puts their
+      // styles in the site's stylesheet. A configured component replaces the
+      // theme's island of its name
+      `registerIslands({${[
+        ...Object.entries(THEME_ISLANDS)
+          .filter(([name]) => islands.has(name))
+          .map(normalizeComponent),
+        ...componentImports,
+      ]
+        .map(
+          ({ name, source }) =>
+            `${JSON.stringify(name)}: () => import(${JSON.stringify(source)})`
+        )
+        .join(', ')}});`,
 
-    // Navigations between pages swap the page in place, so the islands of the
-    // page being left have to be unmounted rather than simply dropped
-    'startRouter({ unmount: unmountIslands, islands: hydrated });',
-  ].join('\n');
+      // Navigations between pages swap the page in place, so the islands of the
+      // page being left have to be unmounted rather than simply dropped
+      'startRouter({ unmount: unmountIslands, islands: hydrated });',
+    ].join('\n');
 
-  return { buildLibraryProgram, buildPageProgram, clientProgram };
+  return { buildLibraryProgram, buildPageProgram, buildClientProgram };
 };
 
 /**

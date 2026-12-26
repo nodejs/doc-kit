@@ -133,10 +133,11 @@ export const startRouter = ({ unmount, islands }) => {
    * Fetches a page, or reuses the copy fetched moments ago.
    *
    * @param {string} href - The page's URL, without a fragment
+   * @param {RequestPriority} [priority] - `low` for a page not asked for yet
    * @returns {Promise<import('./page.mjs').Page | null>} `null` when the
    * response is not a page to show: an error, or anything but HTML.
    */
-  const loadPage = href => {
+  const loadPage = (href, priority = 'auto') => {
     const cached = pages.get(href);
 
     if (cached) {
@@ -144,7 +145,7 @@ export const startRouter = ({ unmount, islands }) => {
     }
 
     /** @type {Entry} */
-    const entry = { page: fetchPage(href) };
+    const entry = { page: fetchPage(href, priority) };
 
     entry.expiry = setTimeout(forget, ROUTER_PAGE_LIFETIME, entry);
     pages.set(href, entry);
@@ -285,7 +286,7 @@ export const startRouter = ({ unmount, islands }) => {
         getLinkedPage(target);
 
       if (href) {
-        hovered = setTimeout(loadPage, ROUTER_HOVER_DELAY, href);
+        hovered = setTimeout(loadPage, ROUTER_HOVER_DELAY, href, 'low');
       }
     },
     { passive: true }

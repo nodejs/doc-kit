@@ -162,6 +162,8 @@ export default {
 
     components,
 
+    showMarkdownLink: true,
+
     pathsToCopy: [
       { [join(ROOT, 'content')]: '.' },
       { [join(ROOT, 'public')]: '.' },

@@ -2,13 +2,6 @@
 // we don't need to check it for stability references
 export const IGNORE_STABILITY_STEMS = ['documentation'];
 
-// These are string replacements specific to Node.js API docs for anchor IDs
-export const DOC_API_SLUGS_REPLACEMENTS = [
-  { from: /node.js/i, to: 'nodejs' }, // Replace Node.js
-  { from: /&/, to: '-and-' }, // Replace &
-  { from: /[/,:;\\ ]/g, to: '-' }, // Replace /,:;\. and whitespace
-];
-
 // Matches Node.js deprecation headings such as "DEP0001: Description".
 export const DEPRECATION_HEADING_REGEX = /^(DEP\d+):/;
 
@@ -62,4 +55,4 @@ export const DOC_API_HEADING_TYPES = [
 ];
 
 // This is the base URL of the Man7 documentation
-export const DOC_MAN_BASE_URL = 'http://man7.org/linux/man-pages/man';
+export const DOC_MAN_BASE_URL = 'https://man7.org/linux/man-pages/man';

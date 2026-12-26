@@ -38,10 +38,12 @@ const flatten = sections =>
 const getCrossLinkItems = metadata => {
   const modulePath = metadata.chunk?.path ?? metadata.path;
   const group = chunks[modulePath];
+  const toLink = path =>
+    /^https?:/.test(path)
+      ? path
+      : `${relativeOrAbsolute(path, metadata.path)}.html`;
 
   if (group) {
-    const toLink = path => `${relativeOrAbsolute(path, metadata.path)}.html`;
-
     return [
       { label: group.label, path: modulePath },
       ...flatten(group.items),
@@ -53,7 +55,7 @@ const getCrossLinkItems = metadata => {
   }
 
   return (navigation.sidebar?.flatMap(({ items }) => items) ?? []).map(
-    item => ({ ...item, path: item.link })
+    ({ label, link }) => ({ label, link: toLink(link), path: link })
   );
 };
 

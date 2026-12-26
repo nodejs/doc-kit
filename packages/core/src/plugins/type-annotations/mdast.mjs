@@ -1,5 +1,3 @@
-'use strict';
-
 // A backslash escape before ASCII punctuation (CommonMark's escapable set).
 // The tokenizer captures the raw source, so legacy escapes like `{string\[]}`
 // and the mandatory `\|` inside GFM table cells must be decoded here.
@@ -69,7 +67,16 @@ export const typeAnnotationToMarkdown = () => ({
   handlers: {
     /**
      * @param {{ value: string }} node
+     * @param {unknown} _
+     * @param {import('mdast-util-to-markdown').State} state
      */
-    typeAnnotation: node => `{${node.value}}`,
+    typeAnnotation: ({ value }, _, state) => {
+      // An unescaped `|` would end a table cell
+      const text = state.stack.includes('tableCell')
+        ? value.replaceAll('|', '\\|')
+        : value;
+
+      return `{${text}}`;
+    },
   },
 });

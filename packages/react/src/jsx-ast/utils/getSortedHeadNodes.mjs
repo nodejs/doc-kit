@@ -1,5 +1,3 @@
-'use strict';
-
 import { OVERRIDDEN_POSITIONS } from '../constants.mjs';
 
 /**

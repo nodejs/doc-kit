@@ -1,13 +1,11 @@
-'use strict';
-
+import { findAndReplace } from 'mdast-util-find-and-replace';
 import { SKIP } from 'unist-util-visit';
 
-import { getProcessor } from '#utils/markdown/processor.mjs';
+import { DOC_MAN_BASE_URL } from '#generators/metadata/constants.mjs';
 import { QUERIES } from '#utils/queries/index.mjs';
 import { transformNodesToString } from '#utils/unist.mjs';
 
-import { transformUnixManualToLink } from './transformers.mjs';
-import { extractYamlContent, parseYAMLIntoMetadata } from './yaml.mjs';
+import { parseMetadataComment } from './yaml.mjs';
 
 /**
  * Updates a Markdown link into a HTML link for API docs
@@ -23,46 +21,22 @@ export const visitMarkdownLink = node => {
 };
 
 /**
- * Updates a reference
- * @param {import('@types/mdast').Text} node The current node
- * @param {import('@types/mdast').Parent} parent The parent node
- * @param {string|RegExp} query The search query
- * @param {Function} transformer The function to transform the reference
+ * Turns references to Unix manual pages (`open(2)`) into links
+ * @param {import('@types/mdast').Root} tree The tree to find them in
  */
-const updateReferences = (query, transformer, node, parent) => {
-  const replacedTypes = node.value
-    .replace(query, transformer)
-    // Remark doesn't handle leading / trailing spaces, so replace them with
-    // HTML entities.
-    .replace(/^\s/, '&nbsp;')
-    .replace(/\s$/, '&nbsp;');
-
-  // This changes the type into a link by splitting it up into several nodes,
-  // and adding those nodes to the parent.
-  const {
-    children: [newNode],
-  } = getProcessor('metadata').parse(replacedTypes);
-
-  // Find the index of the original node in the parent
-  const index = parent.children.indexOf(node);
-
-  // Replace the original node with the new node(s)
-  parent.children.splice(index, 1, ...newNode.children);
-
-  return [SKIP];
-};
-
-/**
- * Updates unix manual references to be markdown links
- * @param {import('@types/mdast').Text} node The text node
- * @param {import('@types/mdast').Parent} parent The parent node
- */
-export const visitTextWithUnixManualNode = (node, parent) =>
-  updateReferences(
-    QUERIES.unixManualPage,
-    transformUnixManualToLink,
-    node,
-    parent
+export const linkUnixManuals = tree =>
+  findAndReplace(
+    tree,
+    [
+      QUERIES.unixManualPage,
+      (reference, command, section, letter) => ({
+        type: 'link',
+        title: null,
+        url: `${DOC_MAN_BASE_URL}${section}/${command}.${section}${letter}.html`,
+        children: [{ type: 'inlineCode', value: reference }],
+      }),
+    ],
+    { ignore: ['link'] }
   );
 
 /**
@@ -127,12 +101,11 @@ export const visitStability = (node, metadata) => {
 
 /**
  * Helper function to parse YAML from a node
- * @param {import('@types/mdast').Blockquote} node The blockquote node
+ * @param {import('@types/mdast').Html} node The comment
  * @param {Object} metadata The metadata object to update
  */
 export const visitYAML = (node, metadata) => {
-  const yaml = extractYamlContent(node);
-  const meta = parseYAMLIntoMetadata(yaml);
+  const meta = parseMetadataComment(node.value);
 
   Object.entries(meta).forEach(([key, value]) => {
     if (Array.isArray(metadata[key])) {

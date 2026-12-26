@@ -25,12 +25,11 @@ describe('console', () => {
       call => call.arguments[0]
     );
 
-    t.assert.callCount(process.stdout.write, 4);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' \x1B[34mDEBUG\x1B[39m',
-      ': Test message',
-      '\n',
+      ['[00:00:00.000]', ' \x1B[34mDEBUG\x1B[39m', ': Test message', '\n'].join(
+        ''
+      ),
     ]);
   });
 
@@ -53,12 +52,11 @@ describe('console', () => {
       call => call.arguments[0]
     );
 
-    t.assert.callCount(process.stdout.write, 4);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' \x1B[32mINFO\x1B[39m',
-      ': Test message',
-      '\n',
+      ['[00:00:00.000]', ' \x1B[32mINFO\x1B[39m', ': Test message', '\n'].join(
+        ''
+      ),
     ]);
   });
 
@@ -82,12 +80,11 @@ describe('console', () => {
       call => call.arguments[0]
     );
 
-    t.assert.callCount(process.stdout.write, 4);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' \x1B[35mERROR\x1B[39m',
-      ': Test message',
-      '\n',
+      ['[00:00:00.000]', ' \x1B[35mERROR\x1B[39m', ': Test message', '\n'].join(
+        ''
+      ),
     ]);
   });
 
@@ -111,12 +108,11 @@ describe('console', () => {
       call => call.arguments[0]
     );
 
-    t.assert.callCount(process.stdout.write, 4);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' \x1B[31mFATAL\x1B[39m',
-      ': Test message',
-      '\n',
+      ['[00:00:00.000]', ' \x1B[31mFATAL\x1B[39m', ': Test message', '\n'].join(
+        ''
+      ),
     ]);
   });
 
@@ -149,14 +145,16 @@ describe('console', () => {
       call => call.arguments[0]
     );
 
-    t.assert.callCount(process.stdout.write, 6);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' \x1B[32mINFO\x1B[39m',
-      ': Test message',
-      ' at test.md',
-      '(1:1)',
-      '\n',
+      [
+        '[00:00:00.000]',
+        ' \x1B[32mINFO\x1B[39m',
+        ': Test message',
+        ' at test.md',
+        '(1:1)',
+        '\n',
+      ].join(''),
     ]);
   });
 
@@ -181,13 +179,15 @@ describe('console', () => {
       call => call.arguments[0]
     );
 
-    t.assert.callCount(process.stdout.write, 5);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' \x1B[32mINFO\x1B[39m',
-      ' (child1)',
-      ': Test message',
-      '\n',
+      [
+        '[00:00:00.000]',
+        ' \x1B[32mINFO\x1B[39m',
+        ' (child1)',
+        ': Test message',
+        '\n',
+      ].join(''),
     ]);
   });
 
@@ -211,12 +211,9 @@ describe('console', () => {
       call => call.arguments[0]
     );
 
-    t.assert.callCount(process.stdout.write, 4);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' INFO',
-      ': Test message',
-      '\n',
+      ['[00:00:00.000]', ' INFO', ': Test message', '\n'].join(''),
     ]);
   });
 
@@ -243,13 +240,15 @@ describe('console', () => {
       call => call.arguments[0]
     );
 
-    t.assert.callCount(process.stdout.write, 5);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' \x1B[32mINFO\x1B[39m',
-      ': Test message',
-      ' \x1B[35m{"threads":4,"generator":"metadata"}\x1B[39m',
-      '\n',
+      [
+        '[00:00:00.000]',
+        ' \x1B[32mINFO\x1B[39m',
+        ': Test message',
+        ' \x1B[35m{"threads":4,"generator":"metadata"}\x1B[39m',
+        '\n',
+      ].join(''),
     ]);
   });
 
@@ -280,14 +279,16 @@ describe('console', () => {
 
     // Should have: timestamp, level, message, file path, newline, stack
     // But NOT a metadata JSON block (since only file/stack are present)
-    t.assert.callCount(process.stdout.write, 6);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' \x1B[32mINFO\x1B[39m',
-      ': Test message',
-      ' at test.md',
-      '\n',
-      'Error: test\n  at test.mjs:1:1',
+      [
+        '[00:00:00.000]',
+        ' \x1B[32mINFO\x1B[39m',
+        ': Test message',
+        ' at test.md',
+        '\n',
+        'Error: test\n  at test.mjs:1:1\n',
+      ].join(''),
     ]);
   });
 
@@ -321,15 +322,17 @@ describe('console', () => {
       call => call.arguments[0]
     );
 
-    t.assert.callCount(process.stdout.write, 7);
+    t.assert.callCount(process.stdout.write, 1);
     deepStrictEqual(callsArgs, [
-      '[00:00:00.000]',
-      ' \x1B[34mDEBUG\x1B[39m',
-      ': Processing chunk',
-      ' at api.md',
-      '(10:20)',
-      ' \x1B[35m{"chunkId":3,"itemCount":15}\x1B[39m',
-      '\n',
+      [
+        '[00:00:00.000]',
+        ' \x1B[34mDEBUG\x1B[39m',
+        ': Processing chunk',
+        ' at api.md',
+        '(10:20)',
+        ' \x1B[35m{"chunkId":3,"itemCount":15}\x1B[39m',
+        '\n',
+      ].join(''),
     ]);
   });
 });
