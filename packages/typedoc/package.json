@@ -26,10 +26,13 @@
     "README.md"
   ],
   "dependencies": {
-    "@doc-kit/core": "workspace:*",
-    "typedoc": "^0.28.20"
+    "@doc-kit/core": "workspace:*"
   },
   "devDependencies": {
+    "typedoc": "^0.28.20",
     "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "typedoc": "^0.28.20"
   }
 }

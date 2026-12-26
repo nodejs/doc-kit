@@ -11,7 +11,7 @@ import {
   signaturesOf,
 } from '../utils/reflections.mjs';
 import { splitSummary } from './comments.mjs';
-import { entryName, renderEntry } from './entries.mjs';
+import { entryHeading, entryName, renderEntry } from './entries.mjs';
 import { typeItem } from './lists.mjs';
 import {
   renderEvents,
@@ -63,7 +63,7 @@ const extendedBy = declaration => {
  *
  * @param {import('../types').Context} context
  * @param {import('typedoc').DeclarationReflection} reflection
- * @param {{ label?: string, items?: string[], notes?: string[] }} [entry]
+ * @param {{ label?: string, title?: string, items?: string[], notes?: string[] }} [entry]
  */
 const pageEntry = (context, reflection, entry = {}) =>
   renderEntry(context, {
@@ -124,13 +124,14 @@ const containerPage = (context, container) => {
 };
 
 /**
- * A function, or a variable or type alias of a callable type. A single
+ * A function, method, or variable or type alias of a callable type. A single
  * signature is the page's own entry; several are entries under its title.
  *
  * @param {import('../types').Context} context
  * @param {import('typedoc').DeclarationReflection} declaration
+ * @param {Parameters<typeof pageEntry>[2]} [entry] The page's own entry, with several signatures
  */
-const callablePage = (context, declaration) => {
+const callablePage = (context, declaration, entry) => {
   const signatures = signaturesOf(declaration);
 
   if (signatures.length === 1) {
@@ -141,7 +142,7 @@ const callablePage = (context, declaration) => {
   }
 
   return [
-    ...pageEntry(context, declaration),
+    ...pageEntry(context, declaration, entry),
     ...signatures.flatMap(signature =>
       renderSignature(context, declaration, signature, 2)
     ),
@@ -213,7 +214,14 @@ export const renderPage = (context, reflection) => {
   }
 
   if (reflection.kindOf(ReflectionKind.SomeMember)) {
-    return renderMember(context, reflection, 1, { title: reflection.name });
+    const title = reflection.name;
+
+    return signaturesOf(reflection).length > 1
+      ? callablePage(context, reflection, {
+          label: entryHeading(context.router, reflection),
+          title,
+        })
+      : renderMember(context, reflection, 1, { title });
   }
 
   if (isCallable(reflection)) {
