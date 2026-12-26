@@ -26,7 +26,7 @@ Two workflows work together:
 4. When the workflow finishes, `.github/workflows/leave-comment.yml` joins
    every `comparison.txt` and posts the result as a single comment on the pull
    request (tagged `compared`, so later pushes update it). If every report is
-   empty, it posts nothing.
+   empty, it posts nothing, but updates an earlier push's comment to say so.
 
 Matrix entries without `compare` (at the moment `man-page`, `addon-verify` and
 `json-simple`) are generated and uploaded, but not compared.
