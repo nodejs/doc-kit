@@ -138,7 +138,7 @@ export const createViteConfig = ({
   const root = resolve(vite.root ?? process.cwd());
   const conditions = server ? defaultServerConditions : defaultClientConditions;
 
-  const lightningcss = supportsRustTooling();
+  const useLightningCSS = supportsRustTooling();
 
   return {
     ...vite,
@@ -201,7 +201,7 @@ export const createViteConfig = ({
     // Vite's PostCSS pipeline transforms it instead.
     css: {
       ...vite.css,
-      transformer: lightningcss ? 'lightningcss' : 'postcss',
+      transformer: useLightningCSS ? 'lightningcss' : 'postcss',
     },
 
     build: {
@@ -209,7 +209,7 @@ export const createViteConfig = ({
 
       // Vite's only CSS minifier is Lightning CSS itself, so without its
       // bindings the CSS is left as PostCSS produced it.
-      ...(lightningcss ? {} : { cssMinify: false }),
+      ...(useLightningCSS ? {} : { cssMinify: false }),
 
       // Both builds are complete Vite outputs. The server library goes to a
       // private directory; the client writes into the final site.
