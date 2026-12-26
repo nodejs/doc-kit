@@ -184,7 +184,7 @@ describe('annotateText', () => {
     const text = createText('A {} b');
     const parent = { type: 'paragraph', children: [text] };
 
-    assert.equal(annotateText(text, 0, parent, 'A {} b'), undefined);
+    assert.equal(annotateText(text, 0, parent, 'A {} b'), 1);
     assert.deepEqual(parent.children, [text]);
   });
 });

@@ -4,8 +4,8 @@ import { describe, it } from 'node:test';
 import { parseInline, renderAsHTML } from '../inline.mjs';
 
 describe('parseInline', () => {
-  it('drops the paragraph a line of prose is parsed into', () => {
-    const nodes = parseInline('Some `code` here.');
+  it('drops the paragraph a line of prose is parsed into', async () => {
+    const nodes = await parseInline('Some `code` here.');
 
     assert.deepEqual(
       nodes.map(node => node.type),
@@ -13,26 +13,31 @@ describe('parseInline', () => {
     );
   });
 
-  it('replaces links with their text when asked', () => {
+  it('replaces links with their text when asked', async () => {
     const markdown = 'Superseded by [DEP0111](#DEP0111).';
 
-    assert.equal(parseInline(markdown)[1].type, 'link');
+    const linked = await parseInline(markdown);
+    const unlinked = await parseInline(markdown, true);
+
+    assert.equal(linked[1].type, 'link');
     assert.deepEqual(
-      parseInline(markdown, true).map(node => node.type),
+      unlinked.map(node => node.type),
       ['text', 'text', 'text']
     );
   });
 });
 
 describe('renderAsHTML', () => {
-  it('renders nodes without whitespace between them', () => {
-    const html = renderAsHTML(parseInline('Now returns `undefined`.'));
+  it('renders nodes without whitespace between them', async () => {
+    const nodes = await parseInline('Now returns `undefined`.');
+    const html = renderAsHTML(nodes);
 
     assert.equal(html, 'Now returns <code>undefined</code>.');
   });
 
-  it('drops raw HTML rather than passing it through', () => {
-    const html = renderAsHTML(parseInline('A <b>bold</b> claim.'));
+  it('drops raw HTML rather than passing it through', async () => {
+    const nodes = await parseInline('A <b>bold</b> claim.');
+    const html = renderAsHTML(nodes);
 
     assert.equal(html, 'A bold claim.');
   });

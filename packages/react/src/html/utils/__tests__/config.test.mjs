@@ -152,7 +152,7 @@ describe('buildPageList', () => {
 });
 
 describe('buildDocumentationIndex', () => {
-  it('lists every page but the index itself, with their descriptions', () => {
+  it('lists every page but the index itself, with their descriptions', async () => {
     const input = [
       {
         api: 'fs',
@@ -186,7 +186,7 @@ describe('buildDocumentationIndex', () => {
       },
     ];
 
-    const result = buildDocumentationIndex(input);
+    const result = await buildDocumentationIndex(input);
 
     assert.deepStrictEqual(result, [
       {
@@ -204,7 +204,7 @@ describe('buildDocumentationIndex', () => {
     ]);
   });
 
-  it('keeps pages that carry no document-level stability index', () => {
+  it('keeps pages that carry no document-level stability index', async () => {
     // `process` and `errors` are documented this way: stability lives on their
     // individual sections rather than on the document.
     const input = [
@@ -226,7 +226,7 @@ describe('buildDocumentationIndex', () => {
       },
     ];
 
-    const result = buildDocumentationIndex(input);
+    const result = await buildDocumentationIndex(input);
 
     assert.deepStrictEqual(result, [
       {
@@ -244,7 +244,7 @@ describe('buildDocumentationIndex', () => {
     ]);
   });
 
-  it('renders descriptions to HTML, without the links entries cannot nest', () => {
+  it('renders descriptions to HTML, without the links entries cannot nest', async () => {
     const input = [
       {
         api: 'fs',
@@ -257,7 +257,7 @@ describe('buildDocumentationIndex', () => {
       },
     ];
 
-    const [{ description }] = buildDocumentationIndex(input);
+    const [{ description }] = await buildDocumentationIndex(input);
 
     assert.equal(
       description,
@@ -306,8 +306,8 @@ describe('buildChunkGroups', () => {
 });
 
 describe('createConfigSource', () => {
-  it('lists only real module pages, and exposes the chunk groups', () => {
-    const source = createConfigSource([
+  it('lists only real module pages, and exposes the chunk groups', async () => {
+    const source = await createConfigSource([
       makeEntry('fs', 'File System', '/fs'),
       makeEntry('all', 'All', '/all', { synthetic: true }),
       makeEntry('fs-notes', 'Notes', '/fs/notes', {

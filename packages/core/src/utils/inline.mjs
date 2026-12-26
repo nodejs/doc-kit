@@ -7,6 +7,8 @@ import { unified } from 'unified';
 import { u as createTree } from 'unist-builder';
 import { SKIP, visit } from 'unist-util-visit';
 
+import { INLINE_FEATURES } from './markdown/constants.mjs';
+import { parseWith } from './markdown/parse.mjs';
 import { lazy } from './misc.mjs';
 
 /**
@@ -46,10 +48,10 @@ const getInlineRenderer = lazy(() =>
  * @param {string} markdown - The markdown to parse.
  * @param {boolean} [dropLinks] - Replace links with their text? Anchors cannot
  * nest, so content rendered inside a link must not contain one.
- * @returns {Array<import('mdast').PhrasingContent>} The parsed nodes.
+ * @returns {Promise<Array<import('mdast').PhrasingContent>>} The parsed nodes.
  */
-export const parseInline = (markdown, dropLinks = false) => {
-  const tree = getInlineParser().parse(markdown);
+export const parseInline = async (markdown, dropLinks = false) => {
+  const tree = await parseWith(markdown, getInlineParser(), INLINE_FEATURES);
 
   if (dropLinks) {
     visit(tree, 'link', (node, index, parent) => {

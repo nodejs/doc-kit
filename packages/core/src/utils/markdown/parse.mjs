@@ -10,22 +10,33 @@ const satteriPromise = supportsRustTooling()
   : Promise.resolve();
 
 /**
- * Parses Markdown, not MDX, with satteri. micromark parses it instead where
- * satteri has no binary, and with remark plugins configured, which may extend
- * its syntax.
+ * Parses Markdown with satteri, or with micromark where satteri has no binary.
+ *
+ * @param {string} source
+ * @param {import('unified').Processor} processor - The one with micromark
+ * @param {import('satteri').Features} features - What the processor parses
+ * @returns {Promise<import('mdast').Root>}
+ */
+export const parseWith = async (source, processor, features) => {
+  const satteri = await satteriPromise;
+
+  return satteri
+    ? satteri.markdownToMdast(source, { features })
+    : processor.parse(source);
+};
+
+/**
+ * Parses a Markdown document, not an MDX one. With remark plugins configured,
+ * micromark parses it, as they may extend its syntax.
  *
  * @param {string} source
  * @returns {Promise<import('mdast').Root>}
  */
 export const parseMarkdown = async source => {
   const { remarkPlugins } = getConfig('ast').markdown;
-  const satteri = await satteriPromise;
+  const processor = getProcessor('ast');
 
-  if (!satteri || remarkPlugins.length > 0) {
-    return getProcessor('ast').parse(source);
-  }
-
-  return satteri.markdownToMdast(source, {
-    features: constants.SATTERI_FEATURES,
-  });
+  return remarkPlugins.length > 0
+    ? processor.parse(source)
+    : parseWith(source, processor, constants.GFM_FEATURES);
 };

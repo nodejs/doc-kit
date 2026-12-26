@@ -1,4 +1,6 @@
-export const BRACE = /[{}]/;
+export const BRACES = /[{}]/g;
+
+export const WHITESPACE = /\s+/g;
 
 // A `{` that opens a type: not escaped, nor of a template literal's `${`, and
 // followed by what a type can start with. Prose that happens to sit between two

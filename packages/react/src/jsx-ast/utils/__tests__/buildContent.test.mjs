@@ -49,7 +49,7 @@ describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
     const parent = makeParent('Documentation');
     const node = parent.children[0];
 
-    transformHeadingNode(entry, node, 0, parent);
+    transformHeadingNode(entry, null, node, 0, parent);
 
     const alert = parent.children[1];
     const levelAttr = alert.attributes.find(a => a.name === 'level');
@@ -63,7 +63,7 @@ describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
     const parent = makeParent('Runtime');
     const node = parent.children[0];
 
-    transformHeadingNode(entry, node, 0, parent);
+    transformHeadingNode(entry, null, node, 0, parent);
 
     const alert = parent.children[1];
     const levelAttr = alert.attributes.find(a => a.name === 'level');
@@ -77,7 +77,7 @@ describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
     const parent = makeParent('SomeOtherThing');
     const node = parent.children[0];
 
-    transformHeadingNode(entry, node, 0, parent);
+    transformHeadingNode(entry, null, node, 0, parent);
 
     const alert = parent.children[1];
     const levelAttr = alert.attributes.find(a => a.name === 'level');
@@ -88,12 +88,14 @@ describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
 });
 
 describe('gatherChangeEntries', () => {
-  it('returns empty array when entry has no changes', () => {
-    assert.deepEqual(gatherChangeEntries({}), []);
+  it('returns empty array when entry has no changes', async () => {
+    const result = await gatherChangeEntries({});
+
+    assert.deepEqual(result, []);
   });
 
-  it('collects lifecycle changes with formatted labels', () => {
-    const result = gatherChangeEntries({
+  it('collects lifecycle changes with formatted labels', async () => {
+    const result = await gatherChangeEntries({
       added: ['v20.0.0', 'v18.0.0'],
       deprecated: 'v22.0.0',
     });
@@ -109,8 +111,8 @@ describe('gatherChangeEntries', () => {
     });
   });
 
-  it('extracts plain text labels from markdown descriptions', () => {
-    const result = gatherChangeEntries({
+  it('extracts plain text labels from markdown descriptions', async () => {
+    const result = await gatherChangeEntries({
       changes: [
         {
           version: 'v25.0.0',
@@ -130,8 +132,8 @@ describe('gatherChangeEntries', () => {
     assert.deepEqual(result[0].versions, ['v25.0.0']);
   });
 
-  it('renders the markdown description as JSX content', () => {
-    const [change] = gatherChangeEntries({
+  it('renders the markdown description as JSX content', async () => {
+    const [change] = await gatherChangeEntries({
       changes: [
         {
           version: 'v25.0.0',
@@ -144,10 +146,10 @@ describe('gatherChangeEntries', () => {
     assert.deepEqual(jsxElementNames(change.content), ['code']);
   });
 
-  it('unwraps description links when the change links to its pull request', () => {
+  it('unwraps description links when the change links to its pull request', async () => {
     const description = 'Superseded by [DEP0111](#DEP0111).';
 
-    const [linked] = gatherChangeEntries({
+    const [linked] = await gatherChangeEntries({
       changes: [
         {
           version: 'v1.0.0',
@@ -157,7 +159,7 @@ describe('gatherChangeEntries', () => {
       ],
     });
 
-    const [unlinked] = gatherChangeEntries({
+    const [unlinked] = await gatherChangeEntries({
       changes: [{ version: 'v1.0.0', description }],
     });
 
@@ -166,8 +168,8 @@ describe('gatherChangeEntries', () => {
     assert.equal(linked.label, 'Superseded by DEP0111.');
   });
 
-  it('produces a string label, not an object (regression for [object Object])', () => {
-    const result = gatherChangeEntries({
+  it('produces a string label, not an object (regression for [object Object])', async () => {
+    const result = await gatherChangeEntries({
       changes: [
         {
           version: 'v1.0.0',
@@ -180,8 +182,8 @@ describe('gatherChangeEntries', () => {
     assert.equal(result[0].label, 'Some **bold** and _italic_ text.');
   });
 
-  it('combines lifecycle changes and explicit changes', () => {
-    const result = gatherChangeEntries({
+  it('combines lifecycle changes and explicit changes', async () => {
+    const result = await gatherChangeEntries({
       added: 'v20.0.0',
       changes: [
         {
