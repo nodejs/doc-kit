@@ -20,6 +20,9 @@ export type Configuration = {
   // Keeps none of the requested generators' results, for runs that only need
   // what the generators write
   discardResults?: boolean;
+
+  // Reuses what the previous build into the same output produced
+  experimentalIncremental: boolean;
 } & {
   [K in keyof AllGenerators]: GlobalConfiguration &
     AllGenerators[K]['defaultConfiguration'];

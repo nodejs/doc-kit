@@ -203,6 +203,77 @@ await cp(new URL('./assets', import.meta.url), join(output, 'assets'), {
 });
 ```
 
+### Incremental builds
+
+With [`experimentalIncremental`](./configuration.md#execution-options) on, a
+generator can skip the items that haven't changed since the previous build.
+`generate` receives a third argument for this, with an `incremental` property.
+
+A generator that produces one result per item, for other generators to read,
+uses `reuse`:
+
+```mjs displayName="generate.mjs"
+export async function* generate(entries, worker, { incremental }) {
+  // `stale` holds the entries that changed since the previous build
+  yield* incremental.reuse(entries, stale => worker.stream(stale));
+}
+```
+
+A generator that only writes files uses `partition`:
+
+```mjs displayName="generate.mjs"
+import { join } from 'node:path';
+
+import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
+import { writeFile } from '@doc-kit/core/utils/file.mjs';
+
+export async function generate(entries, worker, { incremental }) {
+  const { output } = getConfig('my-format');
+
+  const stale = incremental.partition(entries, {
+    files: entry => `${entry.api}.txt`,
+  });
+
+  for (const entry of stale) {
+    await writeFile(join(output, `${entry.api}.txt`), render(entry));
+  }
+}
+```
+
+Files and results that this build doesn't use are removed when it finishes. A
+file that something else changed since the previous build is written again, and
+is never removed.
+
+Each item is identified by a hash of its JSON, the generator's configuration,
+doc-kit's version, and the lockfile doc-kit is installed from. Local code isn't
+covered: after editing a local generator, delete `<output>/.doc-kit/`.
+
+`incremental` has these members:
+
+- `reuse(items, make[, options])` yields one result per item, in order, as
+  arrays. `items` is an array, or an async iterable of arrays. `make` receives
+  the stale items and yields arrays with one result for each, in order. Results
+  must be [structured-cloneable](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm).
+  - `options.key` returns what to hash for an item instead of the item itself:
+    one value or an array, or a promise of either.
+  - `options.lazy` names a field of each result that is only loaded once it is
+    read, for a large field that often isn't.
+  - `options.file` and `options.read` are for a generator that already writes
+    each result to its own file: they return that file for an item, and read a
+    result from it, so the result isn't stored twice.
+- `partition(items, options)` returns the items to write again.
+  `options.files` returns the file or files an item is written to, relative to
+  the output directory, and `options.key` is as for `reuse`, but not a
+  promise.
+- `record(label, ...files)` tracks files that don't belong to an item, such as
+  assets, so they are removed once they are unused.
+- `salt(compute)` adds the values `compute` returns to every item's hash. Call
+  it before the first `reuse` or `partition`.
+- `digest(...parts)` hashes values into a string.
+
+When the option is off, or the generator has no `output`, every item is stale
+and nothing is stored or removed.
+
 ## Worker threads
 
 For heavy work on many independent items, give the generator a
@@ -388,6 +459,10 @@ itself.
 - Several generators can splice in at the same point; they form a chain.
 - A dependent whose pipeline never reads the generator's `dependsOn` is an
   error.
+- To change an entry, yield a changed copy (`structuredClone(entry)`). Other
+  generators may read the same object, and
+  [incremental builds](#incremental-builds) don't detect what was edited in
+  place.
 
 ## Markdown pipelines
 

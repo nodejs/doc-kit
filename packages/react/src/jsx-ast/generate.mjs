@@ -1,10 +1,11 @@
 import { isMainThread } from 'node:worker_threads';
 
+import { DISABLED_SECTION } from '@doc-kit/core/incremental/section.mjs';
+import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { groupNodesByModule } from '@doc-kit/core/utils/generators.mjs';
 import { jsx, toJs } from 'estree-util-to-js';
 
-import { createChannel } from './utils/channel.mjs';
 import { getSortedHeadNodes } from './utils/getSortedHeadNodes.mjs';
 import { merge } from './utils/merge.mjs';
 import { buildNotFoundPage } from './utils/synthetic/404.mjs';
@@ -51,7 +52,11 @@ export async function processChunk(slicedInput, itemIndices) {
  *
  * @type {import('./types').Generator['generate']}
  */
-export async function* generate(input, worker) {
+export async function* generate(
+  input,
+  worker,
+  { incremental = DISABLED_SECTION } = {}
+) {
   // Composed pages are not built here: the `html` generator assembles them
   // from their parts' content.
   const synthetic = getConfig('jsx-ast').generateNotFoundPage
@@ -110,5 +115,7 @@ export async function* generate(input, worker) {
   // The input's failure reaches the output through the manifest
   describe().catch(error => manifest.reject(error));
 
-  yield* merge(worker.stream(described), announce());
+  const pages = incremental.reuse(described, stale => worker.stream(stale));
+
+  yield* merge(pages, announce());
 }

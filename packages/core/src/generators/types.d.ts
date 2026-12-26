@@ -41,8 +41,13 @@ declare global {
    */
   export type Generate<I, O> = (
     input: I,
-    worker: ParallelWorker
+    worker: ParallelWorker,
+    context: GeneratorContext
   ) => O extends AsyncGenerator ? O : Promise<O>;
+
+  export type GeneratorContext = {
+    incremental: import('../incremental/types').IncrementalSection;
+  };
 
   /**
    * Type for the optional processChunk function of a generator

@@ -58,6 +58,8 @@ export type ClientAssets = {
   stylesheets: Array<string>;
   // Fonts to preload, so text does not wait on the stylesheet to request them.
   fonts?: Array<string>;
+  // Every file the build wrote, so a later incremental build can remove them.
+  emitted?: Array<string>;
 };
 
 export type ServerBundleOptions = {
