@@ -1,44 +1,7 @@
+import { u as createTree } from 'unist-builder';
 import { visit } from 'unist-util-visit';
 
-import * as constants from './constants.mjs';
-
-/**
- * Removes the block quote markers and indentation a line starts with.
- *
- * @param {string} line
- * @returns {string}
- */
-const trimLineStart = line => {
-  let offset = 0;
-
-  while (
-    line[offset] === '>' ||
-    line[offset] === ' ' ||
-    line[offset] === '\t'
-  ) {
-    offset++;
-  }
-
-  return line.slice(offset);
-};
-
-/**
- * The canonical form of a type, from what is between its braces: on a single
- * line, unescaped, with spaced union separators.
- *
- * @param {string} type
- * @returns {string}
- */
-export const normalizeType = type => {
-  const [first, ...lines] = type.split('\n');
-
-  return [first, ...lines.map(trimLineStart)]
-    .join(' ')
-    .replace(constants.WHITESPACE, ' ')
-    .trim()
-    .replace(constants.CHARACTER_ESCAPE, '$1')
-    .replace(constants.UNION_SEPARATOR, ' | ');
-};
+import * as scan from './scan.mjs';
 
 /**
  * Whether a node is a bare or `<...>` URL, whose braces are part of it.
@@ -49,101 +12,6 @@ export const normalizeType = type => {
  */
 export const isURL = ({ type, position }, source) =>
   type === 'link' && source[position.start.offset] !== '[';
-
-/**
- * Finds the offset after the `}` closing a type.
- *
- * @param {string} source
- * @param {number} start - The offset of its `{`
- * @returns {number} `Infinity` when nothing closes it
- */
-export const findTypeEnd = (source, start) => {
-  let depth = 0;
-
-  for (let offset = start; offset < source.length; offset++) {
-    if (source[offset] === '{') {
-      depth++;
-    } else if (source[offset] === '}') {
-      depth--;
-    }
-
-    if (depth === 0) {
-      return offset + 1;
-    }
-  }
-
-  return Infinity;
-};
-
-/**
- * Whether a type can start with a character: that of an identifier or number,
- * or some punctuation. Prose between two braces (`U+007B ({), and U+007D (}).`)
- * starts with punctuation no type can.
- *
- * @param {string} [character]
- * @returns {boolean}
- */
-const isTypeStart = (character = '') =>
-  (character >= 'a' && character <= 'z') ||
-  (character >= 'A' && character <= 'Z') ||
-  (character >= '0' && character <= '9') ||
-  character >= '\u0080' ||
-  constants.TYPE_START_PUNCTUATION.has(character);
-
-/**
- * Whether a character is escaped: after an odd number of backslashes.
- *
- * @param {string} source
- * @param {number} offset - That of the character
- * @returns {boolean}
- */
-const isEscaped = (source, offset) => {
-  let start = offset;
-
-  while (source[start - 1] === '\\') {
-    start--;
-  }
-
-  return (offset - start) % 2 === 1;
-};
-
-/**
- * Finds the first character after an offset that isn't blank, nor the marker of
- * a block quote starting a line.
- *
- * @param {string} source
- * @param {number} start
- * @returns {string | undefined}
- */
-const findContent = (source, start) => {
-  let onNextLine = false;
-
-  for (let offset = start + 1; offset < source.length; offset++) {
-    const character = source[offset];
-
-    onNextLine ||= character === '\n';
-
-    if (character.trim() && !(onNextLine && character === '>')) {
-      return character;
-    }
-  }
-
-  return undefined;
-};
-
-/**
- * Whether the `{` at an offset opens a type: not escaped, nor of a template
- * literal's `${`, and followed by what a type can start with, on its line or
- * the next ones.
- *
- * @param {string} source
- * @param {number} start
- * @returns {boolean}
- */
-export const isTypeOpening = (source, start) =>
-  !isEscaped(source, start) &&
-  source[start - 1] !== '$' &&
-  isTypeStart(findContent(source, start));
 
 /**
  * @param {string} text
@@ -176,26 +44,19 @@ export const hasSourceBraces = ({ value, position }, source) => {
  */
 export const findType = (nodes, source) => {
   const [{ position }] = nodes;
-  const { offset } = position.start;
 
-  for (
-    let start = source.indexOf('{', offset);
-    start !== -1 && start < position.end.offset;
-    start = source.indexOf('{', start + 1)
-  ) {
-    if (!isTypeOpening(source, start)) {
-      continue;
-    }
-
-    const end = findTypeEnd(source, start);
-    const last = nodes.findIndex(node => node.position.end.offset >= end);
-
-    if (nodes[last]?.type === 'text' && hasSourceBraces(nodes[last], source)) {
-      return { start, end, last };
-    }
-  }
-
-  return undefined;
+  return scan
+    .findOpenings(source, position)
+    .map(start => ({ start, end: scan.findTypeEnd(source, start) }))
+    .filter(braces => scan.isType(source, braces))
+    .map(braces => ({
+      ...braces,
+      last: nodes.findIndex(node => node.position.end.offset >= braces.end),
+    }))
+    .find(
+      ({ last }) =>
+        nodes[last]?.type === 'text' && hasSourceBraces(nodes[last], source)
+    );
 };
 
 /**
@@ -230,19 +91,6 @@ export const getValueAfter = ({ value, position }, source, offset) => {
 };
 
 /**
- * @param {string} type
- * @param {string} value
- * @param {import('unist').Point} start
- * @param {import('unist').Point} end
- * @returns {import('mdast').Nodes}
- */
-const createNode = (type, value, start, end) => ({
-  type,
-  value,
-  position: { start, end },
-});
-
-/**
  * Splits the texts a type opens and closes in, often the same one, into the
  * text before it, the type, and the text after it.
  *
@@ -254,17 +102,19 @@ const createNode = (type, value, start, end) => ({
  */
 export const splitAtType = (first, last, { start, end }, source) => {
   const before = getValueBefore(first, source, start);
-  const type = normalizeType(source.slice(start + 1, end - 1));
+  const type = scan.normalizeType(source.slice(start + 1, end - 1));
   const after = getValueAfter(last, source, end);
 
   const opening = first.position.start;
   const rest = { ...last.position.start, offset: end };
   const closing = last.position.end;
 
+  const position = { start: opening, end: closing };
+
   const nodes = [
-    createNode('text', before, opening, closing),
-    createNode('typeAnnotation', type, opening, closing),
-    createNode('text', after, rest, closing),
+    createTree('text', { position }, before),
+    createTree('typeAnnotation', { position }, type),
+    createTree('text', { position: { start: rest, end: closing } }, after),
   ];
 
   return nodes.filter(({ value }) => value);

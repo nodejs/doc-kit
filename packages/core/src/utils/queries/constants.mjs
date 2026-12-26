@@ -14,6 +14,8 @@ export const QUERIES = {
   standardYamlFrontmatter: /^---\r?\n([\s\S]*?)\r?\n---/,
   // ReGeX for finding references to Unix manuals
   unixManualPage: /\b([a-z.]+)\((\d)([a-z]?)\)/g,
+  // Runs of whitespace, to collapse into one space
+  whitespace: /\s+/g,
   // ReGeX for determining a typed list's non-property names
   typedListStarters: /^(Returns|Extends|Type):?\s*/,
 };

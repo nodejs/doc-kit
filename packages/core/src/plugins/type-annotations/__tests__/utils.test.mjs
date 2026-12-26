@@ -4,13 +4,10 @@ import { describe, it } from 'node:test';
 import {
   annotateText,
   findType,
-  findTypeEnd,
   getValueAfter,
   getValueBefore,
   hasSourceBraces,
-  isTypeOpening,
   isURL,
-  normalizeType,
   splitAtType,
 } from '../utils.mjs';
 
@@ -41,16 +38,6 @@ describe('isURL', () => {
   });
 });
 
-describe('findTypeEnd', () => {
-  it('skips nested braces', () => {
-    assert.equal(findTypeEnd('{a: {b: c}} d', 0), 11);
-  });
-
-  it('is `Infinity` when nothing closes the type', () => {
-    assert.equal(findTypeEnd('{a: {b}', 0), Infinity);
-  });
-});
-
 describe('hasSourceBraces', () => {
   it('is true for a text with the braces of its source', () => {
     assert.ok(hasSourceBraces(createText('a {b}'), 'a {b}'));
@@ -59,28 +46,6 @@ describe('hasSourceBraces', () => {
 
   it('is false when an entity stands for a brace', () => {
     assert.ok(!hasSourceBraces(createText('{a}', 0, 8), '&#123;a}'));
-  });
-});
-
-describe('isTypeOpening', () => {
-  it('is true before what a type can start with', () => {
-    for (const source of ['{string}', '{ -1 }', '{\n[a]}', '{é}', "{'a'}"]) {
-      assert.ok(isTypeOpening(source, 0), source);
-    }
-  });
-
-  it('looks past the markers of a block quote', () => {
-    assert.ok(isTypeOpening('{\n> string}', 0));
-  });
-
-  it('is false for prose, `{}`, escapes, and template literals', () => {
-    for (const source of ['{}', '{!a}', '{), and}', '{']) {
-      assert.ok(!isTypeOpening(source, 0), source);
-    }
-
-    assert.ok(!isTypeOpening('\\{a}', 1));
-    assert.ok(isTypeOpening('\\\\{a}', 2));
-    assert.ok(!isTypeOpening('${a}', 1));
   });
 });
 
@@ -209,18 +174,5 @@ describe('annotateText', () => {
 
     assert.equal(annotateText(text, 0, parent, 'A {} b'), 1);
     assert.deepEqual(parent.children, [text]);
-  });
-});
-
-describe('normalizeType', () => {
-  it('puts a type on one line, unescaped, with spaced separators', () => {
-    assert.equal(
-      normalizeType(' string\\[]|\n  > Buffer '),
-      'string[] | Buffer'
-    );
-  });
-
-  it('leaves `||` alone', () => {
-    assert.equal(normalizeType("a || '/'"), "a || '/'");
   });
 });
