@@ -347,9 +347,9 @@ importers:
       estree-util-visit:
         specifier: ^2.0.0
         version: 2.0.0
-      unist-util-visit:
-        specifier: ^5.2.0
-        version: 5.2.0
+      unist-util-select:
+        specifier: ^6.0.0
+        version: 6.0.0
     devDependencies:
       '@doc-kit/generator-react':
         specifier: workspace:*
