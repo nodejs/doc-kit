@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -63,5 +64,25 @@ describe('doc-kit', () => {
 
     assert.equal(code, 1);
     assert.match(stdout + stderr, /Invalid port/);
+  });
+
+  // Windows has no signals to handle
+  const skip = process.platform === 'win32';
+
+  it('exits, rather than being killed, on Ctrl+C', { skip }, async () => {
+    // What `preview` serves by default
+    await mkdir(join(cwd, 'out'));
+
+    const child = spawn(process.execPath, [CLI, 'preview', '--port', '0'], {
+      cwd,
+    });
+
+    await once(child.stdout, 'data');
+
+    child.kill('SIGINT');
+
+    const [code] = await once(child, 'exit');
+
+    assert.equal(code, 130);
   });
 });
