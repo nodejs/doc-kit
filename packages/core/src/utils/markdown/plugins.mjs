@@ -21,6 +21,34 @@ import {
 const loadedPipelines = new Map();
 
 /**
+ * Resolves the module specifier of a Markdown plugin, keeping its options.
+ *
+ * @param {import('../configuration/types').PluginEntry} entry - The plugin
+ * @param {string} label - Where it is declared, for errors (e.g. `global.markdown.parser`)
+ * @param {string} filePath - The file declaring it
+ * @returns {import('../configuration/types').PluginEntry}
+ */
+const resolvePlugin = (entry, label, filePath) => {
+  if (entry === CONFIGURED_PLUGINS || entry === CONFIGURED_PARSER) {
+    return entry;
+  }
+
+  const [specifier, ...options] = enforceArray(entry);
+
+  if (typeof specifier !== 'string') {
+    throw new TypeError(
+      `${label} in ${filePath} must be a module ` +
+        'specifier (a package name or a path), as Markdown is processed ' +
+        'in worker threads, which import the plugins themselves.'
+    );
+  }
+
+  const url = resolveSpecifier(specifier, filePath);
+
+  return options.length === 0 ? url : [url, ...options];
+};
+
+/**
  * Resolves the module specifiers of Markdown plugins (in the `markdown`
  * option, or a generator's pipeline) from the file declaring them into
  * `file:` URLs, which any thread can import.
@@ -33,28 +61,16 @@ const loadedPipelines = new Map();
 export const resolveMarkdown = (markdown, label, filePath) => {
   const resolved = { ...markdown };
 
-  resolved.parser &&= resolveSpecifier(markdown.parser, filePath);
+  resolved.parser &&= resolvePlugin(
+    markdown.parser,
+    `${label}.parser`,
+    filePath
+  );
 
   for (const list of PLUGIN_LISTS) {
-    resolved[list] &&= enforceArray(markdown[list]).map((entry, index) => {
-      if (entry === CONFIGURED_PLUGINS || entry === CONFIGURED_PARSER) {
-        return entry;
-      }
-
-      const [specifier, ...options] = enforceArray(entry);
-
-      if (typeof specifier !== 'string') {
-        throw new TypeError(
-          `${label}.${list}[${index}] in ${filePath} must be a module ` +
-            'specifier (a package name or a path), as Markdown is processed ' +
-            'in worker threads, which import the plugins themselves.'
-        );
-      }
-
-      const url = resolveSpecifier(specifier, filePath);
-
-      return options.length === 0 ? url : [url, ...options];
-    });
+    resolved[list] &&= enforceArray(markdown[list]).map((entry, index) =>
+      resolvePlugin(entry, `${label}.${list}[${index}]`, filePath)
+    );
   }
 
   return resolved;

@@ -18,13 +18,13 @@ const shiftCharacter = (character, offset) =>
   String.fromCharCode(character.charCodeAt(0) + offset);
 
 /**
- * Hides the punctuation of a text from a Markdown parser.
+ * Hides a line of a type from a Markdown parser.
  *
  * @param {string} text
  * @returns {string}
  */
 const mask = text =>
-  text.replace(constants.PUNCTUATION, c =>
+  text.replace(constants.VISIBLE, c =>
     shiftCharacter(c, constants.MASK_OFFSET)
   );
 
@@ -38,9 +38,7 @@ const unmask = text =>
   text
     .replaceAll(constants.TYPE_OPEN, '{')
     .replaceAll(constants.TYPE_CLOSE, '}')
-    .replace(constants.MASKED_PUNCTUATION, c =>
-      shiftCharacter(c, -constants.MASK_OFFSET)
-    );
+    .replace(constants.MASKED, c => shiftCharacter(c, -constants.MASK_OFFSET));
 
 /**
  * Hides a type from a Markdown parser. The block quote markers its lines start

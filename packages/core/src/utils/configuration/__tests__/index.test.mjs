@@ -182,6 +182,19 @@ describe('config.mjs', () => {
       ]);
     });
 
+    it('should reject a Markdown parser that is not a module specifier', async () => {
+      mockConfigLoad.mock.mockImplementationOnce(async () => ({
+        config: { global: { markdown: { parser: () => {} } } },
+        filepath: '/doc-kit.config.mjs',
+      }));
+
+      await assert.rejects(loadConfigFile('any'), {
+        name: 'TypeError',
+        message:
+          /^global\.markdown\.parser in \/doc-kit\.config\.mjs must be a module specifier/,
+      });
+    });
+
     it('should reject Markdown plugins that are not module specifiers', async () => {
       mockConfigLoad.mock.mockImplementationOnce(async () => ({
         config: { global: { markdown: { rehypePlugins: [() => {}] } } },

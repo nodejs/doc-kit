@@ -200,6 +200,22 @@ describe('remarkTypeAnnotations', () => {
     assert.deepEqual(valuesIn('{>a} and {> a}'), []);
   });
 
+  it('finds types that wrap after a line break', () => {
+    assert.deepEqual(valuesIn('A {string |  \nBuffer} union.'), [
+      'string | Buffer',
+    ]);
+    assert.equal(valuesIn('A {string |\\\nBuffer} union.').length, 1);
+  });
+
+  it("leaves the document's own brackets as they are", () => {
+    const tree = processor.parse('A {string} and \u2e28text\u2e29.');
+
+    assert.deepEqual(
+      selectAll('text', tree).map(node => node.value),
+      ['A ', ' and \u2e28text\u2e29.']
+    );
+  });
+
   it('keeps a reference named like a type', () => {
     const tree = processor.parse('[{string}]\n\n[{string}]: https://a.b');
 

@@ -93,8 +93,8 @@ export type PluginLists<Entry> = {
 };
 
 export type MarkdownConfiguration = PluginLists<PluginEntry> & {
-  // The module specifier of the remark plugin parsing Markdown documents
-  parser?: string;
+  // The remark plugin parsing Markdown documents
+  parser?: PluginEntry;
 };
 
 // A generator's Markdown pipeline, whose lists take the configured plugins in

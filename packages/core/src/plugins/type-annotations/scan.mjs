@@ -1,6 +1,10 @@
 import { SKIP, visit } from 'unist-util-visit';
 
-import { INLINE_CONTAINERS, TYPE_START_PUNCTUATION } from './constants.mjs';
+import {
+  INERT_PAIRS,
+  INLINE_CONTAINERS,
+  TYPE_START_PUNCTUATION,
+} from './constants.mjs';
 
 /**
  * Removes the indentation and block quote markers a line starts with.
@@ -16,32 +20,6 @@ export const trimLineStart = line => {
   }
 
   return text;
-};
-
-/**
- * Finds the offset after the `}` closing a type.
- *
- * @param {string} source
- * @param {number} start - The offset of its `{`
- * @param {number} limit - The offset to stop at
- * @returns {number | undefined} Nothing when it is not closed
- */
-const findTypeEnd = (source, start, limit) => {
-  let depth = 0;
-
-  for (let offset = start; offset < limit; offset++) {
-    if (source[offset] === '{') {
-      depth++;
-    } else if (source[offset] === '}') {
-      depth--;
-    }
-
-    if (depth === 0) {
-      return offset + 1;
-    }
-  }
-
-  return undefined;
 };
 
 /**
@@ -65,6 +43,32 @@ const isType = content => {
     start >= '\u0080' ||
     TYPE_START_PUNCTUATION.has(start)
   );
+};
+
+/**
+ * Finds the end of the type that a `{` opens.
+ *
+ * @param {string} source
+ * @param {number} start - The offset of the `{`
+ * @param {number} limit - The offset to stop at
+ * @returns {number | undefined} The offset after its `}`, if there is a type
+ */
+const findTypeEnd = (source, start, limit) => {
+  let depth = 0;
+
+  for (let offset = start; offset < limit; offset++) {
+    if (source[offset] === '{') {
+      depth++;
+    } else if (source[offset] === '}') {
+      depth--;
+    }
+
+    if (depth === 0) {
+      return isType(source.slice(start + 1, offset)) ? offset + 1 : undefined;
+    }
+  }
+
+  return undefined;
 };
 
 /**
@@ -147,8 +151,7 @@ const createPointer = source => {
 };
 
 /**
- * Finds the types of a node: balanced braces in its text that are neither
- * escaped, nor a template literal's `${`.
+ * Finds the types of a node: balanced braces in its text.
  *
  * @param {import('mdast').Parents} node
  * @param {string} source
@@ -156,25 +159,29 @@ const createPointer = source => {
  */
 const findTypesWithin = function* (node, source) {
   const syntax = new Map(findSyntax(node, source));
-  const { start, end: limit } = node.position;
+  const limit = node.position.end.offset;
 
-  for (let index = start.offset; index < limit.offset; index++) {
-    if (syntax.has(index)) {
-      // The loop moves on to the character after it
-      index = syntax.get(index) - 1;
-    } else if (source[index] === '\\' && '\\{'.includes(source[index + 1])) {
-      // An escaped brace, or a backslash that then doesn't escape one
-      index++;
-    } else if (source[index] === '{' && source[index - 1] !== '$') {
-      const end = findTypeEnd(source, index, limit.offset);
+  let { offset } = node.position.start;
 
-      if (end && isType(source.slice(index + 1, end - 1))) {
-        yield [index, end];
-
-        // What is within a type, braces or syntax, is part of it
-        index = end - 1;
-      }
+  while (offset < limit) {
+    // Code, a URL, and the like
+    if (syntax.has(offset)) {
+      offset = syntax.get(offset);
+      continue;
     }
+
+    const end =
+      source[offset] === '{' ? findTypeEnd(source, offset, limit) : undefined;
+
+    // What a type spans is part of it, even if it was read as syntax
+    if (end) {
+      yield [offset, end];
+      offset = end;
+      continue;
+    }
+
+    // The second character of a pair, such as an escaped `{`, opens nothing
+    offset += INERT_PAIRS.has(source.slice(offset, offset + 2)) ? 2 : 1;
   }
 };
 
