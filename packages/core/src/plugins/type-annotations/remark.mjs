@@ -15,7 +15,7 @@ import { annotateTypes } from './utils.mjs';
  */
 export default function remarkTypeAnnotations() {
   if (this.data('mdx')) {
-    return undefined;
+    return;
   }
 
   const data = this.data();
