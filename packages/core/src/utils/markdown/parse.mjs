@@ -6,7 +6,7 @@ import { getProcessor } from './processor.mjs';
 
 // A Markdown parser written in Rust
 const satteriPromise = supportsRustTooling()
-  ? import('satteri')
+  ? import(constants.SATTERI_PACKAGE)
   : Promise.resolve();
 
 /**
@@ -14,7 +14,7 @@ const satteriPromise = supportsRustTooling()
  *
  * @param {string} source
  * @param {import('unified').Processor} processor - The one with micromark
- * @param {import('satteri').Features} features - What the processor parses
+ * @param {Record<string, boolean>} features - What the processor parses
  * @returns {Promise<import('mdast').Root>}
  */
 export const parseWith = async (source, processor, features) => {

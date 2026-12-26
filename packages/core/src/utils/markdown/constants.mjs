@@ -9,3 +9,7 @@ export const GFM_FEATURES = { gfm: true, frontmatter: false };
 
 // What satteri parses of a line of text, such as a change's description
 export const INLINE_FEATURES = { gfm: false, frontmatter: false };
+
+// Imported by a name TypeScript doesn't follow, as satteri's types clash with
+// the MDX ones
+export const SATTERI_PACKAGE = 'satteri';
