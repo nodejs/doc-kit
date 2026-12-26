@@ -8,5 +8,8 @@ export type Generator = GeneratorMetadata<
   {
     sourceURL: string;
   },
-  Generate<undefined, Promise<Record<string, string>>>
+  Generate<
+    Array<import('acorn').Program & { path: string }>,
+    Promise<Record<string, string>>
+  >
 >;
