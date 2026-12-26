@@ -11,11 +11,10 @@ import { getProcessor } from '@doc-kit/core/utils/markdown/processor.mjs';
  *
  * @type {import('./types').Generator['processChunk']}
  */
-export async function processChunk(pages, itemIndices) {
+export async function processChunk(pages) {
   const config = getConfig('llms-txt-full');
 
-  return itemIndices.map(index => {
-    const entries = pages[index];
+  return pages.map(entries => {
     const [{ path, mdx }] = entries;
 
     const processor = getProcessor('llms-txt-full', { mdx });
@@ -39,9 +38,9 @@ export async function generate(input, worker) {
   const config = getConfig('llms-txt-full');
 
   const entries = input.filter(({ synthetic }) => !synthetic);
-  const pages = Map.groupBy(entries, ({ path }) => path);
+  const pages = Object.groupBy(entries, ({ path }) => path);
 
-  const chunks = await Array.fromAsync(worker.stream([...pages.values()]));
+  const chunks = await Array.fromAsync(worker.stream(Object.values(pages)));
   const full = chunks.flat().join('\n');
 
   if (config.output) {
