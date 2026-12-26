@@ -1,5 +1,62 @@
 # @doc-kit/generator-react
 
+## 0.8.0
+
+### Minor Changes
+
+- [#1365](https://github.com/nodejs/doc-kit/pull/1365) [`8d49548`](https://github.com/nodejs/doc-kit/commit/8d49548515f40c539d8e4579a787ace16c8b758b) Thanks [@avivkeller](https://github.com/avivkeller)! - Code blocks and tabs can be replaced with the `#theme/CodeBox` and `#theme/CodeTabs` aliases in `imports`. Aliasing the built-in components' file paths no longer replaces them: use these instead
+
+- [#1365](https://github.com/nodejs/doc-kit/pull/1365) [`8d49548`](https://github.com/nodejs/doc-kit/commit/8d49548515f40c539d8e4579a787ace16c8b758b) Thanks [@avivkeller](https://github.com/avivkeller)! - The banner, theme switch, search box and sidebar are only part of the site's scripts and styles if its theme renders them, so a layout without them makes for a smaller site
+
+- [#1360](https://github.com/nodejs/doc-kit/pull/1360) [`c5852df`](https://github.com/nodejs/doc-kit/commit/c5852df4108d089bb400ce1175533ce5fdf98d13) Thanks [@ovflowd](https://github.com/ovflowd)! - `orama-db` builds the search index in a worker thread, and no longer returns it when it writes it to an `output`.
+
+- [#1344](https://github.com/nodejs/doc-kit/pull/1344) [`1700780`](https://github.com/nodejs/doc-kit/commit/1700780ff1ac1a871e40d20c107b6a576d77c304) Thanks [@avivkeller](https://github.com/avivkeller)! - **BREAKING:** pages only link to their Markdown source when the new `html.showMarkdownLink` is `true`, and to their JSON when `json` or `json-all` runs in the same build, or `html.showJSONLink` is `true`.
+
+  - `<DocumentationIndex />` and the previous and next links work for pages in subdirectories.
+  - `head` attributes and URLs are escaped.
+  - A `components` entry can replace a built-in component.
+
+### Patch Changes
+
+- [#1363](https://github.com/nodejs/doc-kit/pull/1363) [`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07) Thanks [@avivkeller](https://github.com/avivkeller)! - Table cells no longer break lines in the middle of words that fit on one
+
+- [#1345](https://github.com/nodejs/doc-kit/pull/1345) [`2074887`](https://github.com/nodejs/doc-kit/commit/20748870ede084c634c27475f39cbf6bf618ebb0) Thanks [@avivkeller](https://github.com/avivkeller)! - Fix how pages behave in the browser:
+
+  - The theme and the announcement banner work where `localStorage` is blocked.
+  - The system's theme no longer flashes for readers who chose the other one.
+  - Dismissing the global banner shows the version's own banner next.
+  - A missing search index is requested once, and search recovers from a failed request.
+  - Code blocks show their whole language name, such as `c++`.
+
+- [#1358](https://github.com/nodejs/doc-kit/pull/1358) [`1c67aa5`](https://github.com/nodejs/doc-kit/commit/1c67aa54ebbe7aa0950ef3e848432291ff04c960) Thanks [@ovflowd](https://github.com/ovflowd)! - `--experimental-incremental` only compiles the pages that changed.
+
+- [#1334](https://github.com/nodejs/doc-kit/pull/1334) [`2b3dd68`](https://github.com/nodejs/doc-kit/commit/2b3dd68545a5f088fbdcf9bae48ce5151e53614e) Thanks [@avivkeller](https://github.com/avivkeller)! - Declare the supported Node.js versions, `^22.18.0 || >=24.0.0`, in `engines`.
+
+- [#1325](https://github.com/nodejs/doc-kit/pull/1325) [`bae3239`](https://github.com/nodejs/doc-kit/commit/bae323939923f3d3b05ae13b3a98ded65313a240) Thanks [@ovflowd](https://github.com/ovflowd)! - Builds are faster: worker tasks take 4 files at a time instead of 10 (`chunkSize`), so a stage no longer waits on one large task.
+
+- [#1342](https://github.com/nodejs/doc-kit/pull/1342) [`8662e98`](https://github.com/nodejs/doc-kit/commit/8662e9896eda87cfc246a9463628282734cb33fd) Thanks [@avivkeller](https://github.com/avivkeller)! - **BREAKING:** `processChunk` now takes `(items, deps)` instead of `(input, itemIndices, deps)`.
+
+  Also removes the unused `Logger()`, `callIfBefore()`, `parseList()`, `extractPattern()` and GitHub Actions log transport, and moves `utils/html-minifier.mjs` to `@doc-kit/generator-react`.
+
+- [#1332](https://github.com/nodejs/doc-kit/pull/1332) [`3dd9df0`](https://github.com/nodejs/doc-kit/commit/3dd9df05f49f209106b5c05a23a08c8f05d28268) Thanks [@ovflowd](https://github.com/ovflowd)! - `llms-txt-full` builds its pages in the worker threads, so the other generators no longer wait for it
+
+- [#1363](https://github.com/nodejs/doc-kit/pull/1363) [`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07) Thanks [@avivkeller](https://github.com/avivkeller)! - Parameters in brackets in a method's heading, such as `callback` in `mapLimit(coll[, callback])`, are marked as optional in its parameter list too, not only in its signature
+
+- [#1346](https://github.com/nodejs/doc-kit/pull/1346) [`095b372`](https://github.com/nodejs/doc-kit/commit/095b37244bd62b0a510b94cabe95de49c8f8af12) Thanks [@avivkeller](https://github.com/avivkeller)! - Show all of a page's content:
+
+  - Typed list items keep their further paragraphs, code blocks and lists, and stability indexes what follows their first paragraph.
+  - A code block without a language is no longer dropped after another one.
+  - A class that extends a link keeps it, instead of showing `extends undefined`.
+  - The table of contents no longer cuts headings at a colon in code, such as `node:`.
+  - Search results show `Promise<string>` instead of `Promise&lt;string&gt;`.
+  - No "Source Code" link is shown without a `repository`.
+
+- [#1352](https://github.com/nodejs/doc-kit/pull/1352) [`61a9061`](https://github.com/nodejs/doc-kit/commit/61a9061180af50c5f9317be9aa9bda22e1283813) Thanks [@ovflowd](https://github.com/ovflowd)! - Type annotations of properties and parameters are rendered once per type rather than once per use, which makes builds a bit faster.
+
+- [#1359](https://github.com/nodejs/doc-kit/pull/1359) [`f263902`](https://github.com/nodejs/doc-kit/commit/f263902badb0b73c21e7f5486810f63e26d78b47) Thanks [@ovflowd](https://github.com/ovflowd)! - `--experimental-incremental` leaves the search index as it is when no entry changed.
+- Updated dependencies [[`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07), [`2b3dd68`](https://github.com/nodejs/doc-kit/commit/2b3dd68545a5f088fbdcf9bae48ce5151e53614e), [`d82be7a`](https://github.com/nodejs/doc-kit/commit/d82be7a86be8af189b703881ab13fbbf397b8d89), [`e019529`](https://github.com/nodejs/doc-kit/commit/e019529abc212833603f8527acf581685934a448), [`bae3239`](https://github.com/nodejs/doc-kit/commit/bae323939923f3d3b05ae13b3a98ded65313a240), [`8662e98`](https://github.com/nodejs/doc-kit/commit/8662e9896eda87cfc246a9463628282734cb33fd), [`b45ecd8`](https://github.com/nodejs/doc-kit/commit/b45ecd85145f4e6517bc25e1000f0380aa9d65e9), [`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07), [`095b372`](https://github.com/nodejs/doc-kit/commit/095b37244bd62b0a510b94cabe95de49c8f8af12), [`dbbfcf5`](https://github.com/nodejs/doc-kit/commit/dbbfcf53ddfa24400a58fdf7e5d1717d9b214e9d), [`61a9061`](https://github.com/nodejs/doc-kit/commit/61a9061180af50c5f9317be9aa9bda22e1283813), [`a997eab`](https://github.com/nodejs/doc-kit/commit/a997eab3d93e133b334b77b6a7194e9067372a21)]:
+  - @doc-kit/core@1.6.0
+
 ## 0.7.0
 
 ### Minor Changes

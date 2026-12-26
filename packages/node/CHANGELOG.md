@@ -1,5 +1,30 @@
 # @node-core/doc-kit
 
+## 2.1.3
+
+### Patch Changes
+
+- [#1340](https://github.com/nodejs/doc-kit/pull/1340) [`0f4b249`](https://github.com/nodejs/doc-kit/commit/0f4b2497e57b1601db86caab23f1076375f54bd1) Thanks [@avivkeller](https://github.com/avivkeller)! - `addon-verify` only reads a file's name from the first line of its code block.
+
+- [#1338](https://github.com/nodejs/doc-kit/pull/1338) [`0292cf3`](https://github.com/nodejs/doc-kit/commit/0292cf34f50b49fb345bd2676dd1c1eb811c5ff9) Thanks [@avivkeller](https://github.com/avivkeller)! - `api-links` no longer links private and computed methods, or crashes on `module.exports = { ...other }`.
+
+- [#1334](https://github.com/nodejs/doc-kit/pull/1334) [`2b3dd68`](https://github.com/nodejs/doc-kit/commit/2b3dd68545a5f088fbdcf9bae48ce5151e53614e) Thanks [@avivkeller](https://github.com/avivkeller)! - Declare the supported Node.js versions, `^22.18.0 || >=24.0.0`, in `engines`.
+
+- [#1342](https://github.com/nodejs/doc-kit/pull/1342) [`8662e98`](https://github.com/nodejs/doc-kit/commit/8662e9896eda87cfc246a9463628282734cb33fd) Thanks [@avivkeller](https://github.com/avivkeller)! - **BREAKING:** `processChunk` now takes `(items, deps)` instead of `(input, itemIndices, deps)`.
+
+  Also removes the unused `Logger()`, `callIfBefore()`, `parseList()`, `extractPattern()` and GitHub Actions log transport, and moves `utils/html-minifier.mjs` to `@doc-kit/generator-react`.
+
+- [#1339](https://github.com/nodejs/doc-kit/pull/1339) [`a9d3db4`](https://github.com/nodejs/doc-kit/commit/a9d3db4a6cec50bd0d9dbb9a698643b22d196945) Thanks [@avivkeller](https://github.com/avivkeller)! - `man-page` keeps lines starting with `.` or `'`, whole flag and variable values, list numbers and hard breaks. A section whose configured slug matches no heading is left empty.
+
+- [#1344](https://github.com/nodejs/doc-kit/pull/1344) [`1700780`](https://github.com/nodejs/doc-kit/commit/1700780ff1ac1a871e40d20c107b6a576d77c304) Thanks [@avivkeller](https://github.com/avivkeller)! - **BREAKING:** pages only link to their Markdown source when the new `html.showMarkdownLink` is `true`, and to their JSON when `json` or `json-all` runs in the same build, or `html.showJSONLink` is `true`.
+
+  - `<DocumentationIndex />` and the previous and next links work for pages in subdirectories.
+  - `head` attributes and URLs are escaped.
+  - A `components` entry can replace a built-in component.
+
+- Updated dependencies [[`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07), [`2b3dd68`](https://github.com/nodejs/doc-kit/commit/2b3dd68545a5f088fbdcf9bae48ce5151e53614e), [`d82be7a`](https://github.com/nodejs/doc-kit/commit/d82be7a86be8af189b703881ab13fbbf397b8d89), [`e019529`](https://github.com/nodejs/doc-kit/commit/e019529abc212833603f8527acf581685934a448), [`bae3239`](https://github.com/nodejs/doc-kit/commit/bae323939923f3d3b05ae13b3a98ded65313a240), [`8662e98`](https://github.com/nodejs/doc-kit/commit/8662e9896eda87cfc246a9463628282734cb33fd), [`b45ecd8`](https://github.com/nodejs/doc-kit/commit/b45ecd85145f4e6517bc25e1000f0380aa9d65e9), [`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07), [`095b372`](https://github.com/nodejs/doc-kit/commit/095b37244bd62b0a510b94cabe95de49c8f8af12), [`dbbfcf5`](https://github.com/nodejs/doc-kit/commit/dbbfcf53ddfa24400a58fdf7e5d1717d9b214e9d), [`61a9061`](https://github.com/nodejs/doc-kit/commit/61a9061180af50c5f9317be9aa9bda22e1283813), [`a997eab`](https://github.com/nodejs/doc-kit/commit/a997eab3d93e133b334b77b6a7194e9067372a21)]:
+  - @doc-kit/core@1.6.0
+
 ## 2.1.2
 
 ### Patch Changes
