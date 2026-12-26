@@ -1,5 +1,57 @@
 # @doc-kit/core
 
+## 1.6.0
+
+### Minor Changes
+
+- [#1343](https://github.com/nodejs/doc-kit/pull/1343) [`d82be7a`](https://github.com/nodejs/doc-kit/commit/d82be7a86be8af189b703881ab13fbbf397b8d89) Thanks [@avivkeller](https://github.com/avivkeller)! - **BREAKING:** `generators/metadata/utils/slugger.mjs` is removed, use `github-slugger` instead. Headings such as `Node JS` get GitHub's anchor (`node-js`).
+
+  - Every stability index links to its explanation, not only the first of each file.
+  - Text around a reference such as `open(2)` keeps its spacing.
+  - Headings in block quotes and list items no longer start a section.
+  - Reference-style images and links to `.mdx` pages are resolved.
+  - Union types no longer split table cells in the `json` output, and dots in file names are kept (`api.A.json`).
+
+- [#1342](https://github.com/nodejs/doc-kit/pull/1342) [`8662e98`](https://github.com/nodejs/doc-kit/commit/8662e9896eda87cfc246a9463628282734cb33fd) Thanks [@avivkeller](https://github.com/avivkeller)! - **BREAKING:** `processChunk` now takes `(items, deps)` instead of `(input, itemIndices, deps)`.
+
+  Also removes the unused `Logger()`, `callIfBefore()`, `parseList()`, `extractPattern()` and GitHub Actions log transport, and moves `utils/html-minifier.mjs` to `@doc-kit/generator-react`.
+
+- [#1364](https://github.com/nodejs/doc-kit/pull/1364) [`b45ecd8`](https://github.com/nodejs/doc-kit/commit/b45ecd85145f4e6517bc25e1000f0380aa9d65e9) Thanks [@avivkeller](https://github.com/avivkeller)! - An `anchor` in a heading's YAML comment sets its anchor, in place of the one made from its text, so sites moving to doc-kit can keep their links working
+
+- [#1351](https://github.com/nodejs/doc-kit/pull/1351) [`dbbfcf5`](https://github.com/nodejs/doc-kit/commit/dbbfcf53ddfa24400a58fdf7e5d1717d9b214e9d) Thanks [@ovflowd](https://github.com/ovflowd)! - Markdown is parsed with `satteri`, a parser written in Rust, which makes builds faster. Platforms it has no native binary for use its WASM build. micromark still parses MDX.
+
+  satteri doesn't know the syntax that remark plugins add, such as that of `remark-math`. With such a plugin, install `remark-parse` and set `markdown.parser` to `'remark-parse'`.
+
+### Patch Changes
+
+- [#1363](https://github.com/nodejs/doc-kit/pull/1363) [`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07) Thanks [@avivkeller](https://github.com/avivkeller)! - Composed pages (with `parts`) no longer need a `content` in their metadata, or to be `synthetic`, for the site to build
+
+- [#1334](https://github.com/nodejs/doc-kit/pull/1334) [`2b3dd68`](https://github.com/nodejs/doc-kit/commit/2b3dd68545a5f088fbdcf9bae48ce5151e53614e) Thanks [@avivkeller](https://github.com/avivkeller)! - Declare the supported Node.js versions, `^22.18.0 || >=24.0.0`, in `engines`.
+
+- [#1330](https://github.com/nodejs/doc-kit/pull/1330) [`e019529`](https://github.com/nodejs/doc-kit/commit/e019529abc212833603f8527acf581685934a448) Thanks [@ovflowd](https://github.com/ovflowd)! - A build now fails when it can't download its changelog, index or type map, instead of building the documentation from the error page
+
+- [#1325](https://github.com/nodejs/doc-kit/pull/1325) [`bae3239`](https://github.com/nodejs/doc-kit/commit/bae323939923f3d3b05ae13b3a98ded65313a240) Thanks [@ovflowd](https://github.com/ovflowd)! - Builds are faster: worker tasks take 4 files at a time instead of 10 (`chunkSize`), so a stage no longer waits on one large task.
+
+- [#1363](https://github.com/nodejs/doc-kit/pull/1363) [`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07) Thanks [@avivkeller](https://github.com/avivkeller)! - The Shiki plugin's `themes` option can have only a `light` or only a `dark` theme, which code is then always shown in
+
+- [#1346](https://github.com/nodejs/doc-kit/pull/1346) [`095b372`](https://github.com/nodejs/doc-kit/commit/095b37244bd62b0a510b94cabe95de49c8f8af12) Thanks [@avivkeller](https://github.com/avivkeller)! - Show all of a page's content:
+
+  - Typed list items keep their further paragraphs, code blocks and lists, and stability indexes what follows their first paragraph.
+  - A code block without a language is no longer dropped after another one.
+  - A class that extends a link keeps it, instead of showing `extends undefined`.
+  - The table of contents no longer cuts headings at a colon in code, such as `node:`.
+  - Search results show `Promise<string>` instead of `Promise&lt;string&gt;`.
+  - No "Source Code" link is shown without a `repository`.
+
+- [#1352](https://github.com/nodejs/doc-kit/pull/1352) [`61a9061`](https://github.com/nodejs/doc-kit/commit/61a9061180af50c5f9317be9aa9bda22e1283813) Thanks [@ovflowd](https://github.com/ovflowd)! - Type annotations of properties and parameters are rendered once per type rather than once per use, which makes builds a bit faster.
+
+- [#1341](https://github.com/nodejs/doc-kit/pull/1341) [`a997eab`](https://github.com/nodejs/doc-kit/commit/a997eab3d93e133b334b77b6a7194e9067372a21) Thanks [@avivkeller](https://github.com/avivkeller)! - Fix how runs are configured, started and stopped:
+
+  - A failed run stops its workers and reports the original error.
+  - Each `runGenerators()` call starts afresh.
+  - A file matched by several `input` patterns is read once, and `input` and `ignore` can be a single pattern.
+  - `threads` and `chunkSize` values that aren't whole numbers are rejected.
+
 ## 1.5.0
 
 ### Minor Changes

@@ -1,5 +1,28 @@
 # @doc-kit/typedoc
 
+## 0.3.0
+
+### Minor Changes
+
+- [#1337](https://github.com/nodejs/doc-kit/pull/1337) [`a611c7f`](https://github.com/nodejs/doc-kit/commit/a611c7f08939c816177e8a4354371530a9c69f00) Thanks [@avivkeller](https://github.com/avivkeller)! - **BREAKING:** `typedoc` is now a peer dependency: install it next to the plugin.
+
+  Types that refer to themselves no longer overflow the stack, an overloaded method's page has one title, and rest arguments of events are listed.
+
+### Patch Changes
+
+- [#1334](https://github.com/nodejs/doc-kit/pull/1334) [`2b3dd68`](https://github.com/nodejs/doc-kit/commit/2b3dd68545a5f088fbdcf9bae48ce5151e53614e) Thanks [@avivkeller](https://github.com/avivkeller)! - Declare the supported Node.js versions, `^22.18.0 || >=24.0.0`, in `engines`.
+
+- [#1343](https://github.com/nodejs/doc-kit/pull/1343) [`d82be7a`](https://github.com/nodejs/doc-kit/commit/d82be7a86be8af189b703881ab13fbbf397b8d89) Thanks [@avivkeller](https://github.com/avivkeller)! - **BREAKING:** `generators/metadata/utils/slugger.mjs` is removed, use `github-slugger` instead. Headings such as `Node JS` get GitHub's anchor (`node-js`).
+
+  - Every stability index links to its explanation, not only the first of each file.
+  - Text around a reference such as `open(2)` keeps its spacing.
+  - Headings in block quotes and list items no longer start a section.
+  - Reference-style images and links to `.mdx` pages are resolved.
+  - Union types no longer split table cells in the `json` output, and dots in file names are kept (`api.A.json`).
+
+- Updated dependencies [[`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07), [`2b3dd68`](https://github.com/nodejs/doc-kit/commit/2b3dd68545a5f088fbdcf9bae48ce5151e53614e), [`d82be7a`](https://github.com/nodejs/doc-kit/commit/d82be7a86be8af189b703881ab13fbbf397b8d89), [`e019529`](https://github.com/nodejs/doc-kit/commit/e019529abc212833603f8527acf581685934a448), [`bae3239`](https://github.com/nodejs/doc-kit/commit/bae323939923f3d3b05ae13b3a98ded65313a240), [`8662e98`](https://github.com/nodejs/doc-kit/commit/8662e9896eda87cfc246a9463628282734cb33fd), [`b45ecd8`](https://github.com/nodejs/doc-kit/commit/b45ecd85145f4e6517bc25e1000f0380aa9d65e9), [`49b9e37`](https://github.com/nodejs/doc-kit/commit/49b9e37a87fba7b1f9c113add6fd7610d64a1f07), [`095b372`](https://github.com/nodejs/doc-kit/commit/095b37244bd62b0a510b94cabe95de49c8f8af12), [`dbbfcf5`](https://github.com/nodejs/doc-kit/commit/dbbfcf53ddfa24400a58fdf7e5d1717d9b214e9d), [`61a9061`](https://github.com/nodejs/doc-kit/commit/61a9061180af50c5f9317be9aa9bda22e1283813), [`a997eab`](https://github.com/nodejs/doc-kit/commit/a997eab3d93e133b334b77b6a7194e9067372a21)]:
+  - @doc-kit/core@1.6.0
+
 ## 0.2.1
 
 ### Patch Changes
