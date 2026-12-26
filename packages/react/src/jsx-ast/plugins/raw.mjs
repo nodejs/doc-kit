@@ -20,15 +20,21 @@ const preserveCodeMeta = () => tree => {
 };
 
 /**
- * Restores fenced code metadata so the Shiki plugin can read displayName.
+ * Restores fenced code metadata so the Shiki plugin can read displayName, and
+ * gives code without a language the language `text`: the plugin leaves it out of
+ * the tabs it makes of adjacent code blocks.
  */
 const restoreCodeMeta = () => tree => {
-  visit(tree, 'element', node => {
+  visit(tree, 'element', (node, _, parent) => {
     const meta = node.properties?.[codeMetaProperty];
 
     if (node.tagName === 'code' && typeof meta === 'string') {
       node.data = { ...node.data, meta };
       delete node.properties[codeMetaProperty];
+    }
+
+    if (node.tagName === 'code' && parent?.tagName === 'pre') {
+      node.properties.className ??= ['language-text'];
     }
   });
 };

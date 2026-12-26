@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
 // Mock the rendering of inline nodes
-mock.module('../render.mjs', {
-  exports: { renderAsJSX: () => 'mock-expression' },
-});
+const renderAsJSX = mock.fn(() => 'mock-expression');
+
+mock.module('../render.mjs', { exports: { renderAsJSX } });
 
 const { parseListIntoProperties } = await import('../types.mjs');
 
@@ -108,6 +108,16 @@ describe('parseListIntoProperties', () => {
         type: undefined,
       },
     ]);
+  });
+
+  it('describes an item with its further blocks', () => {
+    const node = list([{ type: 'inlineCode', value: 'flag' }]);
+    const code = { type: 'code', value: 'run();' };
+
+    node.children[0].children.push(code);
+    parseListIntoProperties(node);
+
+    assert.deepStrictEqual(renderAsJSX.mock.calls.at(-1).arguments, [[code]]);
   });
 
   it('trims padding from description text', () => {

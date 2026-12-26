@@ -3,7 +3,11 @@ import { describe, it } from 'node:test';
 
 import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
 
-import { createSignatureCodeBlock, generateSignature } from '../signature.mjs';
+import {
+  createSignatureCodeBlock,
+  generateSignature,
+  insertSignatureCodeBlock,
+} from '../signature.mjs';
 
 describe('generateSignature', () => {
   describe('function signatures', () => {
@@ -275,5 +279,29 @@ describe('createSignatureCodeBlock', () => {
     assert.ok(
       code.attributes.some(({ name }) => name === 'dangerouslySetInnerHTML')
     );
+  });
+});
+
+describe('insertSignatureCodeBlock', () => {
+  it('keeps the list of a class that extends a link', () => {
+    const text = value => ({ type: 'text', value });
+    const link = { type: 'link', url: '#base', children: [text('Base')] };
+    const paragraph = {
+      type: 'paragraph',
+      children: [text('Extends: '), link],
+    };
+    const list = {
+      type: 'list',
+      children: [{ type: 'listItem', children: [paragraph] }],
+    };
+    const heading = {
+      type: 'heading',
+      data: { type: 'class', text: 'Class: `Gzip`', name: 'Gzip' },
+    };
+    const parent = { children: [heading, list] };
+
+    insertSignatureCodeBlock(parent, heading, 1);
+
+    assert.deepEqual(parent.children, [heading, list]);
   });
 });

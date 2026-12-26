@@ -16,6 +16,7 @@ export const parseListIntoProperties = node =>
       text,
       default: defaultValue,
       items,
+      blocks,
     } = extractListItem(item);
 
     const current = {};
@@ -32,9 +33,9 @@ export const parseListIntoProperties = node =>
     // Unions live inside a single annotation
     current.type = annotation && renderAsJSX([annotation]);
 
-    if (text.length > 0) {
+    if (text.length > 0 || blocks.length > 0) {
       current.optional = defaultValue !== undefined;
-      current.description = renderAsJSX(text);
+      current.description = renderAsJSX([...text, ...blocks]);
     }
 
     current.children =

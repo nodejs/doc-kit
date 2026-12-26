@@ -1,6 +1,6 @@
 import { slug } from 'github-slugger';
 
-import { SAFE_FILE_NAME } from '../constants.mjs';
+import { FILE_NAME_PREFIX, SAFE_FILE_NAME } from '../constants.mjs';
 
 /**
  * Derives a chunk's file name (without extension) from its heading.
@@ -16,7 +16,7 @@ import { SAFE_FILE_NAME } from '../constants.mjs';
  * @returns {string}
  */
 export const toFileName = (label, heading, api) => {
-  let name = label.replace(/^new\s+/, '');
+  let name = label.replace(FILE_NAME_PREFIX, '');
 
   if (name.startsWith(`${api}.`)) {
     name = name.slice(api.length + 1);
