@@ -1,7 +1,7 @@
 import { strictEqual } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { transformNodesToString, callIfBefore } from '../unist.mjs';
+import { transformNodesToString } from '../unist.mjs';
 
 describe('transformNodesToString', () => {
   it('should transform a list of Nodes into a string', () => {
@@ -26,47 +26,5 @@ describe('transformNodesToString', () => {
       },
     ];
     strictEqual(transformNodesToString(nodes), 'Hello, **World**');
-  });
-});
-
-describe('callIfBefore', () => {
-  it('should call the callback if the first Node is before the second Node', () => {
-    const nodeA = {
-      position: {
-        start: {
-          line: 1,
-        },
-      },
-    };
-    const nodeB = {
-      position: {
-        start: {
-          line: 2,
-        },
-      },
-    };
-    callIfBefore(nodeA, nodeB, (nodeA, nodeB) => {
-      strictEqual(nodeA.position.start.line < nodeB.position.start.line, true);
-    });
-  });
-
-  it('should not call the callback if the first Node is not before the second Node', () => {
-    const nodeA = {
-      position: {
-        start: {
-          line: 2,
-        },
-      },
-    };
-    const nodeB = {
-      position: {
-        start: {
-          line: 1,
-        },
-      },
-    };
-    callIfBefore(nodeA, nodeB, (nodeA, nodeB) => {
-      strictEqual(nodeA.position.start.line < nodeB.position.start.line, true);
-    });
   });
 });

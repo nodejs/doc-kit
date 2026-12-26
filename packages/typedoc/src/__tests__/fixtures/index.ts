@@ -157,6 +157,8 @@ export function print(printer: {
 export interface ServerEvents {
   /** A client connected. */
   connect: [id: string];
+  /** A client sent a message. */
+  message: [id: string, ...parts: string[]];
 }
 
 /**
@@ -202,4 +204,27 @@ export namespace plugins {
 
   /** Prepends the MIT license to every chunk. */
   export class MitLicensePlugin extends LicensePlugin {}
+}
+
+/** A node of the module graph. */
+export interface GraphNode {
+  /** The branch the node hangs from. */
+  parent?: Branch;
+}
+
+/** A node with nodes of its own. */
+export interface Branch extends GraphNode {
+  /** Finds a node by its name. */
+  find(name: string): GraphNode | undefined;
+  /** Finds the nodes that pass a test. */
+  find(test: (node: GraphNode) => boolean): GraphNode[];
+}
+
+/**
+ * Walks a branch of the module graph.
+ *
+ * @param branch Where to start.
+ */
+export function walk(branch: Branch): void {
+  branch.find('entry');
 }

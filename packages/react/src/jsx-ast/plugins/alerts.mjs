@@ -1,5 +1,3 @@
-'use strict';
-
 import { SKIP, visit } from 'unist-util-visit';
 
 import { JSX_IMPORTS } from '../../html/constants.mjs';

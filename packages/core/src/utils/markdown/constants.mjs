@@ -1,5 +1,3 @@
-'use strict';
-
 // The plugin lists of a Markdown pipeline, one for each syntax tree
 export const PLUGIN_LISTS = ['remarkPlugins', 'rehypePlugins', 'recmaPlugins'];
 

@@ -33,6 +33,16 @@ pages whose content it shows, which come before it in the input, and its
 `headings`. Its program imports theirs, so they are not built again. Node.js's
 `html-all` generator (`@node-core/doc-kit`) adds `all.html` this way.
 
+### Incremental builds
+
+With [`experimentalIncremental`](https://doc-kit.nodejs.org/configuration#execution-options)
+on, a page is only rendered again when it changes, or, for a composed page,
+when one of its parts does. A change to what all pages share (a component, a
+dependency, the template, the `html` configuration or the list of pages)
+renders every page again.
+
+The component library and the client assets are still bundled on every build.
+
 ## Configuring
 
 Several options are
@@ -56,6 +66,13 @@ the placeholders described below.
 - `showSearchBox` {boolean} Show the search box in the navigation bar. It
   queries the `orama-db.json` that `orama-db` writes to the site root.
   **Default:** `true` when `target` includes `orama-db`, `false` otherwise.
+- `showJSONLink` {boolean} Link each page to the `<page>.json` that `json`
+  writes, under "View As". **Default:** `true` when `target` includes `json`
+  or `json-all`, `false` otherwise.
+- `showMarkdownLink` {boolean} Link each page to its `<page>.md`, under "View
+  As". No generator writes these files, so turn it on when
+  [`pathsToCopy`](https://doc-kit.nodejs.org/publishing) copies them.
+  **Default:** `false`.
 - `navigation` {Object} The sidebar and the navigation bar. See
   [Navigation](#navigation).
   - `sidebar` {Object[]} Sidebar groups. **Default:** one "API Documentation"
@@ -469,16 +486,16 @@ the bundle:
 import { project, repository, editURL } from '#theme/config';
 ```
 
-| Export                   | Value                                                                                                                                         |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                | The documented version as a semver object: `version.version` is `'22.11.0'`, `version.major` is `22`.                                         |
-| `versions`               | The version selector's entries, `{ url, label, major }`, with `{path}` left in `url`.                                                         |
-| `editURL`                | `editURL` with everything but `{path}` filled in, or `undefined`.                                                                             |
-| `pages`                  | `[name, path]` pairs for every module page, in the default sidebar's order.                                                                   |
-| `documentationIndex`     | What `<DocumentationIndex />` lists: `{ api, name, index, description }` for every module page but `index`. `index` is the stability, if any. |
-| `chunks`                 | Each split module's section pages, by the module's path: `{ label, items }`, nested by heading depth. Empty without section pages.            |
-| `languageDisplayNameMap` | A `Map` from arrays of a language's names and aliases to its display name, for code block labels.                                             |
-| `server`                 | `true` in the server build, `false` in the browser.                                                                                           |
+| Export                   | Value                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                | The documented version as a semver object: `version.version` is `'22.11.0'`, `version.major` is `22`.                                               |
+| `versions`               | The version selector's entries, `{ url, label, major }`, with `{path}` left in `url`.                                                               |
+| `editURL`                | `editURL` with everything but `{path}` filled in, or `undefined`.                                                                                   |
+| `pages`                  | `[name, path]` pairs for every module page, in the default sidebar's order.                                                                         |
+| `documentationIndex`     | What `<DocumentationIndex />` lists: `{ api, path, name, index, description }` for every module page but `index`. `index` is the stability, if any. |
+| `chunks`                 | Each split module's section pages, by the module's path: `{ label, items }`, nested by heading depth. Empty without section pages.                  |
+| `languageDisplayNameMap` | A `Map` from arrays of a language's names and aliases to its display name, for code block labels.                                                   |
+| `server`                 | `true` in the server build, `false` in the browser.                                                                                                 |
 
 Every other option of the `html` section is exported under its own name too,
 including the global options it inherits, such as `project`, `repository`,
@@ -565,9 +582,11 @@ module's imports as they are, as the library they point to may not exist yet.
   share one Preact.
 - `buildClient(options)` {Function} Bundles the client entry into
   `config.output` and returns a promise of the assets every page loads:
-  `{ scripts, preloads, stylesheets, fonts }`, as paths relative to the output
-  directory. `preloads` are the chunks the scripts import statically, rendered
-  as `modulepreload` hints, and `fonts` (optional) are fonts to preload.
+  `{ scripts, preloads, stylesheets, fonts, emitted }`, as paths relative to
+  the output directory. `preloads` are the chunks the scripts import
+  statically, rendered as `modulepreload` hints, and `fonts` (optional) are
+  fonts to preload. `emitted` (optional) is every file the build wrote, which
+  a later [incremental build](#incremental-builds) removes once they are unused.
   - `entry` {string} The client program every page shares.
   - `virtualImports` {Object} In-memory modules to make available, by module
     ID, `#theme/config` included.

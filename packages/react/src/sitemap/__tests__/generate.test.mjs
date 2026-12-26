@@ -42,4 +42,21 @@ describe('sitemap', () => {
       'https://example.com/',
     ]);
   });
+
+  it('lists a nested index page as its directory', async () => {
+    const sitemap = await generate([
+      { ...entry('guide-index'), path: '/guide/index' },
+    ]);
+
+    assert.deepEqual(extractLocations(sitemap), [
+      'https://example.com/guide/',
+      'https://example.com/',
+    ]);
+  });
+
+  it('escapes the URLs it lists', async () => {
+    const [location] = extractLocations(await generate([entry('q&a')]));
+
+    assert.equal(location, 'https://example.com/q&amp;a.html');
+  });
 });

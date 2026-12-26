@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * Slices a type's text by its resolved link ranges into hast children —
  * plain text segments interleaved with `<a class="type-link">` anchors.

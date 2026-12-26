@@ -248,11 +248,19 @@ export const renderInherited = ({ router, page }, owner, depth) => {
 const eventArguments = (context, event) => {
   const elements = event.type?.type === 'tuple' ? event.type.elements : [];
 
-  return elements
-    .filter(element => element.type === 'namedTupleMember')
-    .flatMap(({ name, element, isOptional }) =>
-      parameterItems(context, { name, type: element, flags: { isOptional } })
-    );
+  return elements.flatMap(element => {
+    // `...args: string[]` is a rest type around the named element
+    const isRest = element.type === 'rest';
+    const member = isRest ? element.elementType : element;
+
+    return member.type === 'namedTupleMember'
+      ? parameterItems(context, {
+          name: member.name,
+          type: member.element,
+          flags: { isOptional: member.isOptional, isRest },
+        })
+      : [];
+  });
 };
 
 /**

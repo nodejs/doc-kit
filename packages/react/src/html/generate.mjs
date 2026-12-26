@@ -1,18 +1,19 @@
-'use strict';
-
 import { rmSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
+import { hashDirectory } from '@doc-kit/core/incremental/hash.mjs';
+import { DISABLED_SECTION } from '@doc-kit/core/incremental/section.mjs';
 import logger from '@doc-kit/core/logger/index.mjs';
+import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 
-import { createChannel } from '../jsx-ast/utils/channel.mjs';
 import { resolveBundler } from './bundlers/index.mjs';
 import { copyStaticAssets } from './utils/copying.mjs';
 import createProgramBuilder, { moduleFileName } from './utils/generate.mjs';
+import { pageFileName } from './utils/processing.mjs';
 import { createPageWriter } from './utils/render.mjs';
 
 const htmlLogger = logger.child('html');
@@ -36,7 +37,11 @@ const htmlLogger = logger.child('html');
  *
  * @type {import('./types').Generator['generate']}
  */
-export async function generate(input, worker) {
+export async function generate(
+  input,
+  worker,
+  { incremental = DISABLED_SECTION } = {}
+) {
   const config = getConfig('html');
 
   const template = await readFile(config.templatePath, 'utf-8');
@@ -54,7 +59,13 @@ export async function generate(input, worker) {
   process.once('exit', removeOnExit);
 
   try {
-    const building = buildSite(input, { worker, outDir, config, template });
+    const building = buildSite(input, {
+      worker,
+      outDir,
+      config,
+      template,
+      incremental,
+    });
 
     input = undefined;
 
@@ -79,12 +90,13 @@ export async function generate(input, worker) {
  * @param {string} options.outDir - Where the library and the programs are written
  * @param {import('./types').ResolvedWebConfiguration} options.config
  * @param {string} options.template - The page template
+ * @param {import('@doc-kit/core/incremental/types').IncrementalSection} options.incremental
  * @returns {Promise<void>}
  */
 const buildSite = async (input, options) => {
   // Not destructured in the parameters, so that clearing `input` below lets
   // go of it
-  const { worker, outDir, config, template } = options;
+  const { worker, outDir, config, template, incremental } = options;
 
   // Loaded here rather than with the generator, so the threads rendering
   // pages, which load this module too, never load what only this needs
@@ -98,8 +110,20 @@ const buildSite = async (input, options) => {
   await mkdir(modulesDir);
 
   // Pages are compiled before the library is built, so they import it from
-  // this module, which re-exports it once it is
-  const libraryURL = pathToFileURL(join(outDir, 'page-library.mjs')).href;
+  // this module, which re-exports it once it is. Their path to it is relative,
+  // as `outDir` differs between builds and their code is part of their key
+  const libraryModule = 'page-library.mjs';
+
+  // Adapters expect an empty directory, and `outDir` holds the pages
+  const libraryDir = join(outDir, 'library');
+
+  /**
+   * A hash of each page and its program, by `api`. A composed page's covers
+   * its parts', which come before it.
+   *
+   * @type {Map<string, string>}
+   */
+  const sources = new Map();
 
   /**
    * Compiles a page's program to disk and describes it for the workers.
@@ -110,15 +134,23 @@ const buildSite = async (input, options) => {
   const compile = async page => {
     const file = join(modulesDir, moduleFileName(page.data.api));
 
-    await writeFile(
-      file,
-      await bundler.compile(
-        buildPageProgram(page, libraryURL),
-        `${page.data.api}.jsx`
-      )
+    const code = await bundler.compile(
+      buildPageProgram(page, `../${libraryModule}`),
+      `${page.data.api}.jsx`
     );
 
+    await writeFile(file, code);
+
     const { data, headings, readingTime } = page;
+
+    sources.set(
+      data.api,
+      incremental.digest(
+        page,
+        code,
+        ...(page.parts ?? []).map(api => sources.get(api))
+      )
+    );
 
     return {
       moduleURL: pathToFileURL(file).href,
@@ -135,8 +167,6 @@ const buildSite = async (input, options) => {
    * @returns {Promise<import('./types').ClientAssets>}
    */
   const bundle = async heads => {
-    // Adapters expect an empty directory, and `outDir` holds the pages
-    const libraryDir = join(outDir, 'library');
     await mkdir(libraryDir);
 
     const serverImports = await createVirtualImports(
@@ -158,7 +188,7 @@ const buildSite = async (input, options) => {
     });
 
     await writeFile(
-      fileURLToPath(libraryURL),
+      join(outDir, libraryModule),
       `export * from ${JSON.stringify(builtLibraryURL)};\n`
     );
 
@@ -178,6 +208,25 @@ const buildSite = async (input, options) => {
   // The compiled pages, rendered once the bundles are built
   const rendering = createChannel();
 
+  /**
+   * @param {AsyncIterable<Array<import('./types').PageTask>>} batches
+   * @yields {Array<import('./types').PageTask>} Each batch's pages to render
+   */
+  async function* stalePages(batches) {
+    for await (const tasks of batches) {
+      const stale = incremental.partition(tasks, {
+        /** @param {import('./types').PageTask} task */
+        key: task => sources.get(task.data.api),
+        /** @param {import('./types').PageTask} task */
+        files: task => pageFileName(task.data),
+      });
+
+      if (stale.length > 0) {
+        yield stale;
+      }
+    }
+  }
+
   let writing;
 
   /**
@@ -186,9 +235,22 @@ const buildSite = async (input, options) => {
    * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} heads - Every page's metadata
    */
   const startWriting = heads => {
-    writing = bundle(heads).then(assets =>
-      createPageWriter(worker)(rendering, { template, assets })
-    );
+    writing = bundle(heads).then(async assets => {
+      // The library covers the components, their dependencies and the list of
+      // pages
+      await incremental.salt(async () => [
+        await hashDirectory(libraryDir),
+        assets,
+        template,
+      ]);
+
+      incremental.record('client', ...(assets.emitted ?? []));
+
+      return createPageWriter(worker)(stalePages(rendering), {
+        template,
+        assets,
+      });
+    });
 
     // Awaited once every page is compiled
     writing.catch(() => {});

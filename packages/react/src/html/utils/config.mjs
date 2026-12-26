@@ -1,5 +1,3 @@
-'use strict';
-
 import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
@@ -124,6 +122,7 @@ const describeEntry = async entry => {
 
   return {
     api: entry.api,
+    path: entry.path,
     name: entry.heading.data.name,
     index: entry.stability?.data.index,
     description: renderAsHTML(description),
@@ -139,7 +138,7 @@ const describeEntry = async entry => {
  * that list them by document, this one included, still need to link to them.
  *
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} input
- * @returns {Promise<Array<{api: string, name: string, index: string | undefined, description: string}>>}
+ * @returns {Promise<Array<{api: string, path: string, name: string, index: string | undefined, description: string}>>}
  */
 export function buildDocumentationIndex(input) {
   const heads = getSortedHeadNodes(input).filter(({ api }) => api !== 'index');

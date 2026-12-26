@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * A node in the entry hierarchy.
  *

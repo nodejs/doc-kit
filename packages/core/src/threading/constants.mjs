@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * The default `threads` ceiling. Each worker holds a heap of its own, with the
  * libraries and the pages it is working on, so past a few threads memory, not

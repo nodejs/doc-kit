@@ -1,5 +1,3 @@
-'use strict';
-
 import { typeAnnotationToMarkdown } from './mdast.mjs';
 import { annotateTypes } from './utils.mjs';
 

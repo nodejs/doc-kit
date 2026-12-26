@@ -1,7 +1,7 @@
 {
   "name": "@node-core/doc-kit",
   "type": "module",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Node.js-specific generators for @doc-kit/core: api-links, addon-verify, html-all, and man-page",
   "repository": {
     "type": "git",
@@ -9,6 +9,9 @@
     "directory": "packages/node"
   },
   "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  },
   "exports": {
     "./addon-verify": "./src/addon-verify/index.mjs",
     "./api-links": "./src/api-links/index.mjs",
@@ -28,7 +31,7 @@
   "dependencies": {
     "@doc-kit/core": "workspace:*",
     "estree-util-visit": "^2.0.0",
-    "unist-util-visit": "^5.2.0"
+    "unist-util-select": "^6.0.0"
   },
   "devDependencies": {
     "@doc-kit/generator-react": "workspace:*",

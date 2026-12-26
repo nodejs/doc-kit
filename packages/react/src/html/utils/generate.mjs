@@ -86,10 +86,11 @@ export default () => {
   // User-configured components (for JSX-in-MDX), merged with the built-ins.
   const { components, stylesheets } = getConfig('html');
 
-  const componentImports = [
-    ...Object.values(JSX_IMPORTS),
-    ...Object.entries(components).map(normalizeComponent),
-  ];
+  // A configured component replaces the built-in one of the same name.
+  const componentImports = Object.entries({
+    ...JSX_IMPORTS,
+    ...components,
+  }).map(normalizeComponent);
 
   /**
    * The server-side component library: one module re-exporting every
@@ -120,10 +121,10 @@ export default () => {
    * renders, so a part's elements can go once it's rendered.
    *
    * @param {import('../types').Page} page
-   * @param {string} libraryURL - The `file:` URL the page imports the component library from.
+   * @param {string} librarySource - Where the page imports the component library from.
    * @returns {string} The program, as JSX.
    */
-  const buildPageProgram = (page, libraryURL) => {
+  const buildPageProgram = (page, librarySource) => {
     const { imports, declarations, content } =
       'parts' in page
         ? {
@@ -152,7 +153,7 @@ export default () => {
     }
 
     return [
-      `import { ${[...RUNTIME_IMPORTS, ...used].join(', ')} } from ${quote(libraryURL)};`,
+      `import { ${[...RUNTIME_IMPORTS, ...used].join(', ')} } from ${quote(librarySource)};`,
       ...imports,
       ...declarations,
       `export const content = () => ${content};`,

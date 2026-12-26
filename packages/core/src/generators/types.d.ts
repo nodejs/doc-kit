@@ -30,8 +30,8 @@ declare global {
   export interface ParallelTaskOptions {
     /** Resolved import specifier the worker loads the generator from */
     generatorSpecifier: string;
+    /** The items of the chunk */
     input: unknown[];
-    itemIndices: number[];
   }
 
   /**
@@ -41,8 +41,13 @@ declare global {
    */
   export type Generate<I, O> = (
     input: I,
-    worker: ParallelWorker
+    worker: ParallelWorker,
+    context: GeneratorContext
   ) => O extends AsyncGenerator ? O : Promise<O>;
+
+  export type GeneratorContext = {
+    incremental: import('../incremental/types').IncrementalSection;
+  };
 
   /**
    * Type for the optional processChunk function of a generator
@@ -51,8 +56,7 @@ declare global {
    * @template D - Dependencies type
    */
   export type ProcessChunk<I, O, D = {}> = (
-    slicedInput: I[],
-    itemIndices: number[],
+    items: I[],
     dependencies: D
   ) => Promise<O>;
 
@@ -150,12 +154,7 @@ declare global {
      * Generators that implement this method can have their work distributed
      * across multiple worker threads for true parallel processing.
      *
-     * Input is automatically sliced to only include items at the specified indices,
-     * reducing serialization overhead. The itemIndices are remapped to 0-based
-     * indices into the sliced array.
-     *
-     * @param slicedInput - Sliced input containing only items for this chunk
-     * @param itemIndices - Array of 0-based indices into slicedInput
+     * @param items - The items of the chunk
      * @param dependencies - Generator options (without worker, which isn't serializable)
      * @returns Array of results for the processed items
      */

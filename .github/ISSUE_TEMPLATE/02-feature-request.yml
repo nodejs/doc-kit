@@ -1,11 +1,11 @@
-name: Suggest a new feature or improvement for Node.js' docs.
+name: Suggest a new feature or improvement
 description: 'Do you have an idea or a suggestion and you want to share?'
 labels: [feature request]
 body:
   - type: markdown
     attributes:
       value: |
-        You have an idea how to improve the docs? That's awesome!
+        You have an idea how to improve doc-kit? That's awesome!
         Before submitting, please have a look at the existing issues if there's already
         something related to your suggestion.
   - type: textarea

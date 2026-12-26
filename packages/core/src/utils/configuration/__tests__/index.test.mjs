@@ -209,6 +209,7 @@ describe('config.mjs', () => {
         target: 'json',
         threads: 4,
         chunkSize: 5,
+        experimentalIncremental: true,
       };
 
       const config = createConfigFromCLIOptions(options);
@@ -228,6 +229,7 @@ describe('config.mjs', () => {
         target: 'json',
         threads: 4,
         chunkSize: 5,
+        experimentalIncremental: true,
       });
     });
 
@@ -286,7 +288,7 @@ describe('config.mjs', () => {
         threads: 2,
       });
 
-      assert.strictEqual(config.global.input, 'custom-src/');
+      assert.deepStrictEqual(config.global.input, ['custom-src/']);
       assert.strictEqual(config.global.output, 'custom-dist/');
       assert.strictEqual(config.global.version.version, '20.0.0');
       assert.deepStrictEqual(config.target, ['html', 'orama-db']);
@@ -321,15 +323,13 @@ describe('config.mjs', () => {
       resetAllMocks(); // Clear calls from getDefaultConfig
       await createRunConfiguration({ configFile: 'config.mjs' });
 
-      // Each should be called at least once for the string value
-      assert.ok(
-        countCallsMatching(
-          mockParseChangelog,
-          ([arg]) => arg === changelogUrl
-        ) >= 1
+      assert.strictEqual(
+        countCallsMatching(mockParseChangelog, ([arg]) => arg === changelogUrl),
+        1
       );
-      assert.ok(
-        countCallsMatching(mockParseIndex, ([arg]) => arg === indexUrl) >= 1
+      assert.strictEqual(
+        countCallsMatching(mockParseIndex, ([arg]) => arg === indexUrl),
+        1
       );
     });
 
@@ -341,6 +341,44 @@ describe('config.mjs', () => {
 
       assert.strictEqual(config.threads, 1);
       assert.strictEqual(config.chunkSize, 1);
+    });
+
+    it('should read threads and chunkSize given as text', async () => {
+      const config = await createRunConfiguration({
+        threads: '4',
+        chunkSize: '25',
+      });
+
+      assert.strictEqual(config.threads, 4);
+      assert.strictEqual(config.chunkSize, 25);
+    });
+
+    for (const value of ['abc', '2.5', NaN]) {
+      it(`should reject ${value} as threads or chunkSize`, async () => {
+        await assert.rejects(
+          createRunConfiguration({ threads: value }),
+          /`threads` must be a whole number/
+        );
+        await assert.rejects(
+          createRunConfiguration({ chunkSize: value }),
+          /`chunkSize` must be a whole number/
+        );
+      });
+    }
+
+    it('should take a single input or ignore pattern', async () => {
+      mockConfigLoad.mock.mockImplementationOnce(async () => ({
+        config: createMockConfig({
+          global: { input: 'docs/*.md', ignore: 'docs/skip.md' },
+        }),
+        filepath: 'config.mjs',
+      }));
+
+      const config = await createRunConfiguration({ configFile: 'config.mjs' });
+
+      assert.deepStrictEqual(config.global.input, ['docs/*.md']);
+      assert.deepStrictEqual(config.global.ignore, ['docs/skip.md']);
+      assert.deepStrictEqual(config.json.input, ['docs/*.md']);
     });
 
     it('should work without config file', async t => {

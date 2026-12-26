@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { relative, resolve } from 'node:path';
 import { describe, it, mock, afterEach } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 let fileContent = 'hello from file';
 mock.module('node:fs/promises', {
@@ -8,23 +10,29 @@ mock.module('node:fs/promises', {
   },
 });
 
-const { toParsedURL, loadFromURL, importFromURL } =
-  await import('../loaders.mjs');
+const { toURL, loadFromURL, importFromURL } = await import('../loaders.mjs');
 
-describe('toParsedURL', () => {
-  it('should return the same URL instance when given a URL object', () => {
+describe('toURL', () => {
+  it('should take a URL object', () => {
     const url = new URL('https://nodejs.org');
-    assert.strictEqual(toParsedURL(url), url);
+    assert.strictEqual(toURL(url).href, url.href);
   });
 
-  it('should parse a valid URL string into a URL object', () => {
-    const result = toParsedURL('https://nodejs.org/api');
-    assert.ok(result instanceof URL);
-    assert.strictEqual(result.hostname, 'nodejs.org');
+  it('should parse a URL string into a URL object', () => {
+    assert.strictEqual(toURL('https://nodejs.org/api').hostname, 'nodejs.org');
   });
 
-  it('should return null for a string that cannot be parsed as a URL', () => {
-    assert.strictEqual(toParsedURL('not-a-url'), null);
+  it('should take anything else as a path from the working directory', () => {
+    assert.strictEqual(
+      toURL('docs/index.md').href,
+      pathToFileURL(resolve('docs/index.md')).href
+    );
+  });
+
+  it('should take an absolute path as a file, whatever it starts with', () => {
+    const path = resolve('C:', 'docs', 'CHANGELOG.md');
+
+    assert.strictEqual(toURL(path).href, pathToFileURL(path).href);
   });
 });
 
@@ -54,16 +62,29 @@ describe('loadFromURL', () => {
 });
 
 describe('importFromURL', () => {
-  it('should import a module from a valid URL and return default export', async () => {
-    const mod = await importFromURL(import.meta.url);
-    // The test file itself has no default export, so the full module is returned
-    assert.ok(mod !== undefined);
+  it('should give a module without a default export whole', async () => {
+    const mod = await importFromURL(new URL('../loaders.mjs', import.meta.url));
+
+    assert.strictEqual(typeof mod.loadFromURL, 'function');
+    assert.strictEqual(typeof mod.importFromURL, 'function');
   });
 
-  it('should resolve a relative path to an absolute file URL', async () => {
-    // Importing the loaders module itself as a sanity check
-    const mod = await importFromURL(new URL('../loaders.mjs', import.meta.url));
-    assert.ok(typeof mod.loadFromURL === 'function');
-    assert.ok(typeof mod.importFromURL === 'function');
+  it('should give the default export of a module that has one', async () => {
+    const mod = await importFromURL(new URL('../array.mjs', import.meta.url));
+    const direct = await import('../array.mjs');
+
+    assert.strictEqual(mod.enforceArray, direct.enforceArray);
+  });
+
+  it('should import a path relative to the working directory', async () => {
+    const path = relative(
+      process.cwd(),
+      fileURLToPath(new URL('../array.mjs', import.meta.url))
+    );
+
+    assert.strictEqual(
+      typeof (await importFromURL(path)).enforceArray,
+      'function'
+    );
   });
 });

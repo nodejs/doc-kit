@@ -1,5 +1,3 @@
-'use strict';
-
 // Sections headed by one of these API types are kept together as a single
 // chunk, regardless of `maxDepth`: a class page should list its members.
 export const SELF_CONTAINED_TYPES = new Set(['class']);
@@ -8,6 +6,10 @@ export const SELF_CONTAINED_TYPES = new Set(['class']);
 // appear (up to `maxDepth`). Untyped headings only do so at depth 2, so prose
 // sub-sections stay with the section they belong to.
 export const CHUNKABLE_TYPES = new Set(['class', 'event', 'global', 'method']);
+
+// The `new` of a constructor and the `node:` of a module, which a chunk's file
+// name leaves out.
+export const FILE_NAME_PREFIX = /^(new\s+|node:)/;
 
 // A chunk's file name is derived from its heading. Anything else is slugged.
 export const SAFE_FILE_NAME = /^[\w.$-]+$/;

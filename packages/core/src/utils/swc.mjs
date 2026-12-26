@@ -1,5 +1,3 @@
-'use strict';
-
 // TODO(@avivkeller): Once oxc-parser supports WASM, or the
 // bindings we need, remove this in favor of it. It's much
 // faster.

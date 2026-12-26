@@ -1,28 +1,12 @@
+import { slug } from 'github-slugger';
+
 import {
-  DOC_MAN_BASE_URL,
   DOC_API_HEADING_TYPES,
   MODULE_QUALIFIED_NAME,
 } from '#generators/metadata/constants.mjs';
 import BUILTIN_TYPE_MAP from '#generators/metadata/maps/builtin.json' with { type: 'json' };
 import MDN_TYPE_MAP from '#generators/metadata/maps/mdn.json' with { type: 'json' };
 import { transformNodesToString } from '#utils/unist.mjs';
-
-import { slug } from './slugger.mjs';
-
-/**
- * @param {string} text The inner text
- * @param {string} command The manual page
- * @param {string} sectionNumber The manual section
- * @param {string} sectionLetter The manual section number
- */
-export const transformUnixManualToLink = (
-  text,
-  command,
-  sectionNumber,
-  sectionLetter = ''
-) => {
-  return `[\`${text}\`](${DOC_MAN_BASE_URL}${sectionNumber}/${command}.${sectionNumber}${sectionLetter}.html)`;
-};
 
 /**
  * Looks a type name up in the type maps: the toolchain-provided map first

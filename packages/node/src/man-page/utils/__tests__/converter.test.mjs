@@ -37,6 +37,19 @@ describe('Mandoc Conversion', () => {
       );
     });
 
+    it('should convert ordered lists and hard breaks', () => {
+      const node = u('list', { ordered: true }, [
+        u('listItem', [
+          u('paragraph', [textNode('Hard'), u('break'), textNode('break')]),
+        ]),
+      ]);
+
+      strictEqual(
+        convertNodeToMandoc(node),
+        '.Bl -enum\n.It\nHard\n.br\n\\&break\n.El'
+      );
+    });
+
     it('should convert various nodes to Mandoc', () => {
       const cases = [
         {
@@ -47,6 +60,18 @@ describe('Mandoc Conversion', () => {
         {
           input: textNode('Text with a backslash: \\\\'),
           expected: 'Text with a backslash: \\\\\\\\',
+        },
+        {
+          input: textNode(". Not a line\n.Dd is a macro\n'so is this"),
+          expected: ". Not a line\n\\&.Dd is a macro\n\\&'so is this",
+        },
+        {
+          input: u('paragraph', [textNode('.npmrc is read')]),
+          expected: '\\&.npmrc is read',
+        },
+        {
+          input: u('code', '...\n.env'),
+          expected: '.Bd -literal\n\\&...\n\\&.env\n.Ed',
         },
         {
           input: u('list', [
@@ -106,6 +131,9 @@ describe('Mandoc Conversion', () => {
           expected: ' Ns = Ns Ar value1,value2,value3',
         },
         { input: '-x', expected: '' },
+        { input: '--eval "two words"', expected: ' Ar "two words"' },
+        { input: '--define=key=value', expected: ' Ns = Ns Ar key=value' },
+        { input: '--flag=', expected: '' },
         {
           input: '--flag[=optional value]',
           expected: ' Ns = Ns Ar [optional value]',
@@ -188,6 +216,17 @@ describe('Mandoc Conversion', () => {
       strictEqual(
         convertEnvVarToMandoc(mockElement),
         `.It Ev MY_VAR\nDescription of the environment variable without a value.\n.\n`
+      );
+    });
+
+    it('should keep the equals signs of a value', () => {
+      const mockElement = createMockElement(
+        '`MY_OPTIONS=--a=b --c=d`',
+        'Description.'
+      );
+      strictEqual(
+        convertEnvVarToMandoc(mockElement),
+        `.It Ev MY_OPTIONS Ar --a=b --c=d\nDescription.\n.\n`
       );
     });
 

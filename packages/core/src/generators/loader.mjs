@@ -1,5 +1,3 @@
-'use strict';
-
 import { isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 

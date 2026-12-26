@@ -237,6 +237,16 @@ describe('buildHead', () => {
     assert.match(result, /<link rel="icon" href="https:\/\/c\.example" \/>/);
   });
 
+  it('escapes attribute values', () => {
+    const result = buildHead({
+      meta: [{ name: 'description', content: 'The "best" & more' }],
+      links: [],
+      html: [],
+    });
+
+    assert.match(result, /content="The &quot;best&quot; &amp; more"/);
+  });
+
   it('appends raw HTML strings verbatim', () => {
     const result = buildHead({
       meta: [],

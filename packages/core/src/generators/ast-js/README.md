@@ -44,6 +44,6 @@ document TypeScript sources, see
 An array with one ESTree
 [`Program`](https://github.com/estree/estree/blob/master/es5.md#programs) node
 per file, as Acorn returns it with `locations` on, plus a `path` property: the
-file's path as the glob matched it, such as `lib/fs.js`. Files are collected
-as their chunks finish, so the array isn't in input order. A generator with
+file's path as the glob matched it, such as `lib/fs.js`. Files are sorted
+by path. A generator with
 `dependsOn: '@doc-kit/core/ast-js'` receives this array.

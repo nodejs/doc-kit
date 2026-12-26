@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * Reads the chunks linked from `node`, then throws if the generator failed.
  * A chunk is held only by the link before it, so one every reader has passed

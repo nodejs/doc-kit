@@ -54,6 +54,14 @@ describe('orama-db', () => {
     assert.equal(hits[0].document.title, 'Class: FileHandle > readFile');
   });
 
+  it('describes a section in plain text', async () => {
+    const { docs } = await generate([
+      entry('a', '/a', 1, 'A', 'a', 'A Promise<string>.'),
+    ]);
+
+    assert.equal(Object.values(docs.docs)[0].description, 'A Promise<string>.');
+  });
+
   it('can still be searched', async () => {
     const db = create({ schema: {} });
     load(db, await generate([...fs, ...http]));
