@@ -2,33 +2,68 @@ import { findAndReplace } from 'mdast-util-find-and-replace';
 import { u as createTree } from 'unist-builder';
 import { visit } from 'unist-util-visit';
 
-import { GFM_FEATURES } from '#utils/markdown/constants.mjs';
-import { markdownToMdast } from '#utils/markdown/parse.mjs';
 import { QUERIES } from '#utils/queries/constants.mjs';
 
 import * as constants from './constants.mjs';
 import { findTypes, trimLineStart } from './scan.mjs';
 
 /**
- * Hides the punctuation of a line of a type. What the line starts with, such as
- * the marker of a block quote, isn't part of the type.
+ * Moves a character to another code, by an offset.
  *
- * @param {string} line
+ * @param {string} character
+ * @param {number} offset
  * @returns {string}
  */
-const maskLine = line => {
-  const text = trimLineStart(line);
-  const start = line.slice(0, line.length - text.length);
+const shiftCharacter = (character, offset) =>
+  String.fromCharCode(character.charCodeAt(0) + offset);
 
-  const masked = text.replace(constants.PUNCTUATION, character =>
-    String.fromCharCode(character.charCodeAt(0) + constants.MASK_OFFSET)
+/**
+ * Hides the punctuation of a text from a Markdown parser.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+const mask = text =>
+  text.replace(constants.PUNCTUATION, character =>
+    shiftCharacter(character, constants.MASK_OFFSET)
   );
 
-  return start + masked;
+/**
+ * Gives a text back what was hidden, the braces of its types included.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+const unmask = text =>
+  text
+    .replaceAll(constants.TYPE_OPEN, '{')
+    .replaceAll(constants.TYPE_CLOSE, '}')
+    .replace(constants.MASKED_PUNCTUATION, character =>
+      shiftCharacter(character, -constants.MASK_OFFSET)
+    );
+
+/**
+ * Hides a type from a Markdown parser. The block quote markers its lines start
+ * with aren't part of it.
+ *
+ * @param {string} type - What is between its braces
+ * @returns {string}
+ */
+const maskType = type => {
+  const [first, ...lines] = type.split('\n');
+
+  const masked = lines.map(line => {
+    const text = trimLineStart(line);
+
+    return line.slice(0, line.length - text.length) + mask(text);
+  });
+
+  return [mask(first), ...masked].join('\n');
 };
 
 /**
- * Hides types from a Markdown parser, keeping the offsets of the source.
+ * Hides the types of a source from a Markdown parser. Each character stays one,
+ * so that the positions of the source hold.
  *
  * @param {string} source
  * @param {Array<import('unist').Position>} types
@@ -39,34 +74,15 @@ const maskTypes = (source, types) => {
   let offset = 0;
 
   for (const { start, end } of types) {
-    const [first, ...lines] = source
-      .slice(start.offset + 1, end.offset - 1)
-      .split('\n');
-
-    // A `>` on the line of the `{` is part of the type
-    const content = [`{${first}`, ...lines].map(maskLine).join('\n').slice(1);
+    const type = source.slice(start.offset + 1, end.offset - 1);
 
     masked += source.slice(offset, start.offset);
-    masked += constants.TYPE_OPEN + content + constants.TYPE_CLOSE;
+    masked += constants.TYPE_OPEN + maskType(type) + constants.TYPE_CLOSE;
     offset = end.offset;
   }
 
   return masked + source.slice(offset);
 };
-
-/**
- * Gives a text back what `maskTypes` hid.
- *
- * @param {string} value
- * @returns {string}
- */
-const unmask = value =>
-  value
-    .replace(constants.MASKED_PUNCTUATION, character =>
-      String.fromCharCode(character.charCodeAt(0) - constants.MASK_OFFSET)
-    )
-    .replaceAll(constants.TYPE_OPEN, '{')
-    .replaceAll(constants.TYPE_CLOSE, '}');
 
 /**
  * The canonical form of a type: on a single line, unescaped, with spaced union
@@ -83,54 +99,31 @@ const normalizeType = type =>
     .replace(constants.UNION_SEPARATOR, ' | ');
 
 /**
- * Turns the masked types of a tree into `typeAnnotation` nodes.
+ * Turns the hidden types of a tree into `typeAnnotation` nodes.
  *
  * @param {import('mdast').Root} tree
- * @param {string} source
- * @param {Array<import('unist').Position>} types
+ * @param {Array<import('unist').Position>} types - In the order of the tree
  */
-const annotateTypes = (tree, source, types) => {
-  let next = 0;
+const annotateTypes = (tree, types) => {
+  const positions = types.values();
 
-  /**
-   * @param {string} _
-   * @param {string} content
-   * @param {import('mdast-util-find-and-replace').RegExpMatchObject} match
-   */
-  const createAnnotation = (_, content, { stack }) => {
-    const text = stack.at(-1);
-
-    // Types that aren't in a text, such as those in a URL, are skipped
-    while (types[next]?.start.offset < text.position?.start.offset) {
-      next++;
-    }
-
-    const position = types[next++];
-
-    return createTree(
-      'typeAnnotation',
-      { position },
-      normalizeType(unmask(content))
-    );
-  };
-
-  /**
-   * Whether a node is a bare URL, whose braces are part of it: the other links
-   * start with a `[`.
-   *
-   * @param {import('mdast').Nodes} node
-   */
-  const isURL = ({ type, position }) =>
-    type === 'link' && source[position?.start.offset] !== '[';
-
-  findAndReplace(tree, [constants.MASKED_TYPE, createAnnotation], {
-    ignore: isURL,
-  });
+  findAndReplace(tree, [
+    constants.MASKED_TYPE,
+    /**
+     * @param {string} _
+     * @param {string} type
+     */
+    (_, type) =>
+      createTree(
+        'typeAnnotation',
+        { position: positions.next().value },
+        normalizeType(unmask(type))
+      ),
+  ]);
 };
 
 /**
- * Parses Markdown, turning its types into `typeAnnotation` nodes. They are
- * hidden from the parser, which would read `{Array<*>}` as Markdown.
+ * Parses Markdown, turning its types into `typeAnnotation` nodes.
  *
  * @param {string} markdown
  * @param {(source: string) => import('mdast').Root} parse
@@ -140,20 +133,21 @@ export const parseWithTypes = (markdown, parse) => {
   // Parsers drop it, and so would not count it in their offsets
   const source = markdown.replace(constants.BYTE_ORDER_MARK, '');
 
-  if (!source.includes('{')) {
-    return parse(source);
+  const tree = parse(source);
+  const types = findTypes(source, tree);
+
+  if (types.length === 0) {
+    return tree;
   }
 
-  // What is in a paragraph doesn't change where it is, so a first tree tells
-  // where types can be
-  const outline = markdownToMdast(source, { features: GFM_FEATURES });
-  const types = findTypes(source, outline);
-  const tree = parse(maskTypes(source, types));
+  // Parsed again without the types, whose `{Array<*>}` was read as Markdown
+  const annotated = parse(maskTypes(source, types));
 
-  annotateTypes(tree, source, types);
+  annotateTypes(annotated, types);
 
-  // What is left is not in a text, such as the title of a link
-  visit(tree, node => {
+  // In rare cases a type is hidden outside of a text, as micromark finds some
+  // bare URLs without telling where
+  visit(annotated, node => {
     for (const [key, value] of Object.entries(node)) {
       if (typeof value === 'string') {
         node[key] = unmask(value);
@@ -161,5 +155,5 @@ export const parseWithTypes = (markdown, parse) => {
     }
   });
 
-  return tree;
+  return annotated;
 };

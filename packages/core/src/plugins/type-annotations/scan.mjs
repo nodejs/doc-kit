@@ -1,10 +1,6 @@
 import { visit } from 'unist-util-visit';
 
-import {
-  BACKTICKS,
-  INLINE_CONTAINERS,
-  TYPE_START_PUNCTUATION,
-} from './constants.mjs';
+import { INLINE_CONTAINERS, TYPE_START_PUNCTUATION } from './constants.mjs';
 
 /**
  * Removes the indentation and block quote markers a line starts with.
@@ -73,21 +69,45 @@ const isType = content =>
   isTypeStart(content.split('\n').map(trimLineStart).join('')[0]);
 
 /**
- * Finds the offset after the code that backticks open, as braces in it are not
- * types.
+ * Whether the braces of a node are part of it, rather than types: it has no
+ * text, as code, or its text is a URL or the name of a definition.
  *
+ * @param {import('mdast').Nodes} node
  * @param {string} source
- * @param {number} start - The offset of the first backtick
- * @param {number} limit - The offset to stop at
- * @returns {number} The offset after the backticks when nothing closes them
+ * @returns {boolean}
  */
-const findCodeEnd = (source, start, limit) => {
-  const [ticks, ...runs] = source.slice(start, limit).matchAll(BACKTICKS);
+const isSyntax = ({ type, children, position, referenceType }, source) =>
+  !children?.length ||
+  // Other links start with a `[`
+  (type === 'link' && source[position.start.offset] !== '[') ||
+  (type === 'linkReference' && referenceType !== 'full');
 
-  // Only a run of the same length closes it
-  const close = runs.find(([run]) => run.length === ticks[0].length);
+/**
+ * Finds what isn't text within a node, such as code, HTML, and what other
+ * plugins add.
+ *
+ * @param {import('mdast').Parents} parent
+ * @param {string} source
+ * @returns {Generator<{ start: number, end: number }>} Offsets, in order
+ */
+const findSyntax = function* ({ children }, source) {
+  for (const child of children) {
+    // Plugins that split texts leave them without a position
+    if (child.type === 'text' || !child.position) {
+      continue;
+    }
 
-  return start + (close?.index ?? 0) + ticks[0].length;
+    const end = child.position.end.offset;
+
+    if (isSyntax(child, source)) {
+      yield { start: child.position.start.offset, end };
+    } else {
+      yield* findSyntax(child, source);
+
+      // What follows its text, such as the URL of a link
+      yield { start: child.children.at(-1).position?.end.offset ?? end, end };
+    }
+  }
 };
 
 /**
@@ -115,38 +135,50 @@ const createPointer = source => {
 
 /**
  * Finds the types of a document: balanced braces in its text that are neither
- * code, escaped, nor a template literal's `${`.
+ * escaped, nor a template literal's `${`.
  *
  * @param {string} source
- * @param {import('mdast').Root} tree - The source as parsed without its types,
- * for where its text is: what is within a paragraph doesn't change that
+ * @param {import('mdast').Root} tree - What the source parses into, types aside
  * @returns {Array<import('unist').Position>} Where each is, braces included
  */
 export const findTypes = (source, tree) => {
   const toPoint = createPointer(source);
   const types = [];
 
-  visit(tree, INLINE_CONTAINERS, ({ position }) => {
-    const limit = position.end.offset;
+  visit(tree, INLINE_CONTAINERS, node => {
+    const limit = node.position.end.offset;
+    const syntax = [...findSyntax(node, source)];
 
-    let { offset } = position.start;
+    let { offset } = node.position.start;
 
     while (offset < limit) {
-      const character = source[offset];
+      // What a type spans was part of it, rather than syntax
+      while (syntax[0]?.start < offset) {
+        syntax.shift();
+      }
 
-      const end =
-        character === '{' && source[offset - 1] !== '$'
-          ? findTypeEnd(source, offset, limit)
-          : undefined;
+      if (syntax[0]?.start === offset) {
+        offset = Math.max(syntax.shift().end, offset);
+        continue;
+      }
+
+      // An escaped brace, or a backslash that then doesn't escape one
+      if (source[offset] === '\\' && '\\{'.includes(source[offset + 1])) {
+        offset += 2;
+        continue;
+      }
+
+      // `${` is prose about template literals
+      const opens = source[offset] === '{' && source[offset - 1] !== '$';
+      const end = opens && findTypeEnd(source, offset, limit);
 
       if (end && isType(source.slice(offset + 1, end - 1))) {
         types.push({ start: toPoint(offset), end: toPoint(end) });
+
+        // Braces within a type are part of it
         offset = end;
-      } else if (character === '`') {
-        offset = findCodeEnd(source, offset, limit);
       } else {
-        // An escaped character is skipped too
-        offset += character === '\\' ? 2 : 1;
+        offset++;
       }
     }
   });

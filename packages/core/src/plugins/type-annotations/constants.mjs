@@ -5,9 +5,6 @@ export const INLINE_CONTAINERS = ['paragraph', 'heading', 'tableCell'];
 // `$foo`, `(a) => b`, `[a, b]`, `{a: b}`, `<T>() => T`, `'a'`, `-1`, `| a`, `\[]`
 export const TYPE_START_PUNCTUATION = new Set('_$([{<\'"`-&|\\');
 
-// The backticks around code
-export const BACKTICKS = /`+/g;
-
 // The punctuation hidden from the parser: all but `\` and `|`, for tables
 export const PUNCTUATION = /[!-/:-@[\]-`{}~]/g;
 

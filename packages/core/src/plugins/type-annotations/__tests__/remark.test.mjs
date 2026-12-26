@@ -196,6 +196,25 @@ describe('remarkTypeAnnotations', () => {
     assert.deepEqual(valuesIn('[{string}](https://a.b/{string})'), ['string']);
   });
 
+  it('keeps a reference named like a type', () => {
+    const tree = processor.parse('[{string}]\n\n[{string}]: https://a.b');
+
+    assert.equal(selectAll('linkReference', tree).length, 1);
+  });
+
+  it('leaves nothing hidden outside of texts', () => {
+    const sources = [
+      '{a} [https://a.b/{b: {c}}',
+      '[{a}]: https://a.b\ntitle {b}\n---',
+    ];
+
+    for (const source of sources) {
+      const tree = JSON.stringify(processor.parse(source));
+
+      assert.doesNotMatch(tree, /[\ue000-\ue07f\u2e28\u2e29]/, source);
+    }
+  });
+
   it('finds types after code blocks', () => {
     const blocks = [
       '```js\nlet a = `{b}`;\n````',
