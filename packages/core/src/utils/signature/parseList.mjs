@@ -1,4 +1,3 @@
-import { leftHandAssign } from '#utils/generators.mjs';
 import { QUERIES, UNIST } from '#utils/queries/index.mjs';
 import { transformNodesToString } from '#utils/unist.mjs';
 
@@ -7,7 +6,6 @@ import {
   LEADING_HYPHEN,
   NAME_EXPRESSION,
 } from './constants.mjs';
-import parseSignature from './parseSignature.mjs';
 
 /**
  * Extracts and removes a specific pattern from a text string while storing the result in a key of the `current` object.
@@ -17,7 +15,7 @@ import parseSignature from './parseSignature.mjs';
  * @param {Object} current
  * @returns {string}
  */
-export const extractPattern = (text, pattern, key, current) => {
+const extractPattern = (text, pattern, key, current) => {
   const match = text.match(pattern)?.[1]?.trim().replace(/\.$/, '');
 
   if (!match) {
@@ -81,54 +79,4 @@ export function parseListItem(child) {
   }
 
   return current;
-}
-
-/**
- * Parses a list of nodes and updates the corresponding section object with the extracted information.
- * Handles different section types such as methods, properties, and events differently.
- * @param {{ [key: string]: unknown }} section - The section object to populate with the parsed values
- * @param {import('@types/mdast').RootContent[]} nodes
- */
-export function parseList(section, nodes) {
-  const listIdx = nodes.findIndex(UNIST.isStronglyTypedList);
-  const list = nodes[listIdx];
-
-  const values = list ? list.children.map(parseListItem) : [];
-
-  let removeList = true;
-
-  // Update the section based on its type and parsed values
-  switch (section.type) {
-    case 'ctor':
-      // Constructors are their own signatures
-      leftHandAssign(section, parseSignature(section.textRaw, values));
-      break;
-
-    case 'classMethod':
-    case 'method':
-      // For methods and constructors, parse and attach signatures
-      section.signatures = [parseSignature(section.textRaw, values)];
-      break;
-
-    case 'property':
-      // For properties, update type and other details if values exist
-      if (values.length) {
-        delete values[0].name;
-
-        Object.assign(section, values[0]);
-      }
-      break;
-
-    case 'event':
-      // For events, assign parsed values as parameters
-      section.params = values;
-      break;
-
-    default:
-      removeList = false;
-  }
-
-  if (removeList && list) {
-    nodes.splice(listIdx, 1);
-  }
 }

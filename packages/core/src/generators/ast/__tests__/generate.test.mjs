@@ -32,7 +32,7 @@ const file = async (name, content) => {
 
 // Runs a single file through `processChunk` and returns its result entry.
 const process = async tuple => {
-  const [result] = await processChunk([tuple], [0]);
+  const [result] = await processChunk([tuple]);
   return result;
 };
 
@@ -205,12 +205,11 @@ describe('processChunk', () => {
   });
 
   describe('chunking', () => {
-    it('only processes the requested indices', async () => {
+    it('processes every file of the chunk, in order', async () => {
       const a = await file('a.md', '# A\n');
-      const b = await file('b.md', '# B\n');
       const c = await file('c.md', '# C\n');
 
-      const results = await processChunk([a, b, c], [0, 2]);
+      const results = await processChunk([a, c]);
 
       assert.strictEqual(results.length, 2);
       assert.strictEqual(results[0].path, '/a');
@@ -316,7 +315,7 @@ describe('generate', () => {
           for await (const files of batches) {
             parsed.push(...files.map(([path]) => path.split('/').at(-1)));
 
-            yield await processChunk(files, [...files.keys()]);
+            yield await processChunk(files);
           }
         },
       };

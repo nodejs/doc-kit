@@ -81,7 +81,7 @@ describe('jsx-ast generate', () => {
     await setConfig({ target: ['jsx-ast'] });
 
     const fs = createEntry('fs', 'File system');
-    const [page] = await processChunk([{ head: fs, entries: [fs] }], [0]);
+    const [page] = await processChunk([{ head: fs, entries: [fs] }]);
 
     assert.equal(page.data.api, 'fs');
     assert.equal('sectionEntries' in page, false);
@@ -268,7 +268,7 @@ describe('jsx-ast generate', () => {
     const fs = createEntry('fs', 'File system');
     const before = structuredClone(fs);
 
-    await processChunk([{ head: fs, entries: [fs] }], [0]);
+    await processChunk([{ head: fs, entries: [fs] }]);
 
     assert.deepEqual(fs, before);
   });

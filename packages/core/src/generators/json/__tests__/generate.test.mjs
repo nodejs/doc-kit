@@ -313,7 +313,7 @@ describe('json', () => {
           for await (const items of batches) {
             built.push(...items.map(({ head }) => head.api));
 
-            yield await processChunk(items, [...items.keys()], dependencies);
+            yield await processChunk(items, dependencies);
           }
         },
       };

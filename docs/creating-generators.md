@@ -193,9 +193,10 @@ export default {
 - `writeJSON(file, value[, minify])` writes a value as JSON, indented unless
   `minify` is `true`.
 
-`output` is `undefined` when no output directory is given, which is why the
-built-in generators check it before writing. To copy static files that ship
-with your module, use `cp()` from `node:fs/promises`:
+`output` defaults to `out`. A configuration can set it to `null` to get the
+results without any file, which is why the built-in generators check it before
+writing. To copy static files that ship with your module, use `cp()` from
+`node:fs/promises`:
 
 ```mjs
 await cp(new URL('./assets', import.meta.url), join(output, 'assets'), {
@@ -295,9 +296,8 @@ export default {
   hasParallelProcessor: true,
 
   // Runs in a worker thread, once per chunk of entries
-  async processChunk(input, itemIndices, { marker }) {
-    return itemIndices
-      .map(index => input[index])
+  async processChunk(entries, { marker }) {
+    return entries
       .filter(entry => entry.stability?.data.index === '1')
       .map(entry => `${marker} ${entry.heading.data.name} (${entry.api})`);
   },
@@ -310,7 +310,6 @@ export default {
       lines.push(...chunk);
     }
 
-    // Chunks arrive in the order they finish
     lines.sort();
 
     await writeFile(join(output, 'experimental.md'), lines.join('\n'));
@@ -322,13 +321,11 @@ Filtering entries is light work, but heavier work takes the same shape.
 
 - `worker.stream(items, deps)` splits `items` into chunks of
   [`chunkSize`](./configuration.md#execution-options) items (10 by default),
-  runs them on up to `threads` workers, and yields each chunk's result as it
-  finishes, in the order they finish. Every `processChunk` call gets `deps`.
-- `processChunk(input, itemIndices, deps)` processes the items at
-  `itemIndices` and resolves to an array of results. Read each item as
-  `input[index]`: in a worker, `input` holds only the chunk's items, but with
-  one thread, or two items or fewer, `processChunk` runs on the main thread
-  with the whole input.
+  runs them on up to `threads` workers, and yields the chunks' results in the
+  order of the items. Every `processChunk` call gets `deps`.
+- `processChunk(items, deps)` processes the items of one chunk and resolves
+  to an array of results. With one thread, or two items or fewer, it runs on
+  the main thread.
 - The items, `deps`, the results, and the generator's configuration section
   are copied between threads with the
   [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm).
@@ -356,9 +353,8 @@ export default {
 
   hasParallelProcessor: true,
 
-  async processChunk(input, itemIndices, { marker }) {
-    return itemIndices
-      .map(index => input[index])
+  async processChunk(entries, { marker }) {
+    return entries
       .filter(entry => entry.stability?.data.index === '1')
       .map(entry => `${marker} ${entry.heading.data.name} (${entry.api})`);
   },
@@ -378,7 +374,7 @@ hands that array to every generator reading from it:
 - Each value it yields must be an array, whose items are appended to the
   output.
 - The output keeps the order the values were yielded in, which for
-  `worker.stream()` is the order the chunks finished in.
+  `worker.stream()` is the order of the items it was given.
 - The generators reading from it start when the stream ends, with the
   complete output, unless they read the stream as it comes.
 

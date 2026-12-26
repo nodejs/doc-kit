@@ -23,18 +23,6 @@ export const blocksToMarkdown = (nodes, mdx = false) => {
 };
 
 /**
- * Serialises phrasing (inline) nodes back to Markdown.
- *
- * @param {Array<import('mdast').PhrasingContent>} nodes
- * @param {boolean} [mdx] Whether the nodes come from an MDX document
- * @returns {string}
- */
-export const inlineToMarkdown = (nodes, mdx) =>
-  nodes.length === 0
-    ? ''
-    : blocksToMarkdown([createTree('paragraph', nodes)], mdx);
-
-/**
  * Collects the fenced code blocks of a body
  *
  * @param {Array<import('mdast').RootContent>} nodes

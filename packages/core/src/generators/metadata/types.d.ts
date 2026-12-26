@@ -1,10 +1,20 @@
 import type { Root, Node, Data, Blockquote, Heading } from 'mdast';
 import type { Position } from 'unist';
 
+import type { ParsedDocument } from '../ast/types';
+
 export type Generator = GeneratorMetadata<
   {},
-  Generate<AsyncIterable<Array<Root>>, AsyncGenerator<MetadataEntry>>,
-  ProcessChunk<Root, Array<Array<MetadataEntry>>, Record<string, string>>
+  Generate<
+    AsyncIterable<Array<ParsedDocument>>,
+    AsyncGenerator<Array<MetadataEntry>>
+  >,
+  // Its dependencies are the type map
+  ProcessChunk<
+    ParsedDocument,
+    Array<Array<MetadataEntry>>,
+    Record<string, string>
+  >
 >;
 
 /**

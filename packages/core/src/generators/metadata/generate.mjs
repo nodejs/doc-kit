@@ -8,19 +8,13 @@ import { loadFromURL } from '#utils/loaders.mjs';
  *
  * @type {import('./types').Generator['processChunk']}
  */
-export async function processChunk(fullInput, itemIndices, typeMap) {
+export async function processChunk(documents, typeMap) {
   // Loaded on first use rather than with the generator, so the main thread,
   // which never parses, does not load the TypeScript parser (~40MB of WASM)
   const { parseApiDoc } = await import('./utils/parse.mjs');
 
-  const results = [];
-
   // One list of entries per file, so each file's result can be stored
-  for (const idx of itemIndices) {
-    results.push(parseApiDoc(fullInput[idx], typeMap));
-  }
-
-  return results;
+  return documents.map(document => parseApiDoc(document, typeMap));
 }
 
 /**

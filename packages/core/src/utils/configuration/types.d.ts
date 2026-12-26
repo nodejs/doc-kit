@@ -5,11 +5,9 @@ import type { ReleaseEntry } from '#parsers/types';
 export type Configuration = {
   global: GlobalConfiguration;
 
-  // A list of generators to be used in the API doc generation process;
-  // This is considered a "sorted" list of generators, in the sense that
-  // if the last entry of this list contains a generated value, we will return
-  // the value of the last generator in the list, if any.
-  target: Array<keyof AvailableGenerators>;
+  // The generators to run: built-in names or import specifiers. A run
+  // resolves to the results of each, in this order.
+  target: Array<keyof AvailableGenerators | (string & {})>;
 
   // The number of threads the process is allowed to use
   threads: number;
@@ -24,8 +22,9 @@ export type Configuration = {
   // Reuses what the previous build into the same output produced
   experimentalIncremental: boolean;
 } & {
-  [K in keyof AllGenerators]: GlobalConfiguration &
-    AllGenerators[K]['defaultConfiguration'];
+  // The section of each generator: its own options, and the global ones it
+  // doesn't set itself
+  [K in keyof AllGenerators]?: GlobalConfiguration & Record<string, any>;
 };
 
 export type GlobalConfiguration = {
@@ -65,7 +64,8 @@ export type GlobalConfiguration = {
 
   // The base URL of the published site; templates referencing `{baseURL}`
   // (e.g. sitemap and llms-txt page URLs) need it to produce absolute URLs
-  baseURL?: string | URL;
+  // A string, as the configuration is copied to worker threads
+  baseURL?: string;
 
   // Git ref (i.e. HEAD)
   ref: string;

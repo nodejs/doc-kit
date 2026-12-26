@@ -8,53 +8,19 @@ const parallelLogger = logger.child('parallel');
 /**
  * Splits items into chunks of specified size.
  *
- * @param {number} count - Total number of items
+ * @template T
+ * @param {T[]} items - The items to split
  * @param {number} size - Maximum items per chunk
- * @returns {number[][]} Array of index arrays for each chunk
+ * @returns {T[][]} The chunks
  */
-const createChunks = (count, size) => {
+const createChunks = (items, size) => {
   const chunks = [];
 
-  for (let i = 0; i < count; i += size) {
-    chunks.push(
-      Array.from({ length: Math.min(size, count - i) }, (_, j) => i + j)
-    );
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
   }
 
   return chunks;
-};
-
-/**
- * Prepares task data for a chunk, slicing input to only include relevant items.
- *
- * @param {unknown[]} fullInput - Full input array
- * @param {number[]} indices - Indices to process
- * @param {Object} extra - Stuff to pass to the worker
- * @param {import('../utils/configuration/types').Configuration} configuration - Serialized options
- * @param {string} generatorSpecifier - Resolved specifier of the generator
- * @param {string} generatorName - Name of the generator
- * @returns {ParallelTaskOptions} Task data for Piscina
- */
-const createTask = (
-  fullInput,
-  indices,
-  extra,
-  configuration,
-  generatorSpecifier,
-  generatorName
-) => {
-  return {
-    generatorSpecifier,
-    // Only send the items needed for this chunk (reduces serialization overhead)
-    input: indices.map(i => fullInput[i]),
-    // Remap indices to 0-based for the sliced array
-    itemIndices: indices.map((_, i) => i),
-    extra,
-    // Only pass the needed configuration to this generator
-    configuration: {
-      [generatorName]: configuration[generatorName],
-    },
-  };
 };
 
 /**
@@ -102,13 +68,13 @@ export default function createParallelWorker(
       let distributed = 0;
 
       /**
-       * Splits a batch into chunks of indices.
+       * Splits a batch into chunks.
        *
        * @param {T[]} batch
-       * @returns {number[][]}
+       * @returns {T[][]}
        */
       const distribute = batch => {
-        const chunks = createChunks(batch.length, chunkSize);
+        const chunks = createChunks(batch, chunkSize);
 
         distributed += chunks.length;
 
@@ -123,8 +89,8 @@ export default function createParallelWorker(
       // On this thread, one chunk at a time, so their work isn't all held at once
       if (threads <= 1 || (!streamed && items.length <= 2)) {
         for await (const batch of batches) {
-          for (const indices of distribute(batch)) {
-            yield await generator.processChunk(batch, indices, extra);
+          for (const chunk of distribute(batch)) {
+            yield await generator.processChunk(chunk, extra);
           }
         }
 
@@ -153,7 +119,7 @@ export default function createParallelWorker(
        * @param {T[]} batch
        */
       const enqueue = async batch => {
-        for (const indices of distribute(batch)) {
+        for (const chunk of distribute(batch)) {
           while (running >= limit) {
             room = Promise.withResolvers();
 
@@ -162,9 +128,13 @@ export default function createParallelWorker(
 
           running++;
 
-          const task = pool.run(
-            createTask(batch, indices, extra, configuration, specifier, name)
-          );
+          const task = pool.run({
+            generatorSpecifier: specifier,
+            input: chunk,
+            extra,
+            // Only pass the needed configuration to this generator
+            configuration: { [name]: configuration[name] },
+          });
 
           tasks.push(
             task
