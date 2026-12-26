@@ -1,5 +1,10 @@
-// Finds the types of Markdown source, before it is parsed
-import { TYPE_START_PUNCTUATION } from './constants.mjs';
+import { visit } from 'unist-util-visit';
+
+import {
+  BACKTICKS,
+  INLINE_CONTAINERS,
+  TYPE_START_PUNCTUATION,
+} from './constants.mjs';
 
 /**
  * Removes the indentation and block quote markers a line starts with.
@@ -7,7 +12,7 @@ import { TYPE_START_PUNCTUATION } from './constants.mjs';
  * @param {string} line
  * @returns {string}
  */
-const trimLineStart = line => {
+export const trimLineStart = line => {
   let text = line.trimStart();
 
   while (text.startsWith('>')) {
@@ -22,12 +27,13 @@ const trimLineStart = line => {
  *
  * @param {string} source
  * @param {number} start - The offset of its `{`
- * @returns {number} `Infinity` when nothing closes it
+ * @param {number} limit - The offset to stop at
+ * @returns {number | undefined} Nothing when it is not closed
  */
-const findTypeEnd = (source, start) => {
+const findTypeEnd = (source, start, limit) => {
   let depth = 0;
 
-  for (let offset = start; offset < source.length; offset++) {
+  for (let offset = start; offset < limit; offset++) {
     if (source[offset] === '{') {
       depth++;
     } else if (source[offset] === '}') {
@@ -39,7 +45,7 @@ const findTypeEnd = (source, start) => {
     }
   }
 
-  return Infinity;
+  return undefined;
 };
 
 /**
@@ -58,50 +64,30 @@ const isTypeStart = (character = '') =>
   TYPE_START_PUNCTUATION.has(character);
 
 /**
- * Whether what is between two braces is a type: it starts like one, and stays
- * within its paragraph.
+ * Whether what is between two braces is a type, from how it starts.
  *
  * @param {string} content
  * @returns {boolean}
  */
-const isType = content => {
-  const lines = content.split('\n').map(trimLineStart);
-
-  return lines.slice(1, -1).every(Boolean) && isTypeStart(lines.join('')[0]);
-};
+const isType = content =>
+  isTypeStart(content.split('\n').map(trimLineStart).join('')[0]);
 
 /**
  * Finds the offset after the code that backticks open, as braces in it are not
- * types. Only a fence, of three or more, goes over a blank line.
+ * types.
  *
  * @param {string} source
  * @param {number} start - The offset of the first backtick
- * @returns {number} The offset after the opening backticks when nothing closes them
+ * @param {number} limit - The offset to stop at
+ * @returns {number} The offset after the backticks when nothing closes them
  */
-const findCodeEnd = (source, start) => {
-  let open = start;
-
-  while (source[open] === '`') {
-    open++;
-  }
-
-  const ticks = source.slice(start, open);
-
-  let close = source.indexOf(ticks, open);
+const findCodeEnd = (source, start, limit) => {
+  const [ticks, ...runs] = source.slice(start, limit).matchAll(BACKTICKS);
 
   // Only a run of the same length closes it
-  while (close !== -1 && source[close + ticks.length] === '`') {
-    while (source[close] === '`') {
-      close++;
-    }
+  const close = runs.find(([run]) => run.length === ticks[0].length);
 
-    close = source.indexOf(ticks, close);
-  }
-
-  const lines = source.slice(open, close).split('\n').slice(1, -1);
-  const closes = ticks.length > 2 || lines.map(trimLineStart).every(Boolean);
-
-  return close !== -1 && closes ? close + ticks.length : open;
+  return start + (close?.index ?? 0) + ticks[0].length;
 };
 
 /**
@@ -128,30 +114,42 @@ const createPointer = source => {
 };
 
 /**
- * Finds the types of Markdown source: balanced braces that are neither code,
- * escaped, nor a template literal's `${`.
+ * Finds the types of a document: balanced braces in its text that are neither
+ * code, escaped, nor a template literal's `${`.
  *
  * @param {string} source
+ * @param {import('mdast').Root} tree - The source as parsed without its types,
+ * for where its text is: what is within a paragraph doesn't change that
  * @returns {Array<import('unist').Position>} Where each is, braces included
  */
-export const findTypes = source => {
+export const findTypes = (source, tree) => {
   const toPoint = createPointer(source);
   const types = [];
 
-  for (let offset = 0; offset < source.length; offset++) {
-    if (source[offset] === '\\') {
-      offset++;
-    } else if (source[offset] === '`') {
-      offset = findCodeEnd(source, offset) - 1;
-    } else if (source[offset] === '{' && source[offset - 1] !== '$') {
-      const end = findTypeEnd(source, offset);
+  visit(tree, INLINE_CONTAINERS, ({ position }) => {
+    const limit = position.end.offset;
 
-      if (end !== Infinity && isType(source.slice(offset + 1, end - 1))) {
+    let { offset } = position.start;
+
+    while (offset < limit) {
+      const character = source[offset];
+
+      const end =
+        character === '{' && source[offset - 1] !== '$'
+          ? findTypeEnd(source, offset, limit)
+          : undefined;
+
+      if (end && isType(source.slice(offset + 1, end - 1))) {
         types.push({ start: toPoint(offset), end: toPoint(end) });
-        offset = end - 1;
+        offset = end;
+      } else if (character === '`') {
+        offset = findCodeEnd(source, offset, limit);
+      } else {
+        // An escaped character is skipped too
+        offset += character === '\\' ? 2 : 1;
       }
     }
-  }
+  });
 
   return types;
 };

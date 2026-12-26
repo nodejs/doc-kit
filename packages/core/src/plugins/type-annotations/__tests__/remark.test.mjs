@@ -192,6 +192,31 @@ describe('remarkTypeAnnotations', () => {
     });
   });
 
+  it('finds types in the text of a link', () => {
+    assert.deepEqual(valuesIn('[{string}](https://a.b/{string})'), ['string']);
+  });
+
+  it('finds types after code blocks', () => {
+    const blocks = [
+      '```js\nlet a = `{b}`;\n````',
+      '~~~\nif (a) {\n~~~',
+      '    if (a) { `',
+    ];
+
+    for (const block of blocks) {
+      assert.deepEqual(valuesIn(`${block}\n\nA {string} }`), ['string'], block);
+    }
+  });
+
+  it('keeps the blocks that braces would span', () => {
+    const tree = processor.parse('- {a\n- b} c\n\n# {d\n# e} f');
+
+    assert.deepEqual(
+      tree.children.map(({ type }) => type),
+      ['list', 'heading', 'heading']
+    );
+  });
+
   it('does not match inside bare URLs', () => {
     assert.deepEqual(
       valuesIn('https://nodejs.org/{a} and <https://nodejs.org/{b}> {string}'),

@@ -80,27 +80,29 @@ export type GlobalConfiguration = {
 // declaring it), alone or with its options
 export type PluginEntry = string | [specifier: string, options?: unknown];
 
-export type MarkdownConfiguration = {
-  // The plugin parsing Markdown documents, in place of satteri
-  parser?: string;
-
+// The plugins of a Markdown pipeline
+export type PluginLists<Entry> = {
   // remark plugins, run on Markdown syntax trees
-  remarkPlugins: Array<PluginEntry>;
+  remarkPlugins: Array<Entry>;
 
   // rehype plugins, run on HTML syntax trees
-  rehypePlugins: Array<PluginEntry>;
+  rehypePlugins: Array<Entry>;
 
   // recma plugins, run on JavaScript syntax trees
-  recmaPlugins: Array<PluginEntry>;
+  recmaPlugins: Array<Entry>;
 };
 
-// A generator's Markdown pipeline, where each list takes the configured
-// plugins in place of its `'...'`
-export type MarkdownPipeline = {
-  [List in keyof Omit<MarkdownConfiguration, 'parser'>]?: Array<
-    PluginEntry | 'parser' | '...'
-  >;
-} & { parser?: string };
+export type MarkdownConfiguration = PluginLists<PluginEntry> & {
+  // The module specifier of the remark plugin parsing Markdown documents
+  parser?: string;
+};
+
+// A generator's Markdown pipeline, whose lists take the configured plugins in
+// place of `'...'`, and the parser, its own by default, in place of `'parser'`
+export type MarkdownPipeline = Partial<
+  PluginLists<PluginEntry | '...' | 'parser'>
+> &
+  Pick<MarkdownConfiguration, 'parser'>;
 
 // The options of the `generate` command, as the command line gives them:
 // what createRunConfiguration() merges over the configuration file
