@@ -571,7 +571,7 @@ describe('web generate', () => {
       html,
       /<link rel="stylesheet" crossorigin href="\.\/custom\/index\.css" \/>/
     );
-    assert.deepStrictEqual(calls, ['compile', 'server', 'client']);
+    assert.deepStrictEqual(calls, ['server', 'client', 'compile']);
   });
 
   describe('with the manifest', () => {
@@ -592,7 +592,7 @@ describe('web generate', () => {
     });
 
     it(
-      'bundles once the manifest arrives, and compiles each page as it arrives',
+      'bundles once the manifest arrives, then compiles each page as it arrives',
       // The input waits for the bundles
       { timeout: 10_000 },
       async context => {
@@ -616,9 +616,9 @@ describe('web generate', () => {
         await generatePages(input());
 
         assert.deepStrictEqual(calls, [
-          'zlib.jsx',
           'server',
           'client',
+          'zlib.jsx',
           'fs.jsx',
           'index.jsx',
         ]);
@@ -680,7 +680,7 @@ describe('web generate', () => {
         const after = await listBuildDirectories();
         const pages = await readPages(output);
 
-        assert.deepStrictEqual(calls, ['zlib.jsx', 'server', 'client']);
+        assert.deepStrictEqual(calls, ['server', 'client']);
         assert.deepStrictEqual(
           after.filter(name => !before.includes(name)),
           []
@@ -780,7 +780,10 @@ describe('web generate', () => {
       );
 
     it('renders nothing the second time and leaves every page alone', async context => {
-      const { output } = await createTestConfiguration(context);
+      const { config, output } = await createTestConfiguration(context);
+      const calls = [];
+
+      config.html.bundler = createRecordingBundler(calls);
 
       const parts = await buildPages([
         createEntry('fs', 'File system'),
@@ -800,9 +803,12 @@ describe('web generate', () => {
       const pageFiles = files.filter(file => file.endsWith('.html'));
       const before = await mtimes(output, pageFiles);
 
+      calls.length = 0;
+
       const second = await build(pages, output);
 
       assert.deepEqual(second.rendered, []);
+      assert.deepEqual(calls, ['server', 'client']);
       assert.deepEqual(await mtimes(output, pageFiles), before);
 
       assert.ok(files.includes('fs.html'));
@@ -843,6 +849,25 @@ describe('web generate', () => {
         await readFile(join(output, 'combined.html'), 'utf8'),
         /More about zlib/
       );
+    });
+
+    it('compiles what a composed page imports, however deep', async context => {
+      const { output } = await createTestConfiguration(context);
+
+      const parts = await buildPages([createEntry('fs', 'File system')]);
+      const inner = createComposedPage(parts);
+      const outer = {
+        ...createComposedPage([inner]),
+        data: createSyntheticHead('outer', 'Outer'),
+      };
+      const pages = [...parts, inner, outer];
+
+      await build(pages, output);
+      await rm(join(output, 'outer.html'));
+
+      const { rendered } = await build(pages, output);
+
+      assert.deepEqual(rendered, ['outer.html']);
     });
 
     it('renders every page again when the page set changes', async context => {

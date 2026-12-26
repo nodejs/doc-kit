@@ -26,10 +26,10 @@ const htmlLogger = logger.child('html');
  * page's head. The site is then built in pieces that are each as small as they
  * can be:
  *
- * 1. Each page's program is compiled (JSX to a plain module) and written to a
- * temporary directory as it arrives, so no page is held longer than that.
- * 2. Once the manifest arrives, the component library is bundled once, for the
+ * 1. Once the manifest arrives, the component library is bundled once, for the
  * server, and the client assets once; every page loads the same ones.
+ * 2. Each page that has to be rendered is compiled (JSX to a plain module) and
+ * written to a temporary directory.
  * 3. A composed page (with `parts`, which come before it) imports their
  * compiled programs, so nothing is built twice.
  * 4. The worker pool imports, renders, templates, minifies and writes the
@@ -80,9 +80,9 @@ export async function generate(
 }
 
 /**
- * Compiles each page's program into `outDir` as it arrives, bundles the
- * component library and the client assets once the manifest arrives, and has
- * the worker pool render the pages as they are compiled.
+ * Bundles the component library and the client assets once the manifest
+ * arrives, then compiles the pages into `outDir` and has the worker pool
+ * render them.
  *
  * @param {Parameters<import('./types').Generator['generate']>[0]} input
  * @param {object} options
@@ -110,46 +110,62 @@ const buildSite = async (input, options) => {
   await mkdir(modulesDir);
 
   // Pages are compiled before the library is built, so they import it from
-  // this module, which re-exports it once it is. Their path to it is relative,
-  // as `outDir` differs between builds and their code is part of their key
+  // this module, which re-exports it once it is
   const libraryModule = 'page-library.mjs';
 
   // Adapters expect an empty directory, and `outDir` holds the pages
   const libraryDir = join(outDir, 'library');
 
   /**
-   * A hash of each page and its program, by `api`. A composed page's covers
-   * its parts', which come before it.
+   * A hash of each page, by `api`. A composed page's covers its parts', which
+   * come before it.
    *
    * @type {Map<string, string>}
    */
   const sources = new Map();
 
+  // The pages not compiled yet, by `api`
+  const uncompiled = new Map();
+
   /**
-   * Compiles a page's program to disk and describes it for the workers.
+   * Compiles a page's program to disk after its parts', unless it already was.
+   *
+   * @param {string} api
+   */
+  const compile = async api => {
+    const page = uncompiled.get(api);
+
+    if (!page) {
+      return;
+    }
+
+    uncompiled.delete(api);
+
+    for (const part of page.parts ?? []) {
+      await compile(part);
+    }
+
+    const program = buildPageProgram(page, `../${libraryModule}`);
+    const code = await bundler.compile(program, `${api}.jsx`);
+
+    await writeFile(join(modulesDir, moduleFileName(api)), code);
+  };
+
+  /**
+   * Describes a page for the workers.
    *
    * @param {import('./types').Page} page
-   * @returns {Promise<import('./types').PageTask>}
+   * @returns {import('./types').PageTask}
    */
-  const compile = async page => {
-    const file = join(modulesDir, moduleFileName(page.data.api));
+  const describe = page => {
+    const { data, headings, readingTime, parts = [] } = page;
+    const file = join(modulesDir, moduleFileName(data.api));
 
-    const code = await bundler.compile(
-      buildPageProgram(page, `../${libraryModule}`),
-      `${page.data.api}.jsx`
-    );
-
-    await writeFile(file, code);
-
-    const { data, headings, readingTime } = page;
+    uncompiled.set(data.api, page);
 
     sources.set(
       data.api,
-      incremental.digest(
-        page,
-        code,
-        ...(page.parts ?? []).map(api => sources.get(api))
-      )
+      incremental.digest(page, ...parts.map(api => sources.get(api)))
     );
 
     return {
@@ -213,6 +229,10 @@ const buildSite = async (input, options) => {
       });
 
       if (stale.length > 0) {
+        for (const { data } of stale) {
+          await compile(data.api);
+        }
+
         yield stale;
       }
     }
@@ -256,8 +276,8 @@ const buildSite = async (input, options) => {
   let manifest;
 
   /**
-   * Compiles each page as it arrives, and hands it over to be rendered. Its
-   * own function, so nothing holds the pages' code once it returns.
+   * Hands each page over to be rendered as it arrives. Its own function, so
+   * nothing holds the pages once it returns.
    *
    * @param {typeof input} pages
    */
@@ -276,7 +296,7 @@ const buildSite = async (input, options) => {
           continue;
         }
 
-        const task = await compile(item);
+        const task = describe(item);
 
         compiled.push(task);
         tasks.push(task);
@@ -302,7 +322,7 @@ const buildSite = async (input, options) => {
       manifest = undefined;
     }
 
-    htmlLogger.debug(`Compiled ${compiled.length} page programs`);
+    htmlLogger.debug(`Received ${compiled.length} pages`);
   } catch (error) {
     // Pages still waiting for a worker aren't written
     rendering.clear();
