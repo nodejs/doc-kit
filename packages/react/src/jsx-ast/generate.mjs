@@ -1,6 +1,6 @@
 import { isMainThread } from 'node:worker_threads';
 
-import { DISABLED_SECTION } from '@doc-kit/core/incremental/section.mjs';
+import { DISABLED_SECTION } from '@doc-kit/core/incremental/constants.mjs';
 import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { groupNodesByModule } from '@doc-kit/core/utils/generators.mjs';

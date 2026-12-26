@@ -12,6 +12,7 @@ import {
 } from '#generators/loader.mjs';
 import logger from '#logger/index.mjs';
 import { parseChangelog, parseIndex } from '#parsers/markdown.mjs';
+import { DEFAULT_MAX_THREADS } from '#threading/constants.mjs';
 import { enforceArray } from '#utils/array.mjs';
 import { leftHandAssign } from '#utils/generators.mjs';
 import { resolveSpecifier } from '#utils/loaders.mjs';
@@ -22,7 +23,6 @@ import {
 import { resolveMarkdown } from '#utils/markdown/plugins.mjs';
 import { deepMerge } from '#utils/misc.mjs';
 
-import { DEFAULT_MAX_THREADS } from '../../threading/constants.mjs';
 import { DEFAULT_CHUNK_SIZE, DEFAULT_OUTPUT_DIRECTORY } from './constants.mjs';
 
 const configExplorer = cosmiconfig('doc-kit');
@@ -35,7 +35,7 @@ const configExplorer = cosmiconfig('doc-kit');
  */
 const detectProject = () => {
   try {
-    return JSON.parse(readFileSync('package.json', 'utf-8')).name;
+    return JSON.parse(readFileSync('package.json', 'utf8')).name;
   } catch {
     return undefined;
   }
@@ -49,13 +49,11 @@ const detectProject = () => {
  */
 export const getDefaultConfig = (generators, config) =>
   [...generators.values()].reduce(
-    (acc, generator) => {
-      acc[generator.name] =
-        'defaultConfiguration' in generator
-          ? typeof generator.defaultConfiguration === 'function'
-            ? generator.defaultConfiguration(config)
-            : generator.defaultConfiguration
-          : {};
+    (acc, { name, defaultConfiguration = {} }) => {
+      acc[name] =
+        typeof defaultConfiguration === 'function'
+          ? defaultConfiguration(config)
+          : defaultConfiguration;
 
       return acc;
     },

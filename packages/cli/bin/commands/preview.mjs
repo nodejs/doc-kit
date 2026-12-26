@@ -41,7 +41,9 @@ const preview = new Command('preview')
     new Option('--host <host>', 'Host to listen on').default('localhost')
   );
 
-generateOptions.forEach(option => preview.addOption(option));
+for (const option of generateOptions) {
+  preview.addOption(option);
+}
 
 export default preview.action(
   errorWrap(async (opts, command) => {

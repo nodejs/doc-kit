@@ -5,9 +5,8 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
-const CLI = fileURLToPath(new URL('../../bin/cli.mjs', import.meta.url));
+const CLI = join(import.meta.dirname, '../../bin/cli.mjs');
 
 describe('doc-kit', () => {
   let cwd;

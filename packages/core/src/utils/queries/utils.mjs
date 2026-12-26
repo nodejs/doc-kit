@@ -1,5 +1,43 @@
-import { VALID_JAVASCRIPT_PROPERTY } from './constants.mjs';
-import { QUERIES } from './index.mjs';
+import { transformNodesToString } from '#utils/unist.mjs';
+
+import { QUERIES, VALID_JAVASCRIPT_PROPERTY } from './constants.mjs';
+
+/**
+ * @param {import('@types/mdast').Blockquote} blockquote
+ * @returns {boolean}
+ */
+export const isStabilityNode = ({ type, children }) =>
+  type === 'blockquote' &&
+  QUERIES.stabilityIndex.test(transformNodesToString(children));
+
+/**
+ * @param {import('@types/mdast').Html} html
+ * @returns {boolean}
+ */
+export const isYamlNode = ({ type, value }) =>
+  type === 'html' && QUERIES.yamlInnerContent.test(value);
+
+/**
+ * @param {import('@types/mdast').Link} link
+ * @returns {boolean}
+ */
+export const isMarkdownUrl = ({ type, url }) =>
+  type === 'link' && QUERIES.markdownUrl.test(url);
+
+/**
+ * @param {import('@types/mdast').Heading} heading
+ * @returns {boolean}
+ */
+export const isHeading = ({ type, depth }) =>
+  type === 'heading' && depth >= 1 && depth <= 5;
+
+/**
+ * @param {import('@types/mdast').LinkReference} linkReference
+ * @returns {boolean}
+ */
+export const isLinkReference = ({ type, identifier }) =>
+  (type === 'linkReference' || type === 'imageReference') &&
+  Boolean(identifier);
 
 /**
  * Inspects the first phrasing node of a paragraph and returns how confidently
@@ -60,12 +98,38 @@ export const isTypedListItem = item =>
  * 1: This is a loosely typed list
  * 2: This is a strongly typed list
  */
-export const isTypedList = list => {
-  if (!list || list.type !== 'list') {
+const getListConfidence = list => {
+  if (list?.type !== 'list') {
     return 0;
   }
 
   return getTypedConfidence(list.children?.[0]?.children?.[0]?.children?.[0]);
+};
+
+/**
+ * @param {import('@types/mdast').List} list
+ * @returns {boolean}
+ */
+export const isLooselyTypedList = list => Boolean(getListConfidence(list));
+
+/**
+ * @param {import('@types/mdast').List} list
+ * @returns {boolean}
+ */
+export const isStronglyTypedList = list => {
+  const confidence = getListConfidence(list);
+
+  if (confidence === 1) {
+    // This is a loosely typed list, but we can still check if it is strongly typed.
+    const [, secondNode, thirdNode] =
+      list.children?.[0]?.children?.[0]?.children ?? [];
+
+    return (
+      secondNode?.value?.trim() === '' && thirdNode?.type === 'typeAnnotation'
+    );
+  }
+
+  return Boolean(confidence);
 };
 
 /**

@@ -1,51 +1,22 @@
-import { strictEqual, ok } from 'node:assert';
+import { strictEqual } from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { u as createTree } from 'unist-builder';
 
-import { QUERIES, UNIST } from '../index.mjs';
+import {
+  isLooselyTypedList,
+  isStronglyTypedList,
+  isTypedListItem,
+} from '../utils.mjs';
 
-describe('QUERIES', () => {
-  describe('standardYamlFrontmatter', () => {
-    it('matches standard YAML frontmatter at the beginning of the text', () => {
-      const content = '---\nintroduced_in: v1.0.0\ntype: module\n---';
-      ok(QUERIES.standardYamlFrontmatter.test(content));
-
-      const match = QUERIES.standardYamlFrontmatter.exec(content);
-      strictEqual(match[1], 'introduced_in: v1.0.0\ntype: module');
-    });
-
-    it('matches standard YAML frontmatter with Windows line endings (CRLF)', () => {
-      const content = '---\r\nintroduced_in: v1.0.0\r\n---';
-      ok(QUERIES.standardYamlFrontmatter.test(content));
-
-      const match = QUERIES.standardYamlFrontmatter.exec(content);
-      strictEqual(match[1], 'introduced_in: v1.0.0');
-    });
-
-    it('does not match horizontal rules or dashes not at the start of the string', () => {
-      const content = '# Hello\n\n---\n\nSome text';
-      strictEqual(QUERIES.standardYamlFrontmatter.test(content), false);
-    });
-
-    it('does not match unclosed frontmatter blocks', () => {
-      const content = '---\nintroduced_in: v1.0.0\nSome text...';
-      strictEqual(QUERIES.standardYamlFrontmatter.test(content), false);
-    });
-  });
-});
-
-describe('UNIST', () => {
+describe('list predicates', () => {
   describe('isStronglyTypedList', () => {
     it('returns false for non-list nodes', () => {
-      strictEqual(
-        UNIST.isStronglyTypedList(createTree('paragraph', [])),
-        false
-      );
+      strictEqual(isStronglyTypedList(createTree('paragraph', [])), false);
     });
 
     it('returns false for empty lists', () => {
-      strictEqual(UNIST.isStronglyTypedList(createTree('list', [])), false);
+      strictEqual(isStronglyTypedList(createTree('list', [])), false);
     });
 
     const cases = [
@@ -107,23 +78,20 @@ describe('UNIST', () => {
       },
     ];
 
-    cases.forEach(({ name, node, expected }) => {
+    for (const { name, node, expected } of cases) {
       it(`returns ${expected} for ${name}`, () => {
-        strictEqual(UNIST.isStronglyTypedList(node), expected);
+        strictEqual(isStronglyTypedList(node), expected);
       });
-    });
+    }
   });
 
   describe('isLooselyTypedList', () => {
     it('returns false for non-list nodes', () => {
-      strictEqual(
-        UNIST.isStronglyTypedList(createTree('paragraph', [])),
-        false
-      );
+      strictEqual(isStronglyTypedList(createTree('paragraph', [])), false);
     });
 
     it('returns false for empty lists', () => {
-      strictEqual(UNIST.isStronglyTypedList(createTree('list', [])), false);
+      strictEqual(isStronglyTypedList(createTree('list', [])), false);
     });
 
     const cases = [
@@ -172,21 +140,21 @@ describe('UNIST', () => {
       },
     ];
 
-    cases.forEach(({ name, node, expected }) => {
+    for (const { name, node, expected } of cases) {
       it(`returns ${expected} for ${name}`, () => {
-        strictEqual(UNIST.isLooselyTypedList(node), expected);
+        strictEqual(isLooselyTypedList(node), expected);
       });
-    });
+    }
   });
 
   describe('isTypedListItem', () => {
     it('returns false for undefined/null items', () => {
-      strictEqual(UNIST.isTypedListItem(undefined), false);
-      strictEqual(UNIST.isTypedListItem(null), false);
+      strictEqual(isTypedListItem(undefined), false);
+      strictEqual(isTypedListItem(null), false);
     });
 
     it('returns false for items without children', () => {
-      strictEqual(UNIST.isTypedListItem({}), false);
+      strictEqual(isTypedListItem({}), false);
     });
 
     const cases = [
@@ -235,10 +203,10 @@ describe('UNIST', () => {
       },
     ];
 
-    cases.forEach(({ name, item, expected }) => {
+    for (const { name, item, expected } of cases) {
       it(`returns ${expected} for ${name}`, () => {
-        strictEqual(UNIST.isTypedListItem(item), expected);
+        strictEqual(isTypedListItem(item), expected);
       });
-    });
+    }
   });
 });

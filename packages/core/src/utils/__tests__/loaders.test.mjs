@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { relative, resolve } from 'node:path';
 import { describe, it, mock, afterEach } from 'node:test';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 let fileContent = 'hello from file';
 mock.module('node:fs/promises', {
@@ -93,12 +93,10 @@ describe('importFromURL', () => {
   it('should import a path relative to the working directory', async () => {
     const path = relative(
       process.cwd(),
-      fileURLToPath(new URL('../array.mjs', import.meta.url))
+      resolve(import.meta.dirname, '../array.mjs')
     );
+    const mod = await importFromURL(path);
 
-    assert.strictEqual(
-      typeof (await importFromURL(path)).enforceArray,
-      'function'
-    );
+    assert.strictEqual(typeof mod.enforceArray, 'function');
   });
 });

@@ -1,4 +1,4 @@
-import { strictEqual } from 'node:assert';
+import { strictEqual } from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { u } from 'unist-builder';
@@ -19,9 +19,9 @@ const createMockElement = (headingText, description) => ({
 });
 
 const runTests = (cases, conversionFunc) => {
-  cases.forEach(({ input, expected }) => {
+  for (const { input, expected } of cases) {
     strictEqual(conversionFunc(input), expected);
-  });
+  }
 };
 
 describe('Mandoc Conversion', () => {

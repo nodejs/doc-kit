@@ -1,4 +1,4 @@
-import { deepStrictEqual } from 'node:assert';
+import { deepStrictEqual } from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { createChannel } from '../channel.mjs';

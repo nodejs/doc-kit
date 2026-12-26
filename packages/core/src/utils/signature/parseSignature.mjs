@@ -64,10 +64,10 @@ export function parseDefaultValue(parameterName) {
 
   if (equalSignPos !== -1) {
     // We do have a default value, let's extract it
-    defaultValue = parameterName.substring(equalSignPos).trim();
+    defaultValue = parameterName.slice(equalSignPos).trim();
 
     // Let's remove the default value from the parameter name
-    parameterName = parameterName.substring(0, equalSignPos);
+    parameterName = parameterName.slice(0, equalSignPos);
   }
 
   return [parameterName, defaultValue];
@@ -113,42 +113,25 @@ export function parseParameters(declaredParameters, markdownParameters) {
   /**
    * @type {Array<import('./types.d.ts').Parameter>}
    */
-  let parameters = [];
+  const parameters = [];
 
   let optionalDepth = 0;
 
-  declaredParameters.forEach((parameterName, i) => {
-    /**
-     * @example 'length]]'
-     * @example 'arrayBuffer['
-     * @example '[sources['
-     * @example 'end'
-     */
-    parameterName = parameterName.trim();
+  for (const [i, declared] of declaredParameters.entries()) {
+    // The brackets around a parameter tell whether it, and those nested in
+    // them, are optional: `length]]`, `arrayBuffer[`, `[sources[` or `end`
+    const [declaration, depth, isOptional] = parseNameAndOptionalStatus(
+      declared.trim(),
+      optionalDepth
+    );
 
-    // We need to do three things here:
-    //  1. Determine the declared parameters' name
-    //  2. Determine if the parameter is optional
-    //  3. Determine if the parameter has a default value
+    optionalDepth = depth;
 
-    /**
-     * This will handle the first and second thing for us
-     * @type {boolean}
-     */
-    let isParameterOptional;
-    [parameterName, optionalDepth, isParameterOptional] =
-      parseNameAndOptionalStatus(parameterName, optionalDepth);
+    const [name, defaultValue] = parseDefaultValue(declaration);
 
-    /**
-     * Now let's work on the third thing
-     * @type {string | undefined}
-     */
-    let defaultValue;
-    [parameterName, defaultValue] = parseDefaultValue(parameterName);
+    const parameter = findParameter(name, i, markdownParameters);
 
-    const parameter = findParameter(parameterName, i, markdownParameters);
-
-    if (isParameterOptional) {
+    if (isOptional) {
       parameter.optional = true;
     }
 
@@ -157,14 +140,14 @@ export function parseParameters(declaredParameters, markdownParameters) {
     }
 
     parameters.push(parameter);
-  });
+  }
 
   return parameters;
 }
 
 /**
  * @param {string} textRaw Something like `new buffer.Blob([sources[, options]])`
- * @param {Array<import('./types.d.ts').ParameterList} markdownParameters The properties in the AST
+ * @param {Array<import('./types.d.ts').ParameterList>} markdownParameters The properties in the AST
  * @returns {import('./types.d.ts').MethodSignature | undefined}
  */
 export default (textRaw, markdownParameters) => {

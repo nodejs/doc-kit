@@ -98,7 +98,7 @@ describe('orama-db', () => {
     t.mock.property(config['orama-db'], 'output', output);
 
     const returned = await buildIndex(fs);
-    const written = await readFile(join(output, 'orama-db.json'), 'utf-8');
+    const written = await readFile(join(output, 'orama-db.json'), 'utf8');
 
     assert.equal(returned, undefined);
     assert.equal(written, JSON.stringify(expected, null, 2));
@@ -123,13 +123,13 @@ describe('orama-db', () => {
     const file = join(output, OUTPUT_FILE);
 
     await build(fs);
-    const written = await readFile(file, 'utf-8');
+    const written = await readFile(file, 'utf8');
 
     await build(fs);
-    const kept = await readFile(file, 'utf-8');
+    const kept = await readFile(file, 'utf8');
 
     await build([...fs, ...http]);
-    const changed = await readFile(file, 'utf-8');
+    const changed = await readFile(file, 'utf8');
 
     assert.equal(kept, written);
     assert.match(changed, /Sends a request/);

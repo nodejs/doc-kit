@@ -56,7 +56,8 @@ const createEntry = (api, name, { stabilityIndex = '2' } = {}) => {
 };
 
 const collect = async output => {
-  const items = (await Array.fromAsync(output)).flat();
+  const batches = await Array.fromAsync(output);
+  const items = batches.flat();
   const manifests = items.filter(item => 'manifest' in item);
 
   return {

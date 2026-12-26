@@ -52,7 +52,7 @@ const collectPages = async () => {
       return Promise.all(
         files.sort().map(async file => ({
           name: rename(file),
-          markdown: await readFile(join(ROOT, file), 'utf-8'),
+          markdown: await readFile(join(ROOT, file), 'utf8'),
         }))
       );
     })

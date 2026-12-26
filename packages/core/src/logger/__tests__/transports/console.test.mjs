@@ -1,4 +1,4 @@
-import { deepStrictEqual } from 'assert';
+import { deepStrictEqual } from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { LogLevel } from '../../constants.mjs';
@@ -60,7 +60,7 @@ describe('console', () => {
     ]);
   });
 
-  it('should print error messages ', t => {
+  it('should print error messages', t => {
     process.env.FORCE_COLOR = '1';
 
     t.mock.timers.enable({ apis: ['Date'] });

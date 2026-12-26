@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it, mock, beforeEach } from 'node:test';
 
+import { DISABLED_SECTION } from '../incremental/constants.mjs';
 import { loadManifest, manifestPath } from '../incremental/manifest.mjs';
-import { DISABLED_SECTION } from '../incremental/section.mjs';
 
 // Tracks how many times each synthetic generator actually executed so we can
 // assert that a shared dependency runs exactly once even after its result is
@@ -259,7 +259,7 @@ mock.module('../utils/markdown/plugins.mjs', {
   },
 });
 
-const createGenerator = (await import('../generators.mjs')).default;
+const { default: createGenerator } = await import('../generators.mjs');
 
 describe('createGenerator orchestration', () => {
   beforeEach(() => {
@@ -450,15 +450,15 @@ describe('createGenerator orchestration', () => {
   });
 
   describe('incremental building', () => {
-    const createOutput = async context => {
+    const createOutput = async t => {
       const output = await mkdtemp(join(tmpdir(), 'doc-kit-orchestrator-'));
-      context.after(() => rm(output, { recursive: true, force: true }));
+      t.after(() => rm(output, { recursive: true, force: true }));
 
       return output;
     };
 
-    it('gives each generator its section and saves the manifest after every target finishes', async context => {
-      const output = await createOutput(context);
+    it('gives each generator its section and saves the manifest after every target finishes', async t => {
+      const output = await createOutput(t);
       const { runGenerators } = createGenerator();
 
       const results = await runGenerators({
@@ -476,8 +476,8 @@ describe('createGenerator orchestration', () => {
       });
     });
 
-    it('writes no manifest when a generator fails', async context => {
-      const output = await createOutput(context);
+    it('writes no manifest when a generator fails', async t => {
+      const output = await createOutput(t);
       const { runGenerators } = createGenerator();
 
       await assert.rejects(
@@ -494,8 +494,8 @@ describe('createGenerator orchestration', () => {
       assert.equal(existsSync(manifestPath(output)), false);
     });
 
-    it('gives disabled sections and writes nothing without the flag', async context => {
-      const output = await createOutput(context);
+    it('gives disabled sections and writes nothing without the flag', async t => {
+      const output = await createOutput(t);
       const { runGenerators } = createGenerator();
 
       const results = await runGenerators({

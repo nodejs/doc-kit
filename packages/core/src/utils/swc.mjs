@@ -14,7 +14,10 @@ export const walk = (node, visitors) => {
   }
 
   if (Array.isArray(node)) {
-    node.forEach(child => walk(child, visitors));
+    for (const child of node) {
+      walk(child, visitors);
+    }
+
     return;
   }
 

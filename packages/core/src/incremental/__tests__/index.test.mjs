@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 
 import { readJSON, writeFile, writeJSON } from '#utils/file.mjs';
 
-import { STATE_DIRECTORY } from '../constants.mjs';
+import { DISABLED_SECTION, STATE_DIRECTORY } from '../constants.mjs';
 import { createIncrementalStore } from '../index.mjs';
 import {
   loadManifest,
@@ -15,11 +15,10 @@ import {
   saveManifest,
   stampOf,
 } from '../manifest.mjs';
-import { DISABLED_SECTION } from '../section.mjs';
 
-const createOutput = async context => {
+const createOutput = async t => {
   const output = await mkdtemp(join(tmpdir(), 'doc-kit-incremental-'));
-  context.after(() => rm(output, { recursive: true, force: true }));
+  t.after(() => rm(output, { recursive: true, force: true }));
 
   return output;
 };
@@ -81,12 +80,14 @@ const build = async (output, items, { generator = html, ...options } = {}) => {
 };
 
 describe('createIncrementalStore', () => {
-  it('returns the disabled section when off or without an output', async context => {
-    const output = await createOutput(context);
+  it('returns the disabled section when off or without an output', async t => {
+    const output = await createOutput(t);
     const disabled = createIncrementalStore({ enabled: false });
 
     assert.equal(await disabled.section(html, { output }), DISABLED_SECTION);
-    assert.notEqual((await open(output)).section, DISABLED_SECTION);
+    const { section } = await open(output);
+
+    assert.notEqual(section, DISABLED_SECTION);
     assert.equal(
       await createIncrementalStore({ enabled: true }).section(html, {}),
       DISABLED_SECTION
@@ -96,9 +97,9 @@ describe('createIncrementalStore', () => {
     assert.equal(existsSync(manifestPath(output)), false);
   });
 
-  it('keeps the entries of generators that did not run, one manifest per output', async context => {
-    const output = await createOutput(context);
-    const other = await createOutput(context);
+  it('keeps the entries of generators that did not run, one manifest per output', async t => {
+    const output = await createOutput(t);
+    const other = await createOutput(t);
 
     await saveManifest(output, {
       json: { j: { 'a.json': '1:1' } },
@@ -107,9 +108,13 @@ describe('createIncrementalStore', () => {
 
     const store = createIncrementalStore({ enabled: true });
 
-    (await store.section(html, { output })).record('x', 'b.html');
-    (await store.section({ name: 'sitemap' }, { output })).record('x', 's.xml');
-    (await store.section(html, { output: other })).record('x', 'c.html');
+    const htmlSection = await store.section(html, { output });
+    const sitemapSection = await store.section({ name: 'sitemap' }, { output });
+    const otherSection = await store.section(html, { output: other });
+
+    htmlSection.record('x', 'b.html');
+    sitemapSection.record('x', 's.xml');
+    otherSection.record('x', 'c.html');
 
     assert.equal(
       await store.section(html, { output }),
@@ -133,8 +138,8 @@ describe('createIncrementalStore', () => {
 });
 
 describe('partition', () => {
-  it('treats an item as fresh when the files its key wrote are as the build left them', async context => {
-    const output = await createOutput(context);
+  it('treats an item as fresh when the files its key wrote are as the build left them', async t => {
+    const output = await createOutput(t);
     const a = { id: 'a' };
     const b = { id: 'b' };
 
@@ -144,7 +149,7 @@ describe('partition', () => {
     await write(output, [a]);
     await first.store.save();
 
-    const recorded = (await loadManifest(output)).html;
+    const { html: recorded } = await loadManifest(output);
 
     assert.match(Object.keys(recorded)[0], /^[0-9a-f]{32}$/);
     assert.deepEqual(
@@ -161,7 +166,9 @@ describe('partition', () => {
 
     await second.store.save();
 
-    assert.deepEqual((await loadManifest(output)).html, recorded);
+    const reloaded = await loadManifest(output);
+
+    assert.deepEqual(reloaded.html, recorded);
 
     // The same item keyed differently, or with its file gone, is stale
     const third = await open(output);
@@ -178,8 +185,8 @@ describe('partition', () => {
     assert.deepEqual(fourth.section.partition([a], { files }), [a]);
   });
 
-  it('treats an item as stale when its file changed since the build', async context => {
-    const output = await createOutput(context);
+  it('treats an item as stale when its file changed since the build', async t => {
+    const output = await createOutput(t);
     const a = { id: 'a' };
 
     const first = await open(output);
@@ -194,8 +201,8 @@ describe('partition', () => {
     assert.deepEqual(second.section.partition([a], { files }), [a]);
   });
 
-  it('salts keys with the configuration, minus omitted keys, and the computed parts', async context => {
-    const output = await createOutput(context);
+  it('salts keys with the configuration, minus omitted keys, and the computed parts', async t => {
+    const output = await createOutput(t);
     const a = { id: 'a' };
 
     const first = await open(output, { title: 'A', input: 'x' });
@@ -223,8 +230,8 @@ describe('partition', () => {
     await DISABLED_SECTION.salt(() => assert.fail('computed'));
   });
 
-  it('removes the files the previous build recorded and this one did not', async context => {
-    const output = await createOutput(context);
+  it('removes the files the previous build recorded and this one did not', async t => {
+    const output = await createOutput(t);
 
     for (const file of ['kept.html', 'stale.html', 'api/fs/old.html']) {
       await writeFile(join(output, file), file);
@@ -249,13 +256,15 @@ describe('partition', () => {
     assert.equal(existsSync(join(output, 'stale.html')), false);
     assert.equal(existsSync(join(output, 'api')), false);
 
-    assert.deepEqual((await loadManifest(output)).html, {
+    const manifest = await loadManifest(output);
+
+    assert.deepEqual(manifest.html, {
       label: await stamped(output, 'kept.html'),
     });
   });
 
-  it('leaves alone a file it no longer writes that changed since the build', async context => {
-    const output = await createOutput(context);
+  it('leaves alone a file it no longer writes that changed since the build', async t => {
+    const output = await createOutput(t);
 
     await writeFile(join(output, 'untouched.html'), 'as built');
     await writeFile(join(output, 'changed.html'), 'as built');
@@ -281,8 +290,8 @@ describe('reuse', () => {
   const b = { id: 'b' };
   const c = { id: 'c' };
 
-  it('makes only what the previous build did not store, in input order', async context => {
-    const output = await createOutput(context);
+  it('makes only what the previous build did not store, in input order', async t => {
+    const output = await createOutput(t);
 
     const first = await build(output, [a, c]);
 
@@ -302,22 +311,26 @@ describe('reuse', () => {
     assert.deepEqual(second.results, [{ id: 'A' }, { id: 'B' }, { id: 'C' }]);
   });
 
-  it('removes stored results that are no longer used', async context => {
-    const output = await createOutput(context);
+  it('removes stored results that are no longer used', async t => {
+    const output = await createOutput(t);
     const stored = join(output, STATE_DIRECTORY, 'html');
 
     await build(output, [a, b]);
-    assert.equal((await readdir(stored)).length, 2);
+    const before = await readdir(stored);
+
+    assert.equal(before.length, 2);
 
     await build(output, [a]);
-    assert.equal((await readdir(stored)).length, 1);
+    const after = await readdir(stored);
+
+    assert.equal(after.length, 1);
 
     await build(output, []);
     assert.deepEqual(await readdir(stored), []);
   });
 
-  it('makes a result again when the stored one cannot be loaded', async context => {
-    const output = await createOutput(context);
+  it('makes a result again when the stored one cannot be loaded', async t => {
+    const output = await createOutput(t);
     const stored = join(output, STATE_DIRECTORY, 'html');
 
     await build(output, [a, b]);
@@ -332,8 +345,8 @@ describe('reuse', () => {
     assert.deepEqual(results, [{ id: 'A' }, { id: 'B' }]);
   });
 
-  it('loads a lazy field once it is read', async context => {
-    const output = await createOutput(context);
+  it('loads a lazy field once it is read', async t => {
+    const output = await createOutput(t);
     const stored = join(output, STATE_DIRECTORY, 'html');
 
     await build(output, [a], { lazy: 'id' });
@@ -349,8 +362,8 @@ describe('reuse', () => {
     assert.throws(() => unread.results[0].id, { code: 'ENOENT' });
   });
 
-  it('makes a result again when the file of its lazy field is gone', async context => {
-    const output = await createOutput(context);
+  it('makes a result again when the file of its lazy field is gone', async t => {
+    const output = await createOutput(t);
     const stored = join(output, STATE_DIRECTORY, 'html');
 
     await build(output, [a], { lazy: 'id' });
@@ -370,8 +383,8 @@ describe('reuse', () => {
     assert.deepEqual(results, [{ id: 'A' }]);
   });
 
-  it('applies `lazy` to its own call only', async context => {
-    const output = await createOutput(context);
+  it('applies `lazy` to its own call only', async t => {
+    const output = await createOutput(t);
 
     const always = result =>
       async function* (stale) {
@@ -398,8 +411,8 @@ describe('reuse', () => {
     assert.deepEqual(await run(), first);
   });
 
-  it('reuses the results an interrupted build stored', async context => {
-    const output = await createOutput(context);
+  it('reuses the results an interrupted build stored', async t => {
+    const output = await createOutput(t);
 
     await build(output, [a]);
 
@@ -414,11 +427,13 @@ describe('reuse', () => {
       })
     );
 
-    assert.deepEqual((await build(output, [a, b])).made, []);
+    const { made } = await build(output, [a, b]);
+
+    assert.deepEqual(made, []);
   });
 
-  it('keys an item made from a result by the key the result was stored under', async context => {
-    const output = await createOutput(context);
+  it('keys an item made from a result by the key the result was stored under', async t => {
+    const output = await createOutput(t);
     const pages = { name: 'pages' };
 
     /**
@@ -428,7 +443,9 @@ describe('reuse', () => {
     const run = async items => {
       const { results } = await build(output, items);
 
-      return (await build(output, results, { generator: pages })).made;
+      const { made } = await build(output, results, { generator: pages });
+
+      return made;
     };
 
     assert.deepEqual(await run([a, b]), [{ id: 'A' }, { id: 'B' }]);
@@ -438,8 +455,8 @@ describe('reuse', () => {
     assert.deepEqual(await run([a, { id: 'b', edited: true }]), [{ id: 'B' }]);
   });
 
-  it('reads results from the files the generator wrote', async context => {
-    const output = await createOutput(context);
+  it('reads results from the files the generator wrote', async t => {
+    const output = await createOutput(t);
 
     const run = async items => {
       const { store, section } = await open(output);
@@ -477,8 +494,8 @@ describe('reuse', () => {
     assert.equal(existsSync(join(output, 'a.json')), false);
   });
 
-  it('rethrows a failure in `make` after yielding the earlier results', async context => {
-    const output = await createOutput(context);
+  it('rethrows a failure in `make` after yielding the earlier results', async t => {
+    const output = await createOutput(t);
     const { section } = await open(output);
     const results = [];
 
@@ -499,8 +516,8 @@ describe('reuse', () => {
     assert.deepEqual(results, [{ id: 'A' }]);
   });
 
-  it('throws when `make` yields more or fewer results than it was given items', async context => {
-    const output = await createOutput(context);
+  it('throws when `make` yields more or fewer results than it was given items', async t => {
+    const output = await createOutput(t);
     const { section } = await open(output);
 
     const reuse = results =>

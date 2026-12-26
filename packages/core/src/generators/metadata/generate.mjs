@@ -1,4 +1,4 @@
-import { DISABLED_SECTION } from '#incremental/section.mjs';
+import { DISABLED_SECTION } from '#incremental/constants.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 import { loadFromURL } from '#utils/loaders.mjs';
 

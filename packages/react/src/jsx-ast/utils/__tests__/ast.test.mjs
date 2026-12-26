@@ -117,7 +117,7 @@ describe('createAttributeNode', () => {
       result.value.type,
       AST_NODE_TYPES.MDX.JSX_ATTRIBUTE_EXPRESSION
     );
-    const estree = result.value.data.estree;
+    const { estree } = result.value.data;
     assert.equal(
       estree.body[0].expression.type,
       AST_NODE_TYPES.ESTREE.OBJECT_EXPRESSION
@@ -130,7 +130,7 @@ describe('createAttributeNode', () => {
       result.value.type,
       AST_NODE_TYPES.MDX.JSX_ATTRIBUTE_EXPRESSION
     );
-    const estree = result.value.data.estree;
+    const { estree } = result.value.data;
     assert.equal(
       estree.body[0].expression.type,
       AST_NODE_TYPES.ESTREE.ARRAY_EXPRESSION

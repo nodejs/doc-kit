@@ -18,6 +18,7 @@ export const buildDocument = (head, entries, { schemaURL, sourceURL }) => {
 
   const type = DOCUMENT_TYPES.has(head.type) ? head.type : 'module';
   const scope = type === 'global' ? 'global' : 'module';
+  const defaultModule = type === 'module' ? head.api : null;
 
   // The title entry is the root; any other root (a second title, an entry
   // with no shallower heading before it) is treated as a child of it
@@ -35,12 +36,7 @@ export const buildDocument = (head, entries, { schemaURL, sourceURL }) => {
     id: head.api,
     path: head.path,
     type,
-    module:
-      typeof head.name === 'string'
-        ? head.name
-        : type === 'module'
-          ? head.api
-          : null,
+    module: typeof head.name === 'string' ? head.name : defaultModule,
     title,
     introducedIn:
       head.introduced_in == null ? null : String(head.introduced_in),

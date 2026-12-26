@@ -1,17 +1,18 @@
 // The sections of the home page, `www/pages/index.mdx`, which holds their
-// words and code: these lay them out, and bring the numbers from `data.mjs`.
+// words and code: these lay them out, and bring the numbers.
 
 import CodeTabs from '@doc-kit/generator-react/html/ui/components/CodeTabs.jsx';
 import { toChildArray } from 'preact';
 
+import { generators } from '#theme/site';
+
 import { Kitten } from '../components/Brand.jsx';
 import {
   BENCHMARK,
-  GENERATOR_COUNT,
   NODE_DOCS_REQUESTS,
   SHOWCASE,
   SITE_BENCHMARK,
-} from '../data.mjs';
+} from '../constants.mjs';
 import ART from './art.jsx';
 
 /**
@@ -19,7 +20,7 @@ import ART from './art.jsx';
  */
 const FACTS = {
   requests: [NODE_DOCS_REQUESTS, '+'],
-  generators: [GENERATOR_COUNT],
+  generators: [generators],
   javascript: [BENCHMARK.clientKilobytes, 'kB'],
 };
 

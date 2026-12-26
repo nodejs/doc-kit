@@ -65,7 +65,7 @@ export const holdPresses = island => {
     }
 
     for (const event of presses) {
-      const target = /** @type {Element} */ (event.target);
+      const { target } = /** @type {{ target: Element }} */ (event);
 
       target
         .closest('is-land')

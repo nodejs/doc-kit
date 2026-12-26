@@ -15,8 +15,6 @@ await loadMarkdownPlugins(generator);
 
 const text = value => [{ type: 'text', value }];
 
-const memoize = true;
-
 describe('renderAsJSX', () => {
   it('renders the same nodes every time', () => {
     assert.notEqual(renderAsJSX(text('a')), renderAsJSX(text('a')));
@@ -25,24 +23,24 @@ describe('renderAsJSX', () => {
   describe('with `memoize`', () => {
     it('renders the same as without it', () => {
       assert.deepEqual(
-        renderAsJSX(text('a'), { memoize }),
+        renderAsJSX(text('a'), { memoize: true }),
         renderAsJSX(text('a'))
       );
     });
 
     it('renders the same nodes once', () => {
-      const rendered = renderAsJSX(text('a'), { memoize });
+      const rendered = renderAsJSX(text('a'), { memoize: true });
 
-      assert.equal(renderAsJSX(text('a'), { memoize }), rendered);
-      assert.notEqual(renderAsJSX(text('b'), { memoize }), rendered);
+      assert.equal(renderAsJSX(text('a'), { memoize: true }), rendered);
+      assert.notEqual(renderAsJSX(text('b'), { memoize: true }), rendered);
     });
 
     it('renders them again once the plugins change', async () => {
-      const rendered = renderAsJSX(text('a'), { memoize });
+      const rendered = renderAsJSX(text('a'), { memoize: true });
 
       await loadMarkdownPlugins(generator, { rehypePlugins: [] });
 
-      assert.notEqual(renderAsJSX(text('a'), { memoize }), rendered);
+      assert.notEqual(renderAsJSX(text('a'), { memoize: true }), rendered);
     });
   });
 });

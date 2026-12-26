@@ -1,8 +1,9 @@
 import { join } from 'node:path';
 
-import { DISABLED_SECTION } from '#incremental/section.mjs';
+import { DISABLED_SECTION } from '#incremental/constants.mjs';
+import { GITHUB_BLOB_URL } from '#utils/configuration/constants.mjs';
 import getConfig from '#utils/configuration/index.mjs';
-import { GITHUB_BLOB_URL, populate } from '#utils/configuration/templates.mjs';
+import { populate } from '#utils/configuration/templates.mjs';
 import { readJSON, writeJSON } from '#utils/file.mjs';
 import { groupNodesByModule } from '#utils/generators.mjs';
 

@@ -1,13 +1,16 @@
 import { enforceArray } from '@doc-kit/core/utils/array.mjs';
+import { GITHUB_BLOB_URL } from '@doc-kit/core/utils/configuration/constants.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
-import {
-  GITHUB_BLOB_URL,
-  populate,
-} from '@doc-kit/core/utils/configuration/templates.mjs';
+import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 import { parseInline } from '@doc-kit/core/utils/inline.mjs';
 import { getProcessor } from '@doc-kit/core/utils/markdown/processor.mjs';
 import { annotateOverloads } from '@doc-kit/core/utils/overloads.mjs';
-import { splitTypedItems, UNIST } from '@doc-kit/core/utils/queries/index.mjs';
+import {
+  isHeading,
+  isStabilityNode,
+  isStronglyTypedList,
+  splitTypedItems,
+} from '@doc-kit/core/utils/queries/utils.mjs';
 import { removeStabilityPrefix } from '@doc-kit/core/utils/stability.mjs';
 import { transformNodesToString } from '@doc-kit/core/utils/unist.mjs';
 import { h as createElement } from 'hastscript';
@@ -44,7 +47,7 @@ const wordSegmenter = new Intl.Segmenter('en', { granularity: 'word' });
  * @param {string} text
  * @returns {string}
  */
-const readingTime = text => {
+const estimateReadingTime = text => {
   let words = 0;
 
   for (const { segment, isWordLike } of wordSegmenter.segment(text)) {
@@ -92,7 +95,7 @@ export const gatherChangeEntries = entry => {
  * Creates a JSX ChangeHistory element or returns null if no changes.
  * @param {import('@doc-kit/core/generators/metadata/types').MetadataEntry} entry - The metadata entry
  */
-export const createChangeElement = entry => {
+const createChangeElement = entry => {
   const changes = gatherChangeEntries(entry);
 
   if (!changes.length) {
@@ -138,7 +141,7 @@ export const createSourceLink = sourceLink => {
  * Extracts heading content text with fallback and formats it.
  * @param {import('mdast').Node} content - The content node to extract text from
  */
-export const extractHeadingContent = content => {
+const extractHeadingContent = content => {
   const { text, type } = content.data;
 
   if (!text) {
@@ -160,7 +163,7 @@ export const extractHeadingContent = content => {
  * @param {import('@doc-kit/core/generators/metadata/types').HeadingNode} content - The content node to extract text from
  * @param {import('unist').Node|null} changeElement - The change history element, if available
  */
-export const createHeadingElement = (content, changeElement) => {
+const createHeadingElement = (content, changeElement) => {
   // If the heading is empty, we don't render it
   if (!content.children || content.children.length === 0) {
     return { type: 'text', value: '' };
@@ -168,7 +171,7 @@ export const createHeadingElement = (content, changeElement) => {
 
   const { type, slug } = content.data;
 
-  let headingContent = extractHeadingContent(content);
+  const headingContent = extractHeadingContent(content);
 
   // Build heading with anchor link
   const headingWrapper = createElement('div', { className: ['heading'] }, [
@@ -204,7 +207,7 @@ export const createHeadingElement = (content, changeElement) => {
  * @param {number} index - The index of the node in its parent's children array
  * @param {import('unist').Parent} parent - The parent node containing the stability node
  */
-export const transformStabilityNode = (node, index, parent) => {
+const transformStabilityNode = (node, index, parent) => {
   const stabilityLevel = parseInt(node.data.index, 10);
 
   // The box holds the first paragraph, and any further blocks go below it
@@ -255,16 +258,13 @@ export const transformHeadingNode = async (entry, node, index, parent) => {
 
   if ((entry.chunk?.api ?? entry.api) === 'deprecations' && depth === 3) {
     // On the 'deprecations.md' page, "Type: <XYZ>" turns into an AlertBox
-    // Extract the nodes representing the type text
-    const { node } = slice(
+    // whose content is the nodes representing the type text
+    const { children: sliced } = slice(
       parent.children[index + 1],
       TYPE_PREFIX_LENGTH,
       undefined,
       { textHandling: { boundaries: 'preserve' } }
-    );
-
-    // Then retrieve its children to be the AlertBox content
-    const { children: sliced } = node;
+    ).node;
 
     parent.children[index + 1] = createJSXElement(JSX_IMPORTS.AlertBox.name, {
       children: sliced,
@@ -295,17 +295,17 @@ export const transformHeadingNode = async (entry, node, index, parent) => {
  */
 export const processEntry = entry => {
   // Visit and transform stability nodes
-  visit(entry.content, UNIST.isStabilityNode, transformStabilityNode);
+  visit(entry.content, isStabilityNode, transformStabilityNode);
 
   // Visit and transform headings with metadata and links
-  visit(entry.content, UNIST.isHeading, (...args) =>
+  visit(entry.content, isHeading, (...args) =>
     transformHeadingNode(entry, ...args)
   );
 
   // Transform typed lists into property tables. Skipped for MDX pages, whose
   // lists are authored prose rather than API type signatures.
   if (!entry.mdx) {
-    visit(entry.content, UNIST.isStronglyTypedList, (node, idx, parent) => {
+    visit(entry.content, isStronglyTypedList, (node, idx, parent) => {
       // A typed list may contain trailing non-parameter items (e.g. prose
       // bullets that happen to share the same loose list in the source
       // markdown). Split those off so they render as regular content instead
@@ -341,7 +341,7 @@ export const processEntry = entry => {
  *
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} entries - API documentation metadata entries
  */
-export const createDocumentContent = async entries => {
+const createDocumentContent = async entries => {
   // Collapse overloaded function headings into one stable ToC entry, tagging the
   // underlying headings with compact anchors / overload flags read just below.
   annotateOverloads(entries);
@@ -351,7 +351,7 @@ export const createDocumentContent = async entries => {
   return {
     headings: extractHeadings(entries),
     readingTime: showReadingTime
-      ? readingTime(extractTextContent(entries))
+      ? estimateReadingTime(extractTextContent(entries))
       : undefined,
     root: createTree('root', [
       createJSXElement(null, {

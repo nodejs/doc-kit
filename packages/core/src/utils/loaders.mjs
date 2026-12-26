@@ -25,7 +25,7 @@ export const loadFromURL = async location => {
   const url = toURL(location);
 
   if (url.protocol === 'file:') {
-    return readFile(url, 'utf-8');
+    return readFile(url, 'utf8');
   }
 
   const response = await fetch(url);

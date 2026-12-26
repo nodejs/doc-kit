@@ -29,7 +29,7 @@ describe('load', () => {
       ],
     };
 
-    shiki()(tree);
+    await shiki()(tree);
 
     assert.match(toHtml(tree), /class="shiki/);
     assert.equal(

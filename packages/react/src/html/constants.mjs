@@ -1,7 +1,4 @@
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-export const ROOT = dirname(fileURLToPath(import.meta.url));
+import { resolve } from 'node:path';
 
 /**
  * @typedef {Object} JSXImportConfig
@@ -28,7 +25,7 @@ export const JSX_IMPORTS = {
   },
   DocumentationIndex: {
     name: 'DocumentationIndex',
-    source: resolve(ROOT, './ui/components/DocumentationIndex'),
+    source: resolve(import.meta.dirname, './ui/components/DocumentationIndex'),
   },
   MDXTooltip: {
     name: 'MDXTooltip',
@@ -80,9 +77,9 @@ export const JSX_IMPORTS = {
  * only has those that the theme in use renders.
  */
 export const THEME_ISLANDS = {
-  Banner: resolve(ROOT, './ui/components/Banner'),
-  ThemeToggle: resolve(ROOT, './ui/components/ThemeToggle'),
-  SearchBox: resolve(ROOT, './ui/components/SearchBox'),
+  Banner: resolve(import.meta.dirname, './ui/components/Banner'),
+  ThemeToggle: resolve(import.meta.dirname, './ui/components/ThemeToggle'),
+  SearchBox: resolve(import.meta.dirname, './ui/components/SearchBox'),
   SideBar: '#theme/Sidebar',
 };
 

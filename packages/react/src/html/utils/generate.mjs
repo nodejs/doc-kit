@@ -6,7 +6,6 @@ import {
   JSX_IMPORTS,
   JSX_PRAGMA,
   JSX_PRAGMA_FRAG,
-  ROOT,
   THEME_ISLANDS,
 } from '../constants.mjs';
 
@@ -39,11 +38,7 @@ const quote = source =>
  * @param {boolean} [useDefault=true] - Whether to use default import (true) or named import (false).
  * @returns {string} The generated import statement.
  */
-export const createImportDeclaration = (
-  importName,
-  source,
-  useDefault = true
-) => {
+const createImportDeclaration = (importName, source, useDefault = true) => {
   // Side-effect-only import (e.g., CSS files)
   if (!importName) {
     return `import ${quote(source)};`;
@@ -106,7 +101,7 @@ export default () => {
       ...componentImports.map(createExportDeclaration),
       createExportDeclaration({
         name: 'islands',
-        source: resolve(ROOT, './ui/islands/withIsland.jsx'),
+        source: resolve(import.meta.dirname, '../ui/islands/withIsland.jsx'),
         isDefaultExport: false,
       }),
       'export { h, Fragment } from "preact";',
@@ -175,7 +170,10 @@ export default () => {
    */
   const buildClientProgram = islands =>
     [
-      createImportDeclaration(null, resolve(ROOT, './ui/index.css')),
+      createImportDeclaration(
+        null,
+        resolve(import.meta.dirname, '../ui/index.css')
+      ),
 
       // Project stylesheets are bundled after the built-in one, so their rules
       // and custom properties (e.g. `--color-brand-*`) win.
@@ -185,13 +183,13 @@ export default () => {
 
       createImportDeclaration(
         'registerIslands, unmountIslands, hydrated',
-        resolve(ROOT, './ui/islands/runtime.mjs'),
+        resolve(import.meta.dirname, '../ui/islands/runtime.mjs'),
         false
       ),
 
       createImportDeclaration(
         'startRouter',
-        resolve(ROOT, './ui/router.mjs'),
+        resolve(import.meta.dirname, '../ui/router.mjs'),
         false
       ),
 

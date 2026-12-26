@@ -95,7 +95,7 @@ export async function generate(input) {
         : buildEnvironment(input.slice(environmentStart + 1, environmentEnd)),
   };
 
-  const template = await readFile(config.templatePath, 'utf-8');
+  const template = await readFile(config.templatePath, 'utf8');
 
   const filledTemplate = populate(template, output);
 

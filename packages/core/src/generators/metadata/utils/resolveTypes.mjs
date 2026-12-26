@@ -186,7 +186,9 @@ export const resolveTypeAnnotations = (tree, typeMap, path) => {
     nodes.push(node);
   });
 
-  parseTypeValues(nodes.map(({ value }) => value)).forEach((result, index) => {
+  const results = parseTypeValues(nodes.map(({ value }) => value));
+
+  for (const [index, result] of results.entries()) {
     const node = nodes[index];
     const links = resolveLinks(node.value, typeMap, result);
 
@@ -201,5 +203,5 @@ export const resolveTypeAnnotations = (tree, typeMap, path) => {
         file: { path, position: node.position },
       });
     }
-  });
+  }
 };

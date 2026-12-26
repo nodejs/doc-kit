@@ -4,7 +4,7 @@ import { remove } from 'unist-util-remove';
 
 import getConfig from '#utils/configuration/index.mjs';
 import { writeJSON } from '#utils/file.mjs';
-import { UNIST } from '#utils/queries/index.mjs';
+import { isHeading, isStabilityNode } from '#utils/queries/utils.mjs';
 
 /**
  * Generates the simplified JSON version of the API docs
@@ -17,7 +17,7 @@ export async function generate(input) {
   const output = input.map(entry => {
     const copy = { ...entry, content: structuredClone(entry.content) };
 
-    remove(copy.content, [UNIST.isStabilityNode, UNIST.isHeading]);
+    remove(copy.content, [isStabilityNode, isHeading]);
 
     return copy;
   });

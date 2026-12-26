@@ -5,7 +5,7 @@ import { getEntryDescription } from '@doc-kit/core/utils/generators.mjs';
  * Builds a markdown link for an API doc entry
  *
  * @param {import('@doc-kit/core/generators/metadata/types').MetadataEntry} entry
- * @param {import('@doc-kit/core/utils/configuration/types').Configuration['llms-txt']}
+ * @param {import('@doc-kit/core/utils/configuration/types').Configuration['llms-txt']} config
  * @returns {string}
  */
 export const buildApiDocLink = (entry, config) => {
