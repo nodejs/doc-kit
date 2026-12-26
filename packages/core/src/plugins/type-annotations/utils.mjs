@@ -111,8 +111,11 @@ const annotateTypes = (tree, source, types) => {
   let found = 0;
 
   /**
-   * @param {string} _
-   * @param {string} type
+   * Creates the node of a hidden type, at the position it has in the source.
+   *
+   * @param {string} _ - The type with its braces
+   * @param {string} type - What is between them, still hidden
+   * @returns {import('mdast').Nodes}
    */
   const createAnnotation = (_, type) => {
     found++;
@@ -124,7 +127,12 @@ const annotateTypes = (tree, source, types) => {
     );
   };
 
-  /** @param {import('mdast').Nodes} node */
+  /**
+   * Leaves bare URLs as they are, as their braces are part of them.
+   *
+   * @param {import('mdast').Nodes} node
+   * @returns {boolean}
+   */
   const ignore = node => isBareURL(node, source);
 
   visit(tree, constants.INLINE_CONTAINERS, node => {
