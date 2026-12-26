@@ -8,7 +8,18 @@ import { parseMarkdown } from '../parse.mjs';
 import { loadMarkdownPlugins } from '../plugins.mjs';
 import { getProcessor } from '../processor.mjs';
 
-await loadMarkdownPlugins(await loadGenerator('@doc-kit/core/ast'));
+const ast = await loadGenerator('@doc-kit/core/ast');
+
+await loadMarkdownPlugins(ast);
+
+// A plugin that turns indented code off, through a micromark extension
+const EXTENDING_PLUGIN = `data:text/javascript,
+  export default function () {
+    const extension = { disable: { null: ['codeIndented'] } };
+
+    (this.data().micromarkExtensions ??= []).push(extension);
+  }
+`;
 
 /**
  * Drops what only one of the parsers sets.
@@ -75,15 +86,18 @@ describe('parseMarkdown', () => {
     assert.equal(mock.callCount(), 1);
   });
 
-  it('leaves it to micromark with remark plugins configured', async t => {
+  it('keeps the syntax extensions of configured remark plugins', async t => {
     await setConfig({ target: ['ast'] });
 
-    t.mock.property(getConfig('ast').markdown, 'remarkPlugins', ['remark-gfm']);
+    const remarkPlugins = [EXTENDING_PLUGIN];
 
-    const { mock } = t.mock.method(getProcessor('ast'), 'parse');
+    t.mock.property(getConfig('ast').markdown, 'remarkPlugins', remarkPlugins);
+    t.after(() => loadMarkdownPlugins(ast));
 
-    await parseMarkdown('# a');
+    await loadMarkdownPlugins(ast, { remarkPlugins });
 
-    assert.equal(mock.callCount(), 1);
+    const tree = await parseMarkdown('    not code');
+
+    assert.equal(tree.children[0].type, 'paragraph');
   });
 });
