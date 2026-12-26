@@ -186,6 +186,10 @@ export const createViteConfig = ({
               replacement: resolveFromPackage('preact/jsx-dev-runtime'),
             },
             {
+              find: /^preact\/compat$/,
+              replacement: resolveFromPackage('preact/compat'),
+            },
+            {
               find: 'react/jsx-runtime',
               replacement: resolveFromPackage('preact/compat/jsx-runtime'),
             },

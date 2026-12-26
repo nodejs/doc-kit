@@ -53,21 +53,12 @@ describe('Vite configuration', () => {
       config: getConfig('html'),
     });
 
-    const preactAlias = config.resolve.alias.find(
-      ({ find }) => find instanceof RegExp && find.test('preact')
-    );
-
-    assert.ok(preactAlias);
-    assert.strictEqual(preactAlias.find.test('preact/jsx-runtime'), false);
-    assert.strictEqual(
-      preactAlias.replacement,
-      fileURLToPath(import.meta.resolve('preact'))
-    );
-
-    for (const specifier of [
+        for (const specifier of [
+      'preact',
       'preact/hooks',
       'preact/jsx-runtime',
       'preact/jsx-dev-runtime',
+      'preact/compat',
     ]) {
       const alias = config.resolve.alias.find(
         ({ find }) => find instanceof RegExp && find.test(specifier)
@@ -80,6 +71,7 @@ describe('Vite configuration', () => {
       );
     }
   });
+
   it('uses the generated client entry and configured output', () => {
     const vite = {
       base: '/custom/',
