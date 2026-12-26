@@ -105,7 +105,7 @@ main {
 
   table {
     td {
-      word-break: break-all;
+      overflow-wrap: break-word;
     }
 
     /* In tables, don't pad `a` elements */
