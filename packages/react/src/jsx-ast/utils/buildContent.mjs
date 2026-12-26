@@ -57,30 +57,10 @@ const readingTime = text => {
 };
 
 /**
- * Creates the entry of an explicit change, whose Markdown description is
- * rendered as JSX.
- * @param {import('@doc-kit/core/generators/metadata/types').ChangeEntry} change
- */
-const createChangeEntry = async change => {
-  const url = change['pr-url'];
-  const nodes = await parseInline(change.description, Boolean(url));
-
-  return {
-    versions: enforceArray(change.version),
-    // The plain text backs the change's `aria-label` and React key
-    label: transformNodesToString(nodes).trim(),
-    // `content` takes a ReactNode, so inline code, emphasis and links are
-    // displayed as markup instead of as their markdown source
-    content: renderAsJSX(nodes),
-    url,
-  };
-};
-
-/**
  * Processes lifecycle and change history data into a sorted array of change entries.
  * @param {import('@doc-kit/core/generators/metadata/types').MetadataEntry} entry - The metadata entry
  */
-export const gatherChangeEntries = async entry => {
+export const gatherChangeEntries = entry => {
   // Lifecycle changes (e.g., added, deprecated)
   const lifecycleChanges = Object.entries(LIFECYCLE_LABELS)
     .filter(([field]) => entry[field])
@@ -89,9 +69,21 @@ export const gatherChangeEntries = async entry => {
       label: `${label}: ${enforceArray(entry[field]).join(', ')}`,
     }));
 
-  const explicitChanges = await Promise.all(
-    (entry.changes || []).map(createChangeEntry)
-  );
+  // Explicit changes, whose markdown descriptions are rendered as JSX
+  const explicitChanges = (entry.changes || []).map(change => {
+    const url = change['pr-url'];
+    const nodes = parseInline(change.description, Boolean(url));
+
+    return {
+      versions: enforceArray(change.version),
+      // The plain text backs the change's `aria-label` and React key
+      label: transformNodesToString(nodes).trim(),
+      // `content` takes a ReactNode, so inline code, emphasis and links are
+      // displayed as markup instead of as their markdown source
+      content: renderAsJSX(nodes),
+      url,
+    };
+  });
 
   return [...lifecycleChanges, ...explicitChanges];
 };
@@ -100,8 +92,8 @@ export const gatherChangeEntries = async entry => {
  * Creates a JSX ChangeHistory element or returns null if no changes.
  * @param {import('@doc-kit/core/generators/metadata/types').MetadataEntry} entry - The metadata entry
  */
-export const createChangeElement = async entry => {
-  const changes = await gatherChangeEntries(entry);
+export const createChangeElement = entry => {
+  const changes = gatherChangeEntries(entry);
 
   if (!changes.length) {
     return null;
@@ -247,20 +239,16 @@ const getLevelFromDeprecationType = typeText => {
 /**
  * Transforms a heading node by injecting metadata, source links, and signatures.
  * @param {import('@doc-kit/core/generators/metadata/types').MetadataEntry} entry - The API metadata entry
- * @param {import('unist').Node | null} changeElement - The entry's change history, if any
  * @param {import('@doc-kit/core/generators/metadata/types').HeadingNode} node - The heading node to transform
  * @param {number} index - The index of the node in its parent's children array
  * @param {import('unist').Parent} parent - The parent node containing the heading
  */
-export const transformHeadingNode = (
-  entry,
-  changeElement,
-  node,
-  index,
-  parent
-) => {
+export const transformHeadingNode = async (entry, node, index, parent) => {
   // Replace heading node with our enhanced heading element
-  parent.children[index] = createHeadingElement(node, changeElement);
+  parent.children[index] = createHeadingElement(
+    node,
+    createChangeElement(entry)
+  );
 
   // Chunk pages promote their headings, so match on the original depth
   const depth = node.depth + (entry.chunk?.depth ?? 1) - 1;
@@ -305,15 +293,13 @@ export const transformHeadingNode = (
  * Processes a single API documentation entry's content
  * @param {import('@doc-kit/core/generators/metadata/types').MetadataEntry} entry - The API metadata entry to process
  */
-export const processEntry = async entry => {
-  const changeElement = await createChangeElement(entry);
-
+export const processEntry = entry => {
   // Visit and transform stability nodes
   visit(entry.content, UNIST.isStabilityNode, transformStabilityNode);
 
   // Visit and transform headings with metadata and links
   visit(entry.content, UNIST.isHeading, (...args) =>
-    transformHeadingNode(entry, changeElement, ...args)
+    transformHeadingNode(entry, ...args)
   );
 
   // Transform typed lists into property tables. Skipped for MDX pages, whose
@@ -362,18 +348,18 @@ export const createDocumentContent = async entries => {
 
   const { showReadingTime } = getConfig('jsx-ast');
 
-  // Read before the entries are processed, which changes their content
-  const page = {
+  return {
     headings: extractHeadings(entries),
     readingTime: showReadingTime
       ? readingTime(extractTextContent(entries))
       : undefined,
+    root: createTree('root', [
+      createJSXElement(null, {
+        inline: false,
+        children: entries.map(processEntry),
+      }),
+    ]),
   };
-
-  const children = await Promise.all(entries.map(processEntry));
-  const fragment = createJSXElement(null, { inline: false, children });
-
-  return { ...page, root: createTree('root', [fragment]) };
 };
 
 /**

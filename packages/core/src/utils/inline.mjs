@@ -1,12 +1,11 @@
 import rehypeStringify from 'rehype-stringify';
-import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { u as createTree } from 'unist-builder';
 import { SKIP, visit } from 'unist-util-visit';
 
 import { INLINE_FEATURES } from './markdown/constants.mjs';
-import { parseWith } from './markdown/parse.mjs';
+import { markdownToMdast } from './markdown/parse.mjs';
 import { lazy } from './misc.mjs';
 
 /**
@@ -21,12 +20,6 @@ const inlineRoot = (state, node) => ({
   type: 'root',
   children: state.all(node),
 });
-
-/**
- * Retrieves an instance of Remark configured to parse plain markdown, without
- * the extensions that only apply to whole documents.
- */
-const getInlineParser = lazy(() => unified().use(remarkParse));
 
 /**
  * Retrieves an instance of Remark configured to render inline nodes as an HTML
@@ -46,10 +39,10 @@ const getInlineRenderer = lazy(() =>
  * @param {string} markdown - The markdown to parse.
  * @param {boolean} [dropLinks] - Replace links with their text? Anchors cannot
  * nest, so content rendered inside a link must not contain one.
- * @returns {Promise<Array<import('mdast').PhrasingContent>>} The parsed nodes.
+ * @returns {Array<import('mdast').PhrasingContent>} The parsed nodes.
  */
-export const parseInline = async (markdown, dropLinks = false) => {
-  const tree = await parseWith(markdown, getInlineParser(), INLINE_FEATURES);
+export const parseInline = (markdown, dropLinks = false) => {
+  const tree = markdownToMdast(markdown, { features: INLINE_FEATURES });
 
   if (dropLinks) {
     visit(tree, 'link', (node, index, parent) => {

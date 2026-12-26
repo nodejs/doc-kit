@@ -44,7 +44,7 @@ const assertMatchesMicromark = async (t, source) => {
   const processor = getProcessor('ast');
   const expected = processor.parse(source);
   const { mock } = t.mock.method(processor, 'parse');
-  const tree = await parseMarkdown(source);
+  const tree = parseMarkdown(source);
 
   assert.equal(mock.callCount(), 0);
   assert.deepEqual(comparable(tree), comparable(expected));
@@ -72,20 +72,6 @@ describe('parseMarkdown', () => {
     );
   });
 
-  it('leaves it to micromark where satteri has no binary', async t => {
-    await setConfig({ target: ['ast'] });
-
-    const { mock } = t.mock.method(getProcessor('ast'), 'parse');
-
-    t.mock.property(process, 'arch', 's390x');
-
-    const elsewhere = await import('../parse.mjs?s390x');
-
-    await elsewhere.parseMarkdown('# a');
-
-    assert.equal(mock.callCount(), 1);
-  });
-
   it('keeps the syntax extensions of configured remark plugins', async t => {
     await setConfig({ target: ['ast'] });
 
@@ -96,7 +82,7 @@ describe('parseMarkdown', () => {
 
     await loadMarkdownPlugins(ast, { remarkPlugins });
 
-    const tree = await parseMarkdown('    not code');
+    const tree = parseMarkdown('    not code');
 
     assert.equal(tree.children[0].type, 'paragraph');
   });

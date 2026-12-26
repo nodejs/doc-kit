@@ -87,7 +87,7 @@ export async function processChunk(filePaths) {
         (_, yaml) => `<!-- YAML\n${yaml}\n-->`
       );
 
-      tree = await parseMarkdown(value);
+      tree = parseMarkdown(value);
     }
 
     tree = await processor.run(tree, { path, value });

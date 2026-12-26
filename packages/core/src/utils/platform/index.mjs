@@ -1,8 +1,8 @@
 import * as constants from './constants.mjs';
 
 /**
- * Whether our Rust-based tools (satteri, Lightning CSS) have a binary for a
- * platform. Where they don't, a JavaScript one takes their place.
+ * Whether Lightning CSS has a binary for a
+ * platform. Where it doesn't, a JavaScript tool takes its place.
  *
  * @param {Pick<NodeJS.Process, 'arch' | 'platform'>} [target] - The current platform by default
  * @returns {boolean}

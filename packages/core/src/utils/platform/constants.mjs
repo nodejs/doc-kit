@@ -1,4 +1,4 @@
-// The architectures our Rust-based tools (satteri, Lightning CSS) have no
+// The architectures Lightning CSS has no
 // binaries for. Node.js builds its docs on them too
 export const RUST_UNSUPPORTED_ARCHITECTURES = ['ppc64', 'riscv64', 's390x'];
 

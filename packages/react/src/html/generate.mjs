@@ -169,20 +169,9 @@ const buildSite = async (input, options) => {
   const bundle = async heads => {
     await mkdir(libraryDir);
 
-    const serverImports = await createVirtualImports(
-      heads,
-      config.virtualImports,
-      true
-    );
-    const clientImports = await createVirtualImports(
-      heads,
-      config.virtualImports,
-      false
-    );
-
     const builtLibraryURL = await bundler.buildServer({
       entry: buildLibraryProgram(),
-      virtualImports: serverImports,
+      virtualImports: createVirtualImports(heads, config.virtualImports, true),
       outDir: libraryDir,
       config,
     });
@@ -198,7 +187,7 @@ const buildSite = async (input, options) => {
 
     const assets = await bundler.buildClient({
       entry: buildClientProgram(islands),
-      virtualImports: clientImports,
+      virtualImports: createVirtualImports(heads, config.virtualImports, false),
       config,
     });
 
