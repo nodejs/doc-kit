@@ -136,8 +136,8 @@ comparators](docs/contributing/comparators.md) — live under
    ```
 
    `preview` serves the existing output directory (`./out` by default) at
-   `http://localhost:3000`. Passing any `generate` option makes it build
-   first — for example, the command in step 2 with `generate` swapped for
+   `http://localhost:3000`. Passing any `generate` option but
+   `--output` makes it build first — for example, the command in step 2 with `generate` swapped for
    `preview` rebuilds and then serves. It doesn't watch for changes, so run
    it again after editing.
 

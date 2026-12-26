@@ -96,3 +96,22 @@ export type MarkdownConfiguration = {
 export type MarkdownPipeline = {
   [List in keyof MarkdownConfiguration]?: Array<PluginEntry | '...'>;
 };
+
+// The options of the `generate` command, as the command line gives them:
+// what createRunConfiguration() merges over the configuration file
+export type CLIOptions = {
+  configFile?: string;
+  input?: string[];
+  target?: string[];
+  ignore?: string[];
+  output?: string;
+  threads?: number | string;
+  chunkSize?: number | string;
+  version?: string;
+  changelog?: string;
+  gitRef?: string;
+  index?: string;
+  minify?: boolean;
+  typeMap?: string;
+  experimentalIncremental?: boolean;
+};
