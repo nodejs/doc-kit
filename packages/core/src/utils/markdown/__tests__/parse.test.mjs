@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { selectAll } from 'unist-util-select';
+
 import { loadGenerator } from '#generators/loader.mjs';
 import { setConfig } from '#utils/configuration/index.mjs';
 
@@ -8,6 +10,8 @@ import { loadMarkdownPlugins } from '../plugins.mjs';
 import { getProcessor } from '../processor.mjs';
 
 const ast = await loadGenerator('@doc-kit/core/ast');
+
+const PARSER = import.meta.resolve('../parse.mjs');
 
 // A plugin that turns indented code off, through a micromark extension
 const EXTENDING_PLUGIN = `data:text/javascript,
@@ -78,6 +82,38 @@ describe('remarkSatteri', () => {
     });
 
     assert.equal(tree.children[0].type, 'code');
+  });
+
+  it('parses math with its feature, as `remark-math` does', async () => {
+    const tree = await parse('$a_{b}$\n\n$$\nc\n$$', {
+      parser: [PARSER, { features: { math: true } }],
+    });
+
+    const [paragraph, math] = tree.children;
+
+    assert.deepEqual(paragraph.children[0].data, {
+      hName: 'code',
+      hProperties: { className: ['language-math', 'math-inline'] },
+      hChildren: [{ type: 'text', value: 'a_{b}' }],
+    });
+    assert.equal(math.data.hName, 'pre');
+    assert.deepEqual(math.data.hChildren[0].children, [
+      { type: 'text', value: 'c' },
+    ]);
+  });
+
+  it('finds the types around the directives of its feature', async () => {
+    const tree = await parse(
+      '::a[b {string}]{c=d}\n\n::e{f=g}\n\n:h[{integer}]{i=j}',
+      { parser: [PARSER, { features: { directive: true } }] }
+    );
+
+    assert.deepEqual(
+      selectAll('typeAnnotation', tree).map(node => node.value),
+      ['string', 'integer']
+    );
+    assert.deepEqual(tree.children[0].attributes, { c: 'd' });
+    assert.deepEqual(tree.children[1].attributes, { f: 'g' });
   });
 
   it('leaves syntax extensions to a micromark parser', async () => {
