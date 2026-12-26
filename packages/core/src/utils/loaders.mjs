@@ -25,10 +25,14 @@ export const loadFromURL = async location => {
   const url = toURL(location);
 
   if (url.protocol === 'file:') {
-    return readFile(url, 'utf-8');
+    return readFile(url, 'utf8');
   }
 
   const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`Could not download ${url}: ${response.status}`);
+  }
 
   return response.text();
 };

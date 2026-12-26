@@ -3,7 +3,8 @@ import { slice } from 'mdast-util-slice-markdown';
 import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 
-import { QUERIES, UNIST } from './queries/index.mjs';
+import { QUERIES } from './queries/constants.mjs';
+import { isStabilityNode } from './queries/utils.mjs';
 
 /**
  * Links the `Stability: N` prefix of every stability index in a tree
@@ -12,7 +13,7 @@ import { QUERIES, UNIST } from './queries/index.mjs';
  * @param {string} url Where the stability index is documented
  */
 export const linkStabilityPrefixes = (tree, url) =>
-  visit(tree, UNIST.isStabilityNode, node =>
+  visit(tree, isStabilityNode, node =>
     findAndReplace(node, [
       QUERIES.stabilityIndexPrefix,
       value => ({

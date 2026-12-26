@@ -75,10 +75,13 @@ const createRoot = () => {
   return {
     addEventListener: (type, listener, options) =>
       listeners.push({ type, listener, options }),
-    capture: event =>
-      listeners
-        .filter(({ type, options }) => type === event.type && options.capture)
-        .forEach(({ listener }) => listener(event)),
+    capture: event => {
+      for (const { type, listener, options } of listeners) {
+        if (type === event.type && options.capture) {
+          listener(event);
+        }
+      }
+    },
   };
 };
 

@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
 
+import { DISABLED_SECTION } from './constants.mjs';
 import { loadManifest, saveManifest } from './manifest.mjs';
-import { createSection, DISABLED_SECTION } from './section.mjs';
+import { createSection } from './section.mjs';
 
 /**
  * @param {{ enabled: boolean }} options
@@ -46,9 +47,9 @@ export const createIncrementalStore = ({ enabled }) => {
         const generators = { ...(await manifest) };
 
         for (const [name, section] of sections) {
-          const { close } = await section;
+          const opened = await section;
 
-          generators[name] = await close();
+          generators[name] = await opened.close();
         }
 
         await saveManifest(output, generators);

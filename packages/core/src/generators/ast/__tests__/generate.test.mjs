@@ -201,7 +201,9 @@ describe('processChunk', () => {
           found.push(node.children[0].value);
         }
 
-        node.children?.forEach(walk);
+        for (const child of node.children ?? []) {
+          walk(child);
+        }
       };
 
       walk(tree);

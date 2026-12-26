@@ -50,7 +50,7 @@ const validate = new Ajv({ allErrors: true, strict: true }).compile(schema);
  * The metadata entries of a fixture, as the `metadata` generator yields them.
  */
 const parseFixture = async name => {
-  const source = await readFile(new URL(name, fixtures), 'utf-8');
+  const source = await readFile(new URL(name, fixtures), 'utf8');
   const processor = getProcessor('ast');
   const tree = processor.runSync(processor.parse(source), source);
 
@@ -193,10 +193,10 @@ describe('json', () => {
       assert.equal(options.optional, true);
       assert.equal(options.description, '');
       assert.deepEqual(
-        options.properties.map(({ name, default: value, optional }) => [
-          name,
-          value,
-          optional,
+        options.properties.map(property => [
+          property.name,
+          property.default,
+          property.optional,
         ]),
         [
           ['size', '1', true],
@@ -302,24 +302,24 @@ describe('json', () => {
       const built = [];
 
       const worker = {
-        async *stream(batches, dependencies) {
+        async *stream(batches, extra) {
           for await (const items of batches) {
             built.push(...items.map(({ head }) => head.api));
 
-            yield await processChunk(items, dependencies);
+            yield await processChunk(items, extra);
           }
         },
       };
 
       const store = createIncrementalStore({ enabled: true });
       const incremental = await store.section(json, { output });
-      const entries = (
-        await Promise.all(names.map(name => parseFixture(name)))
-      ).flat();
+      const entries = await Promise.all(names.map(name => parseFixture(name)));
 
       const documents = [];
 
-      for await (const chunk of generate(entries, worker, { incremental })) {
+      for await (const chunk of generate(entries.flat(), worker, {
+        incremental,
+      })) {
         documents.push(...chunk);
       }
 
@@ -328,9 +328,9 @@ describe('json', () => {
       return { documents: documents.map(({ id }) => id), built };
     };
 
-    it('builds only the changed modules, yields every document, and removes those of dropped modules', async context => {
+    it('builds only the changed modules, yields every document, and removes those of dropped modules', async t => {
       const output = await mkdtemp(join(tmpdir(), 'doc-kit-json-'));
-      context.after(() => rm(output, { recursive: true, force: true }));
+      t.after(() => rm(output, { recursive: true, force: true }));
 
       await setConfig({ target: ['json'], output });
 

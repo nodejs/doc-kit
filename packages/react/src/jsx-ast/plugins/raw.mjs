@@ -3,7 +3,7 @@ import { visit } from 'unist-util-visit';
 
 import { AST_NODE_TYPES } from '../constants.mjs';
 
-const codeMetaProperty = 'codeMeta';
+const CODE_META_PROPERTY = 'codeMeta';
 
 /**
  * Stores fenced code metadata on properties before rehypeRaw reparses the tree.
@@ -14,7 +14,7 @@ const preserveCodeMeta = () => tree => {
 
     if (node.tagName === 'code' && typeof meta === 'string') {
       node.properties ||= {};
-      node.properties[codeMetaProperty] = meta;
+      node.properties[CODE_META_PROPERTY] = meta;
     }
   });
 };
@@ -26,11 +26,11 @@ const preserveCodeMeta = () => tree => {
  */
 const restoreCodeMeta = () => tree => {
   visit(tree, 'element', (node, _, parent) => {
-    const meta = node.properties?.[codeMetaProperty];
+    const meta = node.properties?.[CODE_META_PROPERTY];
 
     if (node.tagName === 'code' && typeof meta === 'string') {
       node.data = { ...node.data, meta };
-      delete node.properties[codeMetaProperty];
+      delete node.properties[CODE_META_PROPERTY];
     }
 
     if (node.tagName === 'code' && parent?.tagName === 'pre') {

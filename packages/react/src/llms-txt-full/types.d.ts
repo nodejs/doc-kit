@@ -4,5 +4,6 @@ export type Generator = GeneratorMetadata<
   {
     pageURL: string;
   },
-  Generate<Array<MetadataEntry>, Promise<string>>
+  Generate<Array<MetadataEntry>, Promise<string>>,
+  ProcessChunk<Array<MetadataEntry>, string>
 >;

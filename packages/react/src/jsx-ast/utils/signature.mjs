@@ -1,5 +1,5 @@
 import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
-import { UNIST } from '@doc-kit/core/utils/queries/index.mjs';
+import { isStronglyTypedList } from '@doc-kit/core/utils/queries/utils.mjs';
 import { parseListItem } from '@doc-kit/core/utils/signature/parseList.mjs';
 import parseSignature from '@doc-kit/core/utils/signature/parseSignature.mjs';
 import { h as createElement } from 'hastscript';
@@ -85,7 +85,7 @@ export const createSignatureCodeBlock = (functionName, signature, heading) => {
  */
 export const insertSignatureCodeBlock = ({ children }, { data }, idx) => {
   // Try to locate the parameter list immediately following the heading
-  const listIdx = children.findIndex(UNIST.isStronglyTypedList);
+  const listIdx = children.findIndex(isStronglyTypedList);
 
   // Parse parameters from the list, if found
   const params =
@@ -96,13 +96,13 @@ export const insertSignatureCodeBlock = ({ children }, { data }, idx) => {
 
   // `parseSignature` marks the `params` in brackets in the heading as optional;
   // `parseListIntoProperties` reads it from the list items
-  params.forEach(({ optional }, index) => {
+  for (const [index, { optional }] of params.entries()) {
     if (optional) {
       const item = children[listIdx].children[index];
 
       item.data = { ...item.data, optional };
     }
-  });
+  }
 
   if (data.type === 'class' && !signature.extends?.type) {
     // We don't need to add a signature block, since this class has nothing to

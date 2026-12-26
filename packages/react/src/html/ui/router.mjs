@@ -157,7 +157,7 @@ export const startRouter = ({ unmount, islands }) => {
       forget(kept.values().next().value);
     }
 
-    entry.page.then(result => {
+    void entry.page.then(result => {
       if (!result) {
         // A failure is not kept, so the next attempt fetches again
         forget(entry);
@@ -286,7 +286,10 @@ export const startRouter = ({ unmount, islands }) => {
         getLinkedPage(target);
 
       if (href) {
-        hovered = setTimeout(loadPage, ROUTER_HOVER_DELAY, href, 'low');
+        hovered = setTimeout(
+          () => void loadPage(href, 'low'),
+          ROUTER_HOVER_DELAY
+        );
       }
     },
     { passive: true }
@@ -311,7 +314,7 @@ export const startRouter = ({ unmount, islands }) => {
       const href = getLinkedPage(target);
 
       if (href) {
-        loadPage(href);
+        void loadPage(href);
       }
     },
     { passive: true }

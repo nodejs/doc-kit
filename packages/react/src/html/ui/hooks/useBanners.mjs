@@ -50,10 +50,10 @@ export default (websiteBanners = {}, versionMajor) => {
     [
       ['index', globalDismissal, dismissGlobal],
       [version, versionDismissal, dismissVersion],
-    ].find(([section, dismissal]) => {
-      const banner = websiteBanners[section];
+    ].find(([key, dismissal]) => {
+      const entry = websiteBanners[key];
 
-      return banner && isBannerActive(banner) && banner.text !== dismissal;
+      return entry && isBannerActive(entry) && entry.text !== dismissal;
     }) ?? [];
 
   const banner = section && { ...websiteBanners[section], section };

@@ -15,7 +15,6 @@ import { FONTS, JSX_PRAGMA, JSX_PRAGMA_FRAG } from '../constants.mjs';
 
 const VIRTUAL_PREFIX = 'virtual:doc-kit/';
 const RESOLVED_VIRTUAL_PREFIX = '\0doc-kit:';
-const PACKAGE_ANCHOR = fileURLToPath(import.meta.url);
 
 // The single client entry every HTML page loads. One identifier means one
 // entry chunk (plus its shared dependencies) for the whole site, rather than
@@ -93,7 +92,7 @@ export const createVirtualModulesPlugin = sources => {
         if (!anchored.has(id)) {
           anchored.set(
             id,
-            this.resolve(id, PACKAGE_ANCHOR, { skipSelf: true })
+            this.resolve(id, import.meta.filename, { skipSelf: true })
           );
         }
 
@@ -334,6 +333,7 @@ export const buildServer = async ({
  */
 export const compile = async (code, fileName) => {
   const result = await transformWithOxc(code, fileName, {
+    sourcemap: false,
     jsx: {
       runtime: 'classic',
       pragma: JSX_PRAGMA,

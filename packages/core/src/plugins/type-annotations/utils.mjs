@@ -136,7 +136,7 @@ export const hasSourceBraces = ({ value, position }, source) => {
  */
 export const findType = (nodes, source) => {
   const [{ position }] = nodes;
-  const offset = position.start.offset;
+  const { offset } = position.start;
 
   for (
     let start = source.indexOf('{', offset);
@@ -277,7 +277,7 @@ export const annotateText = (text, index, parent, source) => {
  * Replaces every type of a tree with a `typeAnnotation` node.
  *
  * @param {import('mdast').Root} tree
- * @param {import('vfile').VFile} file - What the tree was parsed from
+ * @param {{ toString(): string }} file - What the tree was parsed from
  */
 export const annotateTypes = (tree, file) => {
   const source = String(file);

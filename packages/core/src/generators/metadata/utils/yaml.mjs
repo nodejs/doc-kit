@@ -1,7 +1,7 @@
 import yaml from 'yaml';
 
 import { isPlainObject } from '#utils/misc.mjs';
-import { QUERIES } from '#utils/queries/index.mjs';
+import { QUERIES } from '#utils/queries/constants.mjs';
 
 /**
  * Reads the metadata of an HTML comment: the properties of a `<!-- YAML`

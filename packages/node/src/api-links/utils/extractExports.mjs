@@ -92,7 +92,7 @@ function handleExpression(node, basename, nameToLineNumberMap) {
       case 'ObjectExpression': {
         // module.exports = {}
         // we need to go through all of the properties and register them
-        rhs.properties.forEach(({ value }) => {
+        for (const { value } of rhs.properties) {
           switch (value?.type) {
             case 'Identifier': {
               exports.identifiers.push(value.name);
@@ -119,7 +119,7 @@ function handleExpression(node, basename, nameToLineNumberMap) {
               // Not relevant
             }
           }
-        });
+        }
 
         break;
       }
@@ -162,17 +162,19 @@ function handleVariableDeclaration(node, basename, nameToLineNumberMap) {
     indirects: {},
   };
 
-  node.declarations.forEach(({ init: lhs, id }) => {
-    while (lhs && lhs.type === 'AssignmentExpression') {
+  for (const { init, id } of node.declarations) {
+    let lhs = init;
+
+    while (lhs?.type === 'AssignmentExpression') {
       // Move left until we get to what we're assigning to
       //  (if `a=b`, we want `a`)
       lhs = lhs.left;
     }
 
-    if (!lhs || lhs.type !== 'MemberExpression') {
+    if (lhs?.type !== 'MemberExpression') {
       // Doesn't exist or we're not writing to an object
       //  (aka it's just a regular variable like `const a = 123`)
-      return;
+      continue;
     }
 
     switch (lhs.object.name) {
@@ -197,7 +199,7 @@ function handleVariableDeclaration(node, basename, nameToLineNumberMap) {
         break;
       }
     }
-  });
+  }
 
   return exports;
 }
@@ -252,10 +254,7 @@ export function extractExports(program, basename, nameToLineNumberMap) {
       if (output) {
         exports.ctors.push(...output.ctors);
         exports.identifiers.push(...output.identifiers);
-
-        Object.keys(output.indirects).forEach(key => {
-          exports.indirects[key] = output.indirects[key];
-        });
+        Object.assign(exports.indirects, output.indirects);
       }
     }
   });

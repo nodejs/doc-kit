@@ -10,7 +10,13 @@ import {
   DEPRECATION_HEADING_REGEX,
   IGNORE_STABILITY_STEMS,
 } from '#generators/metadata/constants.mjs';
-import { UNIST } from '#utils/queries/index.mjs';
+import {
+  isHeading,
+  isLinkReference,
+  isMarkdownUrl,
+  isStabilityNode,
+  isYamlNode,
+} from '#utils/queries/utils.mjs';
 import { relative } from '#utils/url.mjs';
 
 import { resolveTypeAnnotations } from './resolveTypes.mjs';
@@ -26,7 +32,7 @@ import {
 /**
  * This generator generates a flattened list of metadata entries from a API doc
  *
- * @param {{ tree: import('mdast.Root'), mdx?: boolean } & import('../types').MetadataEntry} input
+ * @param {{ tree: import('mdast').Root, mdx?: boolean } & import('../types').MetadataEntry} input
  * @param {Record<string, string>} typeMap
  * @returns {Array<import('../types').MetadataEntry>}
  */
@@ -58,12 +64,12 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   const markdownDefinitions = selectAll('definition', tree);
 
   // Handles Markdown link and image references and updates them to be plain ones
-  visit(tree, UNIST.isLinkReference, node =>
+  visit(tree, isLinkReference, node =>
     visitLinkReference(node, markdownDefinitions)
   );
 
   // Removes all the original definitions from the tree as they are not needed anymore
-  remove(tree, markdownDefinitions);
+  remove(tree, 'definition');
 
   // Make all the typeMap links relative to us
   const relativeTypeMap = Object.fromEntries(
@@ -78,7 +84,7 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   }
 
   // Handles the normalisation URLs that reference to API doc files with .md extension
-  visit(tree, UNIST.isMarkdownUrl, node => visitMarkdownLink(node));
+  visit(tree, isMarkdownUrl, node => visitMarkdownLink(node));
 
   // A section starts at each heading of the document itself, or in a JSX element
   // of it, not at those in a block quote or list item
@@ -86,7 +92,7 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
     const heading =
       node.type === 'mdxJsxFlowElement' ? select('heading', node) : node;
 
-    return heading && UNIST.isHeading(heading) ? [{ index, heading }] : [];
+    return heading && isHeading(heading) ? [{ index, heading }] : [];
   });
 
   // If the document has no headings but it has content, we add a fake heading to the top, it will not be rendered
@@ -97,7 +103,7 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
     sections.push({ index: 0, heading });
   }
 
-  visit(tree, UNIST.isHeading, heading => {
+  visit(tree, isHeading, heading => {
     heading.data = transformNodeToHeading(heading);
   });
 
@@ -106,7 +112,7 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   const ignoreStability = IGNORE_STABILITY_STEMS.includes(api);
 
   // Process each heading and create metadata entries
-  sections.forEach(({ index, heading }, section) => {
+  for (const [section, { index, heading }] of sections.entries()) {
     // Initialize the metadata
     const metadata = /** @type {import('../types').MetadataEntry} */ ({
       api,
@@ -124,15 +130,15 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
       tree.children.slice(startIndex, sections[section + 1]?.index)
     );
 
-    visit(subTree, UNIST.isStabilityNode, node =>
+    visit(subTree, isStabilityNode, node =>
       visitStability(node, ignoreStability ? undefined : metadata)
     );
 
     // Process YAML nodes directly - merge all YAML data
-    visit(subTree, UNIST.isYamlNode, node => visitYAML(node, metadata));
+    visit(subTree, isYamlNode, node => visitYAML(node, metadata));
 
     // Every heading has an anchor, also those that don't start a section
-    visit(subTree, UNIST.isHeading, node => {
+    visit(subTree, isHeading, node => {
       // YAML parses an anchor such as `404` as a number
       const anchor = node === heading ? metadata.anchor?.toString() : undefined;
 
@@ -148,14 +154,14 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
     linkUnixManuals(subTree);
 
     // Remove processed YAML nodes from the content
-    remove(subTree, [UNIST.isYamlNode]);
+    remove(subTree, [isYamlNode]);
 
     // The remark plugins already ran on the whole document, in `ast`
     metadata.content = subTree;
 
     // Add to collection
     metadataCollection.push(metadata);
-  });
+  }
 
   // Nothing after this reads a node's `position` (resolveTypes' warning
   // already ran): dropping it saves memory, and copying it to and from the

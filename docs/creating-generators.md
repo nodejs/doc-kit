@@ -320,7 +320,7 @@ export default {
 Filtering entries is light work, but heavier work takes the same shape.
 
 - `worker.stream(items, deps)` splits `items` into chunks of
-  [`chunkSize`](./configuration.md#execution-options) items (10 by default),
+  [`chunkSize`](./configuration.md#execution-options) items (4 by default),
   runs them on up to `threads` workers, and yields the chunks' results in the
   order of the items. Every `processChunk` call gets `deps`.
 - `processChunk(items, deps)` processes the items of one chunk and resolves

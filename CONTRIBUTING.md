@@ -186,6 +186,7 @@ comparators](docs/contributing/comparators.md) — live under
    node --run format:check
    node --run lint
    node --run typecheck
+   node --run knip # To find unused files, dependencies and exports
    ```
 
 ### Adding a Changeset

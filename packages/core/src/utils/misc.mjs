@@ -85,21 +85,26 @@ export const omitKeys = (obj, keys = []) =>
  * @param {...T} objects - Any number of objects to merge
  * @returns {T} A new object containing the deep merge of all provided objects
  */
-export const deepMerge = (...objects) => {
-  return objects.reduce((result, source) => {
+export const deepMerge = (...objects) =>
+  objects.reduce((result, source) => {
     for (const [key, sourceValue] of Object.entries(source)) {
       if (sourceValue === undefined) {
         continue;
       }
 
       const targetValue = result[key];
-      result[key] = isPlainObject(sourceValue)
-        ? deepMerge(isPlainObject(targetValue) ? targetValue : {}, sourceValue)
-        : Array.isArray(sourceValue)
+
+      if (isPlainObject(sourceValue)) {
+        result[key] = deepMerge(
+          isPlainObject(targetValue) ? targetValue : {},
+          sourceValue
+        );
+      } else {
+        result[key] = Array.isArray(sourceValue)
           ? sourceValue.slice()
           : sourceValue;
+      }
     }
 
     return result;
   }, {});
-};

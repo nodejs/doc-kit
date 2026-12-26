@@ -38,6 +38,9 @@ jobs:
       - name: Check types
         run: node --run typecheck
 
+      - name: Check for unused code
+        run: node --run knip
+
   test:
     name: Test & Coverage
     runs-on: ubuntu-latest

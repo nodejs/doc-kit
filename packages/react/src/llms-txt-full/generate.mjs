@@ -3,23 +3,45 @@ import { join } from 'node:path';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 import { writeFile } from '@doc-kit/core/utils/file.mjs';
+import { getProcessor } from '@doc-kit/core/utils/markdown/processor.mjs';
 
-import { buildPages } from './utils/buildPages.mjs';
+/**
+ * Builds the Markdown of a chunk of pages in a worker thread, each preceded by
+ * its URL.
+ *
+ * @type {import('./types').Generator['processChunk']}
+ */
+export async function processChunk(pages) {
+  const config = getConfig('llms-txt-full');
+
+  return pages.map(entries => {
+    const [{ path, mdx }] = entries;
+
+    const processor = getProcessor('llms-txt-full', { mdx });
+    const url = populate(config.pageURL, { ...config, path });
+
+    const markdown = entries
+      .map(({ content }) => processor.stringify(content).trim())
+      .filter(Boolean)
+      .join('\n\n');
+
+    return `---\nurl: ${url}\n---\n${markdown}\n`;
+  });
+}
 
 /**
  * Generates a llms-full.txt file
  *
  * @type {import('./types').Generator['generate']}
  */
-export async function generate(input) {
+export async function generate(input, worker) {
   const config = getConfig('llms-txt-full');
 
-  const full = buildPages(input)
-    .map(
-      ({ path, markdown }) =>
-        `---\nurl: ${populate(config.pageURL, { ...config, path })}\n---\n${markdown}`
-    )
-    .join('\n');
+  const entries = input.filter(({ synthetic }) => !synthetic);
+  const pages = Object.groupBy(entries, ({ path }) => path);
+
+  const chunks = await Array.fromAsync(worker.stream(Object.values(pages)));
+  const full = chunks.flat().join('\n');
 
   if (config.output) {
     await writeFile(join(config.output, 'llms-full.txt'), full);
