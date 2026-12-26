@@ -211,7 +211,7 @@ const transformConfig = async value => {
 
 /**
  * Converts CLI options into a config
- * @param {import('../../../bin/commands/generate.mjs').CLIOptions} options
+ * @param {import('./types').CLIOptions} options
  * @returns {import('./types').Configuration}
  */
 export const createConfigFromCLIOptions = options => ({
@@ -257,7 +257,7 @@ export const assertRunnableOptions = config => {
  * Processes and validates configuration values including version coercion, changelog parsing,
  * and constraint enforcement for threads and chunk size.
  *
- * @param {import('../../../bin/commands/generate.mjs').CLIOptions} options - User-provided configuration options
+ * @param {import('./types').CLIOptions} options - User-provided configuration options
  * @returns {Promise<import('./types').Configuration>} The configuration
  */
 export const createRunConfiguration = async options => {
@@ -322,7 +322,7 @@ let config;
 
 /**
  * Configuration setter
- * @param {import('./types').Configuration | import('../../../bin/commands/generate.mjs').CLIOptions} options
+ * @param {import('./types').Configuration | import('./types').CLIOptions} options
  * @returns {Promise<import('./types').Configuration>}
  */
 export const setConfig = async options =>
