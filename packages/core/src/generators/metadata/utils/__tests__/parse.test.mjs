@@ -87,6 +87,27 @@ describe('parseApiDoc', () => {
   });
 
   describe('YAML metadata', () => {
+    it('uses an `anchor` as the slug, as it is written', () => {
+      const tree = u('root', [
+        h('Module'),
+        h('mapLimit(coll[, callback])', 2),
+        yaml('anchor: mapLimit'),
+      ]);
+
+      const slugs = parseApiDoc({ path, tree }, typeMap).map(
+        ({ heading }) => heading.data.slug
+      );
+
+      assert.deepStrictEqual(slugs, ['module', 'mapLimit']);
+    });
+
+    it('keeps the slug a string when the `anchor` is a number', () => {
+      const tree = u('root', [h('Not Found'), yaml('anchor: 404')]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+
+      assert.strictEqual(entry.heading.data.slug, '404');
+    });
+
     it('extracts added_in', () => {
       const tree = u('root', [h('fs'), yaml('added: v0.1.0')]);
       const [entry] = parseApiDoc({ path, tree }, typeMap);
