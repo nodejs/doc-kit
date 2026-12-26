@@ -110,62 +110,69 @@ const buildSite = async (input, options) => {
   await mkdir(modulesDir);
 
   // Pages are compiled before the library is built, so they import it from
-  // this module, which re-exports it once it is. Their path to it is relative,
-  // as `outDir` differs between builds and their code is part of their key
+  // this module, which re-exports it once it is
   const libraryModule = 'page-library.mjs';
 
   // Adapters expect an empty directory, and `outDir` holds the pages
   const libraryDir = join(outDir, 'library');
 
   /**
-   * A hash of each page and its program, by `api`. A composed page's covers
-   * its parts', which come before it.
+   * A hash of each page, by `api`. A composed page's covers its parts', which
+   * come before it.
    *
    * @type {Map<string, string>}
    */
   const sources = new Map();
 
-  // The programs not compiled yet, by `api`
-  const programs = new Map();
+  // The pages not compiled yet, by `api`
+  const uncompiled = new Map();
 
   /**
-   * Compiles a page's program to disk, unless it already was.
+   * Compiles a page's program to disk after its parts', unless it already was.
    *
    * @param {string} api
    */
   const compile = async api => {
-    if (programs.has(api)) {
-      const code = await bundler.compile(programs.get(api), `${api}.jsx`);
+    const page = uncompiled.get(api);
 
-      await writeFile(join(modulesDir, moduleFileName(api)), code);
-
-      programs.delete(api);
+    if (!page) {
+      return;
     }
+
+    uncompiled.delete(api);
+
+    for (const part of page.parts ?? []) {
+      await compile(part);
+    }
+
+    const program = buildPageProgram(page, `../${libraryModule}`);
+    const code = await bundler.compile(program, `${api}.jsx`);
+
+    await writeFile(join(modulesDir, moduleFileName(api)), code);
   };
 
   /**
-   * Builds a page's program and describes it for the workers.
+   * Describes a page for the workers.
    *
    * @param {import('./types').Page} page
    * @returns {import('./types').PageTask}
    */
   const describe = page => {
     const { data, headings, readingTime, parts = [] } = page;
-    const program = buildPageProgram(page, `../${libraryModule}`);
+    const file = join(modulesDir, moduleFileName(data.api));
 
-    programs.set(data.api, program);
+    uncompiled.set(data.api, page);
 
     sources.set(
       data.api,
-      incremental.digest(page, program, ...parts.map(api => sources.get(api)))
+      incremental.digest(page, ...parts.map(api => sources.get(api)))
     );
 
     return {
-      moduleURL: pathToFileURL(join(modulesDir, moduleFileName(data.api))).href,
+      moduleURL: pathToFileURL(file).href,
       data,
       headings,
       readingTime,
-      parts,
     };
   };
 
@@ -222,10 +229,8 @@ const buildSite = async (input, options) => {
       });
 
       if (stale.length > 0) {
-        for (const { data, parts } of stale) {
-          for (const api of [...parts, data.api]) {
-            await compile(api);
-          }
+        for (const { data } of stale) {
+          await compile(data.api);
         }
 
         yield stale;
@@ -322,7 +327,7 @@ const buildSite = async (input, options) => {
       manifest = undefined;
     }
 
-    htmlLogger.debug(`Built ${compiled.length} page programs`);
+    htmlLogger.debug(`Received ${compiled.length} pages`);
   } catch (error) {
     // Pages still waiting for a worker aren't written
     rendering.clear();

@@ -851,6 +851,25 @@ describe('web generate', () => {
       );
     });
 
+    it('compiles what a composed page imports, however deep', async context => {
+      const { output } = await createTestConfiguration(context);
+
+      const parts = await buildPages([createEntry('fs', 'File system')]);
+      const inner = createComposedPage(parts);
+      const outer = {
+        ...createComposedPage([inner]),
+        data: createSyntheticHead('outer', 'Outer'),
+      };
+      const pages = [...parts, inner, outer];
+
+      await build(pages, output);
+      await rm(join(output, 'outer.html'));
+
+      const { rendered } = await build(pages, output);
+
+      assert.deepEqual(rendered, ['outer.html']);
+    });
+
     it('renders every page again when the page set changes', async context => {
       const { output } = await createTestConfiguration(context);
 
