@@ -69,7 +69,7 @@ describe('orama-db', () => {
   });
 
   it('describes a section in plain text', async () => {
-    const { docs } = await generate([
+    const { docs } = await buildIndex([
       entry('a', '/a', 1, 'A', 'a', 'A Promise<string>.'),
     ]);
 
