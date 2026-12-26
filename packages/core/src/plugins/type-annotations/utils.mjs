@@ -91,18 +91,42 @@ const isTypeStart = (character = '') =>
   constants.TYPE_START_PUNCTUATION.has(character);
 
 /**
+ * Whether a character is escaped: after an odd number of backslashes.
+ *
+ * @param {string} source
+ * @param {number} offset - That of the character
+ * @returns {boolean}
+ */
+const isEscaped = (source, offset) => {
+  let start = offset;
+
+  while (source[start - 1] === '\\') {
+    start--;
+  }
+
+  return (offset - start) % 2 === 1;
+};
+
+/**
  * Whether the `{` at an offset opens a type: not escaped, nor of a template
- * literal's `${`, and followed by what a type can start with.
+ * literal's `${`, and followed by what a type can start with, on its line or
+ * the next ones.
  *
  * @param {string} source
  * @param {number} start
  * @returns {boolean}
  */
 export const isTypeOpening = (source, start) => {
-  const previous = source[start - 1];
-  const content = source.slice(start + 1).trimStart();
+  const [first, ...lines] = source.slice(start + 1).split('\n');
+  const content = [first, ...lines.map(trimLineStart)].find(line =>
+    line.trim()
+  );
 
-  return previous !== '\\' && previous !== '$' && isTypeStart(content[0]);
+  return (
+    !isEscaped(source, start) &&
+    source[start - 1] !== '$' &&
+    isTypeStart(content?.trim()[0])
+  );
 };
 
 /**

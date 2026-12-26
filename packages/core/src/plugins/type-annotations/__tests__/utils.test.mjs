@@ -69,12 +69,17 @@ describe('isTypeOpening', () => {
     }
   });
 
+  it('looks past the markers of a block quote', () => {
+    assert.ok(isTypeOpening('{\n> string}', 0));
+  });
+
   it('is false for prose, `{}`, escapes, and template literals', () => {
     for (const source of ['{}', '{!a}', '{), and}', '{']) {
       assert.ok(!isTypeOpening(source, 0), source);
     }
 
     assert.ok(!isTypeOpening('\\{a}', 1));
+    assert.ok(isTypeOpening('\\\\{a}', 2));
     assert.ok(!isTypeOpening('${a}', 1));
   });
 });
