@@ -191,12 +191,14 @@ describe('buildDocumentationIndex', () => {
     assert.deepStrictEqual(result, [
       {
         api: 'fs',
+        path: '/fs',
         name: 'File System',
         index: '2',
         description: 'File system APIs.',
       },
       {
         api: 'quic',
+        path: '/quic',
         name: 'QUIC',
         index: '1.1',
         description: 'QUIC protocol support.',
@@ -231,12 +233,14 @@ describe('buildDocumentationIndex', () => {
     assert.deepStrictEqual(result, [
       {
         api: 'fs',
+        path: '/fs',
         name: 'File System',
         index: '2',
         description: 'File system APIs.',
       },
       {
         api: 'process',
+        path: '/process',
         name: 'Process',
         index: undefined,
         description: 'Information about the current process.',

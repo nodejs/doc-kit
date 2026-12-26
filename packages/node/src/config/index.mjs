@@ -35,6 +35,8 @@ export default {
     editURL: `${GITHUB_EDIT_URL}/doc/api{path}.md`,
     pageURL: '{baseURL}/latest-{version}/api{path}.html',
     remoteConfigUrl: 'https://nodejs.org/site.json',
+    // nodejs.org publishes each page's source next to it
+    showMarkdownLink: true,
 
     head: {
       meta: [

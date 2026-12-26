@@ -86,10 +86,11 @@ export default () => {
   // User-configured components (for JSX-in-MDX), merged with the built-ins.
   const { components, stylesheets } = getConfig('html');
 
-  const componentImports = [
-    ...Object.values(JSX_IMPORTS),
-    ...Object.entries(components).map(normalizeComponent),
-  ];
+  // A configured component replaces the built-in one of the same name.
+  const componentImports = Object.entries({
+    ...JSX_IMPORTS,
+    ...components,
+  }).map(normalizeComponent);
 
   /**
    * The server-side component library: one module re-exporting every

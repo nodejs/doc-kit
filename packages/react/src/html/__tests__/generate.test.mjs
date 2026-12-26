@@ -172,7 +172,11 @@ const readPages = async output => {
 describe('web generate', () => {
   it('writes bundled HTML and omits View As links for synthetic pages', async context => {
     const { config, output } = await createTestConfiguration(context);
-    config.html.showSearchBox = true;
+    Object.assign(config.html, {
+      showSearchBox: true,
+      showJSONLink: true,
+      showMarkdownLink: true,
+    });
     const fs = createEntry('fs', 'File system');
     fs.path = '/api/fs';
     const notFoundPage = buildNotFoundPage();
@@ -211,6 +215,66 @@ describe('web generate', () => {
     for (const [, font] of fonts) {
       assert.match(font, /-[\w-]{8}\.woff2$/);
       assert.ok(written.includes(font.slice('assets/'.length)), font);
+    }
+  });
+
+  it('links to the pages that exist, and to no missing file', async context => {
+    const { config, output } = await createTestConfiguration(context);
+
+    config.html.navigation = {
+      showCrossLinks: true,
+      sidebar: [
+        {
+          groupName: 'Guide',
+          items: [
+            { label: 'Index', link: '/index' },
+            { label: 'Intro', link: '/guide/intro' },
+            { label: 'Node.js', link: 'https://nodejs.org' },
+          ],
+        },
+      ],
+    };
+
+    const intro = Object.assign(createEntry('guide-intro', 'Introduction'), {
+      path: '/guide/intro',
+      basename: 'intro',
+    });
+
+    await generate([
+      toPage(await buildContent([intro], intro)),
+      {
+        data: createEntry('index', 'Index'),
+        headings: [],
+        content: '<><DocumentationIndex /></>',
+      },
+    ]);
+
+    const [indexHTML, introHTML] = await Promise.all([
+      readFile(join(output, 'index.html'), 'utf8'),
+      readFile(join(output, 'guide/intro.html'), 'utf8'),
+    ]);
+
+    assert.match(indexHTML, /href="guide\/intro\.html"/);
+    assert.doesNotMatch(indexHTML, /guide-intro\.html/);
+
+    assert.match(introHTML, /href="\.\.\/index\.html"/);
+    assert.match(introHTML, /href="https:\/\/nodejs\.org"/);
+
+    assert.doesNotMatch(introHTML, /View As/);
+  });
+
+  it('links to JSON by default when the build writes it', async context => {
+    for (const [target, linked] of [
+      ['json', true],
+      ['@doc-kit/core/json-all', true],
+      ['json-simple', false],
+    ]) {
+      const { config } = await createTestConfiguration(context, [
+        'html',
+        target,
+      ]);
+
+      assert.equal(config.html.showJSONLink, linked, target);
     }
   });
 
@@ -281,6 +345,7 @@ describe('web generate', () => {
 
     // `fs.readFile()` is at depth 3
     config['section-pages'].maxDepth = 3;
+    config.html.showJSONLink = true;
 
     const entries = [
       createEntry('fs', 'File system'),
@@ -360,6 +425,7 @@ describe('web generate', () => {
 
   it('renders the configurable head without hardcoded defaults', async context => {
     const { config, output } = await createTestConfiguration(context);
+
     config.html.head = {
       meta: [
         { name: 'description', content: 'Custom project docs' },

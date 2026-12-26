@@ -66,6 +66,13 @@ the placeholders described below.
 - `showSearchBox` {boolean} Show the search box in the navigation bar. It
   queries the `orama-db.json` that `orama-db` writes to the site root.
   **Default:** `true` when `target` includes `orama-db`, `false` otherwise.
+- `showJSONLink` {boolean} Link each page to the `<page>.json` that `json`
+  writes, under "View As". **Default:** `true` when `target` includes `json`
+  or `json-all`, `false` otherwise.
+- `showMarkdownLink` {boolean} Link each page to its `<page>.md`, under "View
+  As". No generator writes these files, so turn it on when
+  [`pathsToCopy`](https://doc-kit.nodejs.org/publishing) copies them.
+  **Default:** `false`.
 - `navigation` {Object} The sidebar and the navigation bar. See
   [Navigation](#navigation).
   - `sidebar` {Object[]} Sidebar groups. **Default:** one "API Documentation"
@@ -479,16 +486,16 @@ the bundle:
 import { project, repository, editURL } from '#theme/config';
 ```
 
-| Export                   | Value                                                                                                                                         |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                | The documented version as a semver object: `version.version` is `'22.11.0'`, `version.major` is `22`.                                         |
-| `versions`               | The version selector's entries, `{ url, label, major }`, with `{path}` left in `url`.                                                         |
-| `editURL`                | `editURL` with everything but `{path}` filled in, or `undefined`.                                                                             |
-| `pages`                  | `[name, path]` pairs for every module page, in the default sidebar's order.                                                                   |
-| `documentationIndex`     | What `<DocumentationIndex />` lists: `{ api, name, index, description }` for every module page but `index`. `index` is the stability, if any. |
-| `chunks`                 | Each split module's section pages, by the module's path: `{ label, items }`, nested by heading depth. Empty without section pages.            |
-| `languageDisplayNameMap` | A `Map` from arrays of a language's names and aliases to its display name, for code block labels.                                             |
-| `server`                 | `true` in the server build, `false` in the browser.                                                                                           |
+| Export                   | Value                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                | The documented version as a semver object: `version.version` is `'22.11.0'`, `version.major` is `22`.                                               |
+| `versions`               | The version selector's entries, `{ url, label, major }`, with `{path}` left in `url`.                                                               |
+| `editURL`                | `editURL` with everything but `{path}` filled in, or `undefined`.                                                                                   |
+| `pages`                  | `[name, path]` pairs for every module page, in the default sidebar's order.                                                                         |
+| `documentationIndex`     | What `<DocumentationIndex />` lists: `{ api, path, name, index, description }` for every module page but `index`. `index` is the stability, if any. |
+| `chunks`                 | Each split module's section pages, by the module's path: `{ label, items }`, nested by heading depth. Empty without section pages.                  |
+| `languageDisplayNameMap` | A `Map` from arrays of a language's names and aliases to its display name, for code block labels.                                                   |
+| `server`                 | `true` in the server build, `false` in the browser.                                                                                                 |
 
 Every other option of the `html` section is exported under its own name too,
 including the global options it inherits, such as `project`, `repository`,

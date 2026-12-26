@@ -37,7 +37,7 @@ export const resolvePageRoot = data => {
 };
 
 /**
- * Escapes text for interpolation into HTML, as element content or as a quoted
+ * Escapes text for interpolation into HTML or XML, as element content or as a quoted
  * attribute value: a heading such as `What does it mean to "contextify" an
  * object?` must not terminate the `<meta content="...">` it is rendered into.
  *
@@ -52,10 +52,20 @@ export const escapeHTML = text =>
     .replaceAll('"', '&quot;');
 
 /**
+ * A page's URL, which for an index page is its directory's
+ *
+ * @param {string} template - The `pageURL` to fill in
+ * @param {Record<string, unknown>} values
+ */
+export const toPageURL = (template, values) =>
+  populate(template, values).replace(/\/index(\.html)?$/, '/');
+
+/**
  * Renders a self-closing HTML tag from an attribute bag.
  *
  * Boolean `true` renders a valueless attribute (e.g. `crossorigin`); `false`,
- * `null`, and `undefined` are omitted; all other values are stringified.
+ * `null`, and `undefined` are omitted; all other values are stringified and
+ * escaped.
  *
  * @param {string} tag - The tag name (e.g. `'meta'`, `'link'`).
  * @param {Record<string, unknown>} attrs - Attribute name/value pairs.
@@ -64,7 +74,9 @@ export const escapeHTML = text =>
 const renderTag = (tag, attrs) => {
   const rendered = Object.entries(attrs)
     .filter(([, value]) => value != null && value !== false)
-    .map(([key, value]) => (value === true ? ` ${key}` : ` ${key}="${value}"`))
+    .map(([key, value]) =>
+      value === true ? ` ${key}` : ` ${key}="${escapeHTML(String(value))}"`
+    )
     .join('');
 
   return `<${tag}${rendered} />`;
@@ -218,14 +230,14 @@ export const populatePage = ({ template, data, dehydrated, assets }) => {
 
   // Synthetic pages, such as `404.html`, aren't served at a URL of their own.
   // `{version}` is the release line (`v26.x`), like the version selector's
-  // labels, and an index page is linked as its directory.
+  // labels.
   const canonical =
     config.baseURL && !data.synthetic
-      ? populate(config.pageURL, {
+      ? toPageURL(config.pageURL, {
           ...config,
           version: `v${config.version.major}.x`,
           path: data.path,
-        }).replace(/\/index(\.html)?$/, '/')
+        })
       : '';
 
   return populateWithEvaluation(template, {
@@ -238,7 +250,7 @@ export const populatePage = ({ template, data, dehydrated, assets }) => {
     themeScript: THEME_SCRIPT,
     preloads: buildPreloads(assets.fonts ?? [], root),
     root,
-    canonical,
+    canonical: escapeHTML(canonical),
     metadata: data,
     config,
     head: buildHead(config.head),

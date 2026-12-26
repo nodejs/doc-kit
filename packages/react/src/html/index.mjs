@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 
+import { JSON_TARGET } from './constants.mjs';
 import { generate } from './generate.mjs';
 import { processChunk } from './utils/render.mjs';
 
@@ -46,6 +47,15 @@ export default {
     showSearchBox:
       Array.isArray(config.target) &&
       config.target.some(target => target.endsWith('orama-db')),
+
+    // Likewise for the link to the page's JSON, which `json` writes, also when
+    // `json-all` runs it.
+    showJSONLink:
+      Array.isArray(config.target) &&
+      config.target.some(target => JSON_TARGET.test(target)),
+
+    // No generator writes a page's Markdown: sites copy it with `pathsToCopy`.
+    showMarkdownLink: false,
 
     // Project-specific document `<head>` contents. `meta` and `links` are
     // arrays of attribute bags (boolean `true` renders a valueless attribute,
