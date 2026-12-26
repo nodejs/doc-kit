@@ -121,13 +121,14 @@ export function buildChunkGroups(input) {
  * that list them by document, this one included, still need to link to them.
  *
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} input
- * @returns {Array<{api: string, name: string, index: string | undefined, description: string}>}
+ * @returns {Array<{api: string, path: string, name: string, index: string | undefined, description: string}>}
  */
 export function buildDocumentationIndex(input) {
   return getSortedHeadNodes(input)
     .filter(entry => entry.api !== 'index')
     .map(entry => ({
       api: entry.api,
+      path: entry.path,
       name: entry.heading.data.name,
       index: entry.stability?.data.index,
       description: renderAsHTML(parseInline(getEntryDescription(entry), true)),

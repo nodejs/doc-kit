@@ -84,6 +84,11 @@ export const JSX_PRAGMA = '_jsx';
 export const JSX_PRAGMA_FRAG = '_Fragment';
 
 /**
+ * Matches the target of a generator that writes a page's JSON.
+ */
+export const JSON_TARGET = /(^|\/)json(-all)?$/;
+
+/**
  * Fonts to preload, by the name of their source file. The bundler hashes them
  * like any other asset, so the files it emits are looked up by these names.
  */

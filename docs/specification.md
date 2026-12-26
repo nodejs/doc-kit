@@ -1044,7 +1044,7 @@ of the [document][term-document], after all content
 [§6.3.5]: #635-type-override
 [§6.4]: #64-version-strings
 [§7]: #7-stability-indicators
-[§7.2.2]: #722-level-1--experimental
+[§7.2.2]: #722-level-1---experimental
 [§7.3]: #73-sub-levels
 [§8]: #8-type-annotations
 [§8.1]: #81-syntax

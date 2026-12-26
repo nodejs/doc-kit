@@ -5,6 +5,7 @@ import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 import { writeFile } from '@doc-kit/core/utils/file.mjs';
 
+import { escapeHTML } from '../html/utils/processing.mjs';
 import { createPageSitemapEntry } from './utils/createPageSitemapEntry.mjs';
 
 /**
@@ -48,7 +49,7 @@ export async function generate(entries) {
   const urlset = apiPages
     .map(page =>
       entryTemplate
-        .replace('__LOC__', () => page.loc)
+        .replace('__LOC__', () => escapeHTML(page.loc))
         .replace('__LASTMOD__', () => page.lastmod)
         .replace('__CHANGEFREQ__', () => page.changefreq)
         .replace('__PRIORITY__', () => page.priority)

@@ -99,6 +99,9 @@ export type Configuration = {
   templatePath: string;
   title: string;
   useAbsoluteURLs: boolean;
+  // Whether pages link to their `<page>.json` and `<page>.md`
+  showJSONLink: boolean;
+  showMarkdownLink: boolean;
   head: HeadConfig;
   // Paths to extra stylesheets
   stylesheets: Array<string>;
