@@ -21,8 +21,8 @@ const generatorsLogger = logger.child('generators');
  */
 const createGenerator = () => {
   // Owns all caching: generator results, stream collection, and the
-  // consumer-count bookkeeping that drives eviction.
-  const cache = createCache();
+  // consumer-count bookkeeping that drives eviction. Each run gets its own.
+  let cache;
 
   /** @type {import('piscina').Piscina} */
   let pool;
@@ -141,18 +141,16 @@ const createGenerator = () => {
   const runGenerators = async configuration => {
     const { target, threads, discardResults } = configuration;
 
+    cache = createCache();
+
     // Resolve shorthand names and load the full dependency closure up front,
     // so scheduling below is fully synchronous.
-    const generators = await loadGenerators(
-      target.map(resolveGeneratorSpecifier)
-    );
+    const specifiers = target.map(resolveGeneratorSpecifier);
+    const generators = await loadGenerators(specifiers);
 
     // Work out who reads from whom once generators declaring a `dependent`
     // have been spliced in, and which generators the run finally collects.
-    const { targets, inputOf } = resolvePipeline(
-      target.map(resolveGeneratorSpecifier),
-      generators
-    );
+    const { targets, inputOf } = resolvePipeline(specifiers, generators);
 
     generatorsLogger.debug(`Starting pipeline`, {
       generators: targets.join(', '),
@@ -170,21 +168,27 @@ const createGenerator = () => {
       enabled: configuration.experimentalIncremental,
     });
 
-    // Schedule all generators
-    for (const specifier of targets) {
-      scheduleGenerator(specifier, generators, inputOf, configuration);
+    try {
+      // Schedule all generators
+      for (const specifier of targets) {
+        scheduleGenerator(specifier, generators, inputOf, configuration);
+      }
+
+      // Start all reads in parallel (don't await sequentially). Reading through
+      // the shared path lets the final read also trigger eviction.
+      const read = discardResults ? cache.drain : cache.consume;
+      const collected = await Promise.all(targets.map(read));
+
+      await incremental.save();
+
+      return discardResults ? undefined : collected;
+    } finally {
+      // A worker finishing while the pool closes makes it emit an `error`,
+      // which would end the process in place of the generator's own failure
+      pool.on('error', error => generatorsLogger.debug(error));
+
+      await pool.destroy();
     }
-
-    // Start all reads in parallel (don't await sequentially). Reading through
-    // the shared path lets the final read also trigger eviction.
-    const read = discardResults ? cache.drain : cache.consume;
-    const collected = await Promise.all(targets.map(read));
-
-    await incremental.save();
-
-    await pool.destroy();
-
-    return discardResults ? undefined : collected;
   };
 
   return { runGenerators };

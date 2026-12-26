@@ -220,6 +220,36 @@ describe('processChunk', () => {
 });
 
 describe('generate', () => {
+  it('reads a file several patterns match once', async () => {
+    const folder = join(dir, 'overlapping');
+    await mkdir(folder);
+    await writeFile(join(folder, 'a.md'), '# A\n');
+    await writeFile(join(folder, 'b.md'), '# B\n');
+
+    await setConfig({
+      target: ['ast'],
+      input: [
+        toPosixPath(join(folder, '*.md')),
+        toPosixPath(join(folder, 'a.md')),
+      ],
+    });
+
+    let received;
+    const worker = {
+      async *stream(items) {
+        received = items;
+        yield [];
+      },
+    };
+
+    await Array.fromAsync(generate(undefined, worker));
+
+    assert.deepStrictEqual(
+      received.map(([child]) => child.split('/').at(-1)),
+      ['a.md', 'b.md']
+    );
+  });
+
   it('sorts files inside each pattern without reordering configured patterns', async () => {
     const first = join(dir, 'ordered-first');
     const second = join(dir, 'ordered-second');

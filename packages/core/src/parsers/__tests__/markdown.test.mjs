@@ -48,4 +48,17 @@ describe('parseIndex', () => {
       { section: 'Child Process', api: 'child_process' },
     ]);
   });
+
+  it('should read an index given as a URL', async () => {
+    content = '* [Assert](assert.md)';
+
+    assert.deepStrictEqual(await parseIndex(new URL('file:///index.md')), [
+      { section: 'Assert', api: 'assert' },
+    ]);
+  });
+
+  it('should give no titles without an index', async () => {
+    assert.deepStrictEqual(await parseIndex(undefined), []);
+    assert.deepStrictEqual(await parseIndex(''), []);
+  });
 });

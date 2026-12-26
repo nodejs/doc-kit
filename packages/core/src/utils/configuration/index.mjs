@@ -196,6 +196,12 @@ const transformConfig = async value => {
     value.version = coerce(value.version, { includePrerelease: true });
   }
 
+  for (const patterns of ['input', 'ignore']) {
+    if (value[patterns]) {
+      value[patterns] = enforceArray(value[patterns]);
+    }
+  }
+
   // Only parse if it's not already parsed
   if (value.changelog && !Array.isArray(value.changelog)) {
     value.changelog = await parseChangelog(value.changelog);
@@ -207,6 +213,23 @@ const transformConfig = async value => {
   }
 
   return value;
+};
+
+/**
+ * Reads a whole number, which the command line gives as text, raised to 1
+ * when lower
+ *
+ * @param {'threads' | 'chunkSize'} name - The option
+ * @param {number | string} value - Its configured value
+ */
+const toCount = (name, value) => {
+  const count = Number(value);
+
+  if (!Number.isInteger(count)) {
+    throw new Error(`\`${name}\` must be a whole number, got "${value}"`);
+  }
+
+  return Math.max(count, 1);
 };
 
 /**
@@ -279,8 +302,8 @@ export const createRunConfiguration = async options => {
   );
 
   // These need to be coerced
-  merged.threads = Math.max(merged.threads, 1);
-  merged.chunkSize = Math.max(merged.chunkSize, 1);
+  merged.threads = toCount('threads', merged.threads);
+  merged.chunkSize = toCount('chunkSize', merged.chunkSize);
 
   if (process.arch === 'riscv64' && merged.threads > 1) {
     logger.warn(

@@ -218,12 +218,23 @@ mock.module('../generators/loader.mjs', {
   },
 });
 
+// How many worker pools were created, and how many of them were destroyed
+const pools = { created: 0, destroyed: 0, listened: [] };
+
 mock.module('../threading/index.mjs', {
   exports: {
-    default: () => ({
-      run: async () => undefined,
-      destroy: async () => undefined,
-    }),
+    default: () => {
+      pools.created++;
+
+      return {
+        run: async () => undefined,
+        on: event => pools.listened.push(event),
+        destroy: async () => {
+          assert.deepEqual(pools.listened.splice(0), ['error']);
+          pools.destroyed++;
+        },
+      };
+    },
   },
 });
 
@@ -255,6 +266,43 @@ describe('createGenerator orchestration', () => {
     for (const key of Object.keys(runs)) {
       delete runs[key];
     }
+  });
+
+  it('destroys the worker pool when the run succeeds', async () => {
+    const { runGenerators } = createGenerator();
+    const before = { ...pools };
+
+    await runGenerators({ target: ['gen-a'], threads: 1 });
+
+    assert.equal(pools.created, before.created + 1);
+    assert.equal(pools.destroyed, before.destroyed + 1);
+  });
+
+  it('destroys the worker pool when a generator fails', async () => {
+    const { runGenerators } = createGenerator();
+    const before = { ...pools };
+
+    await assert.rejects(
+      runGenerators({ target: ['failing-reader'], threads: 2 }),
+      /source failed/
+    );
+
+    assert.equal(pools.created, before.created + 1);
+    assert.equal(pools.destroyed, before.destroyed + 1);
+  });
+
+  it('starts each run afresh, also after one that failed', async () => {
+    const { runGenerators } = createGenerator();
+
+    await assert.rejects(
+      runGenerators({ target: ['failing-reader'], threads: 2 }),
+      /source failed/
+    );
+
+    await runGenerators({ target: ['gen-a'], threads: 1 });
+    await runGenerators({ target: ['gen-a'], threads: 1 });
+
+    assert.equal(runs['gen-a'], 2);
   });
 
   it('runs a shared dependency exactly once and returns correct results', async () => {
