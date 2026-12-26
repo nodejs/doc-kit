@@ -1,7 +1,7 @@
 'use strict';
 
 import rehypeRaw from 'rehype-raw';
-import { visit } from 'unist-util-visit';
+import { EXIT, visit } from 'unist-util-visit';
 
 import { AST_NODE_TYPES } from '../constants.mjs';
 
@@ -36,6 +36,27 @@ const restoreCodeMeta = () => tree => {
 };
 
 /**
+ * `rehype-raw`, for the pages with HTML only: it parses the whole page again.
+ *
+ * @param {import('rehype-raw').Options} options
+ */
+const parseRaw = options => {
+  const parse = rehypeRaw(options);
+
+  return (tree, file) => {
+    let hasRaw = false;
+
+    visit(tree, 'raw', () => {
+      hasRaw = true;
+
+      return EXIT;
+    });
+
+    return hasRaw ? parse(tree, file) : tree;
+  };
+};
+
+/**
  * Converts any `raw` HTML in the Markdown to AST, in order for Recma to
  * understand it, keeping the metadata of fenced code.
  *
@@ -45,7 +66,7 @@ export default [
   preserveCodeMeta,
   // HTML and JSX nodes pass through, as we created them during the generation
   [
-    rehypeRaw,
+    parseRaw,
     { passThrough: ['element', ...Object.values(AST_NODE_TYPES.MDX)] },
   ],
   restoreCodeMeta,
