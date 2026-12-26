@@ -1,4 +1,4 @@
-import { generate } from './generate.mjs';
+import { generate, processChunk } from './generate.mjs';
 
 /**
  * This generator is responsible for generating the Orama database for the
@@ -13,5 +13,8 @@ export default {
 
   dependsOn: '@doc-kit/core/metadata',
 
+  hasParallelProcessor: true,
+
   generate,
+  processChunk,
 };

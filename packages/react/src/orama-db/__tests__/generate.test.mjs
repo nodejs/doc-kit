@@ -1,16 +1,30 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
 import { create, load, search } from '@orama/orama';
 import { u } from 'unist-builder';
 
-import { generate } from '../generate.mjs';
+import { generate, processChunk } from '../generate.mjs';
 
 const config = await setConfig({ target: ['orama-db'] });
 
 // Return the saved index instead of writing it to disk
 config['orama-db'].output = undefined;
+
+// Processes each chunk on this thread
+const worker = {
+  async *stream(chunks) {
+    for await (const chunk of chunks) {
+      yield await processChunk(chunk);
+    }
+  },
+};
+
+const buildIndex = input => generate(input, worker);
 
 const entry = (api, path, depth, name, slug, text) => ({
   api,
@@ -32,22 +46,22 @@ const http = [
 
 describe('orama-db', () => {
   it('produces the same output on every run', async () => {
-    const first = await generate([...fs, ...http]);
-    const second = await generate([...fs, ...http]);
+    const first = await buildIndex([...fs, ...http]);
+    const second = await buildIndex([...fs, ...http]);
 
     assert.equal(JSON.stringify(first), JSON.stringify(second));
   });
 
   it('produces the same output whatever order the modules arrive in', async () => {
-    const forward = await generate([...fs, ...http]);
-    const reversed = await generate([...http, ...fs]);
+    const forward = await buildIndex([...fs, ...http]);
+    const reversed = await buildIndex([...http, ...fs]);
 
     assert.equal(JSON.stringify(forward), JSON.stringify(reversed));
   });
 
   it('keeps each module hierarchical title', async () => {
     const db = create({ schema: {} });
-    load(db, await generate([...http, ...fs]));
+    load(db, await buildIndex([...http, ...fs]));
 
     const { hits } = await search(db, { term: 'readFile' });
 
@@ -55,7 +69,7 @@ describe('orama-db', () => {
   });
 
   it('describes a section in plain text', async () => {
-    const { docs } = await generate([
+    const { docs } = await buildIndex([
       entry('a', '/a', 1, 'A', 'a', 'A Promise<string>.'),
     ]);
 
@@ -64,10 +78,26 @@ describe('orama-db', () => {
 
   it('can still be searched', async () => {
     const db = create({ schema: {} });
-    load(db, await generate([...fs, ...http]));
+    load(db, await buildIndex([...fs, ...http]));
 
     const { hits } = await search(db, { term: 'request' });
 
     assert.equal(hits[0].document.href, '/http.html#request');
+  });
+
+  it('writes the index rather than returning it, with an output', async t => {
+    const output = await mkdtemp(join(tmpdir(), 'orama-db-'));
+
+    t.after(() => rm(output, { recursive: true }));
+
+    const expected = await buildIndex(fs);
+
+    t.mock.property(config['orama-db'], 'output', output);
+
+    const returned = await buildIndex(fs);
+    const written = await readFile(join(output, 'orama-db.json'), 'utf-8');
+
+    assert.equal(returned, undefined);
+    assert.equal(written, JSON.stringify(expected, null, 2));
   });
 });
