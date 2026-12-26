@@ -571,7 +571,7 @@ describe('web generate', () => {
       html,
       /<link rel="stylesheet" crossorigin href="\.\/custom\/index\.css" \/>/
     );
-    assert.deepStrictEqual(calls, ['compile', 'server', 'client']);
+    assert.deepStrictEqual(calls, ['server', 'client', 'compile']);
   });
 
   describe('with the manifest', () => {
@@ -592,7 +592,7 @@ describe('web generate', () => {
     });
 
     it(
-      'bundles once the manifest arrives, and compiles each page as it arrives',
+      'bundles once the manifest arrives, then compiles each page as it arrives',
       // The input waits for the bundles
       { timeout: 10_000 },
       async context => {
@@ -616,9 +616,9 @@ describe('web generate', () => {
         await generatePages(input());
 
         assert.deepStrictEqual(calls, [
-          'zlib.jsx',
           'server',
           'client',
+          'zlib.jsx',
           'fs.jsx',
           'index.jsx',
         ]);
@@ -680,7 +680,7 @@ describe('web generate', () => {
         const after = await listBuildDirectories();
         const pages = await readPages(output);
 
-        assert.deepStrictEqual(calls, ['zlib.jsx', 'server', 'client']);
+        assert.deepStrictEqual(calls, ['server', 'client']);
         assert.deepStrictEqual(
           after.filter(name => !before.includes(name)),
           []

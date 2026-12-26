@@ -26,10 +26,10 @@ const htmlLogger = logger.child('html');
  * page's head. The site is then built in pieces that are each as small as they
  * can be:
  *
- * 1. Each page's program is compiled (JSX to a plain module) and written to a
- * temporary directory as it arrives, so no page is held longer than that.
- * 2. Once the manifest arrives, the component library is bundled once, for the
+ * 1. Once the manifest arrives, the component library is bundled once, for the
  * server, and the client assets once; every page loads the same ones.
+ * 2. Each page that has to be rendered is compiled (JSX to a plain module) and
+ * written to a temporary directory.
  * 3. A composed page (with `parts`, which come before it) imports their
  * compiled programs, so nothing is built twice.
  * 4. The worker pool imports, renders, templates, minifies and writes the
@@ -80,9 +80,9 @@ export async function generate(
 }
 
 /**
- * Compiles each page's program into `outDir` as it arrives, bundles the
- * component library and the client assets once the manifest arrives, and has
- * the worker pool render the pages as they are compiled.
+ * Bundles the component library and the client assets once the manifest
+ * arrives, then compiles the pages into `outDir` and has the worker pool
+ * render them.
  *
  * @param {Parameters<import('./types').Generator['generate']>[0]} input
  * @param {object} options
@@ -276,8 +276,8 @@ const buildSite = async (input, options) => {
   let manifest;
 
   /**
-   * Compiles each page as it arrives, and hands it over to be rendered. Its
-   * own function, so nothing holds the pages' code once it returns.
+   * Hands each page over to be rendered as it arrives. Its own function, so
+   * nothing holds the pages once it returns.
    *
    * @param {typeof input} pages
    */
@@ -297,11 +297,6 @@ const buildSite = async (input, options) => {
         }
 
         const task = describe(item);
-
-        // An incremental build only compiles the pages that changed, known later
-        if (incremental === DISABLED_SECTION) {
-          await compile(item.data.api);
-        }
 
         compiled.push(task);
         tasks.push(task);

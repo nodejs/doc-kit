@@ -566,9 +566,8 @@ The `bundler` option takes a small adapter, so the site can be built with Vite
 
 An adapter is an object with three methods. The generator calls `buildServer`
 and `buildClient` once each and `compile` once per page, then renders the pages
-from the compiled modules across the worker threads. Pages are compiled as they
-arrive, so `compile` can run before and during either build: it must leave the
-module's imports as they are, as the library they point to may not exist yet.
+from the compiled modules across the worker threads. Pages are compiled once both
+builds are done, and `compile` must leave the module's imports as they are.
 
 - `buildServer(options)` {Function} Bundles the component library for Node.js
   and returns a promise of the `file:` URL of the built module.
