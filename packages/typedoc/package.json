@@ -26,7 +26,8 @@
     "README.md"
   ],
   "dependencies": {
-    "@doc-kit/core": "workspace:*"
+    "@doc-kit/core": "workspace:*",
+    "github-slugger": "^2.0.0"
   },
   "devDependencies": {
     "typedoc": "^0.28.20",

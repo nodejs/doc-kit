@@ -9,6 +9,7 @@ import { withExt } from '#utils/file.mjs';
 import { findFiles, globParent } from '#utils/glob.mjs';
 import { getProcessor } from '#utils/markdown/processor.mjs';
 import { QUERIES } from '#utils/queries/index.mjs';
+import { linkStabilityPrefixes } from '#utils/stability.mjs';
 
 import { STABILITY_INDEX_URL } from './constants.mjs';
 
@@ -54,12 +55,6 @@ export async function processChunk(filePaths) {
 
     const mdx = isMdxFile(path, content);
 
-    // Stability indexes become links in both modes.
-    const withStabilityLinks = content.replace(
-      QUERIES.stabilityIndexPrefix,
-      match => `[${match}](${STABILITY_INDEX_URL})`
-    );
-
     // The path is the relative path minus the extension
     const relativePath = sep + withExt(relative(parent, path));
 
@@ -69,12 +64,11 @@ export async function processChunk(filePaths) {
 
     if (mdx) {
       // A `<!-- -->` HTML comment is invalid MDX, so the frontmatter can't be
-      // rewritten in-source. Strip it, parse as MDX, then re-attach it as the
-      // YAML `html` node the metadata stage expects.
+      // rewritten in-source. Blank it, so that errors keep their line, parse as
+      // MDX, then re-attach it as the YAML `html` node the metadata stage expects.
       const frontmatter = QUERIES.standardYamlFrontmatter.exec(content);
-      const source = withStabilityLinks.replace(
-        QUERIES.standardYamlFrontmatter,
-        ''
+      const source = content.replace(QUERIES.standardYamlFrontmatter, block =>
+        block.replace(/[^\n]/g, '')
       );
 
       tree = processor.parse(source);
@@ -86,13 +80,15 @@ export async function processChunk(filePaths) {
         });
       }
     } else {
-      const value = withStabilityLinks.replace(
+      const value = content.replace(
         QUERIES.standardYamlFrontmatter,
         (_, yaml) => `<!-- YAML\n${yaml}\n-->`
       );
 
       tree = processor.parse(value);
     }
+
+    linkStabilityPrefixes(tree, STABILITY_INDEX_URL);
 
     tree = await processor.run(tree, { path });
 

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DISABLED_SECTION } from '#incremental/section.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 import { GITHUB_BLOB_URL, populate } from '#utils/configuration/templates.mjs';
-import { readJSON, withExt, writeJSON } from '#utils/file.mjs';
+import { readJSON, writeJSON } from '#utils/file.mjs';
 import { groupNodesByModule } from '#utils/generators.mjs';
 
 import { buildDocument } from './utils/document.mjs';
@@ -58,7 +58,7 @@ export async function* generate(
         await Promise.all(
           chunk.map(document =>
             writeJSON(
-              join(config.output, withExt(document.path, 'json')),
+              join(config.output, `${document.path}.json`),
               document,
               config.minify
             )
@@ -72,7 +72,7 @@ export async function* generate(
 
   yield* incremental.reuse(modules, build, {
     /** @param {(typeof modules)[number]} module */
-    file: ({ head }) => withExt(head.path, 'json'),
+    file: ({ head }) => `${head.path}.json`,
     read: readJSON,
   });
 }

@@ -58,6 +58,15 @@ describe('processChunk', () => {
       assert.strictEqual(result.mdx, true);
     });
 
+    it('reports an MDX syntax error at its line in the file', async () => {
+      const broken = await file(
+        'broken.mdx',
+        '---\ntitle: Broken\n---\n\n# Title\n\nbad <br> here\n'
+      );
+
+      await assert.rejects(process(broken), /`<br>` \(7:5/);
+    });
+
     it('lets frontmatter `mdx: true` opt a .md file in', async () => {
       const result = await process(
         await file('optin.md', '---\nmdx: true\n---\n\n# Title\n')
@@ -165,6 +174,55 @@ describe('processChunk', () => {
       const link = blockquote.children[0].children.find(n => n.type === 'link');
 
       assert.strictEqual(link.url, STABILITY_INDEX_URL);
+    });
+  });
+
+  describe('stability index of several sections', () => {
+    const links = tree => {
+      const found = [];
+      const walk = node => {
+        if (node.type === 'link' && node.url === STABILITY_INDEX_URL) {
+          found.push(node.children[0].value);
+        }
+
+        node.children?.forEach(walk);
+      };
+
+      walk(tree);
+
+      return found;
+    };
+
+    it('links the stability index of every section, not the first', async () => {
+      const result = await process(
+        await file(
+          'several.md',
+          '# fs\n\n> Stability: 2 - Stable\n\n## a\n\n> Stability: 1.1 - Active\n\n' +
+            '* item\n\n  > Stability: 0 - Deprecated\n'
+        )
+      );
+
+      assert.deepStrictEqual(links(result.tree), [
+        'Stability: 2',
+        'Stability: 1.1',
+        'Stability: 0',
+      ]);
+    });
+
+    it('leaves a mention outside a block quote as it is', async () => {
+      const result = await process(
+        await file(
+          'mention.md',
+          '# fs\n\nMarked Stability: 1 for now.\n\n```text\n> Stability: 1\n```\n\n' +
+            '    > Stability: 3\n'
+        )
+      );
+
+      assert.deepStrictEqual(links(result.tree), []);
+      assert.strictEqual(
+        result.tree.children.find(n => n.type === 'code').value,
+        '> Stability: 1'
+      );
     });
   });
 

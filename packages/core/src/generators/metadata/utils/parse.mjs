@@ -1,11 +1,10 @@
 import { basename, sep } from 'node:path/posix';
 
-import { slug } from 'github-slugger';
+import GitHubSlugger, { slug } from 'github-slugger';
 import { u as createTree } from 'unist-builder';
-import { findAfter } from 'unist-util-find-after';
 import { remove } from 'unist-util-remove';
-import { selectAll } from 'unist-util-select';
-import { SKIP, visit } from 'unist-util-visit';
+import { select, selectAll } from 'unist-util-select';
+import { visit } from 'unist-util-visit';
 
 import {
   DEPRECATION_HEADING_REGEX,
@@ -15,13 +14,12 @@ import { UNIST } from '#utils/queries/index.mjs';
 import { relative } from '#utils/url.mjs';
 
 import { resolveTypeAnnotations } from './resolveTypes.mjs';
-import createNodeSlugger from './slugger.mjs';
 import { transformNodeToHeading } from './transformers.mjs';
 import {
+  linkUnixManuals,
   visitLinkReference,
   visitMarkdownLink,
   visitStability,
-  visitTextWithUnixManualNode,
   visitYAML,
 } from './visitors.mjs';
 
@@ -40,10 +38,10 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   const metadataCollection = [];
 
   // Creates a new Slugger instance for the current API doc file
-  const nodeSlugger = createNodeSlugger();
+  const nodeSlugger = new GitHubSlugger();
 
   // Slug the API (We use a non-class slugger, since we are fairly certain that `path` is unique)
-  const api = slug(path.slice(1).replace(sep, '-'));
+  const api = slug(path.slice(1).replaceAll(sep, '-'));
 
   /**
    * Creates a stable slug for a heading in the current API document.
@@ -59,10 +57,7 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   // Get all Markdown Footnote definitions from the tree
   const markdownDefinitions = selectAll('definition', tree);
 
-  // Get all Markdown Heading entries from the tree
-  const headingNodes = selectAll('heading', tree);
-
-  // Handles Markdown link references and updates them to be plain links
+  // Handles Markdown link and image references and updates them to be plain ones
   visit(tree, UNIST.isLinkReference, node =>
     visitLinkReference(node, markdownDefinitions)
   );
@@ -85,44 +80,51 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   // Handles the normalisation URLs that reference to API doc files with .md extension
   visit(tree, UNIST.isMarkdownUrl, node => visitMarkdownLink(node));
 
+  // A section starts at each heading of the document itself, or in a JSX element
+  // of it, not at those in a block quote or list item
+  const sections = tree.children.flatMap((node, index) => {
+    const heading =
+      node.type === 'mdxJsxFlowElement' ? select('heading', node) : node;
+
+    return heading && UNIST.isHeading(heading) ? [{ index, heading }] : [];
+  });
+
   // If the document has no headings but it has content, we add a fake heading to the top, it will not be rendered
-  if (headingNodes.length === 0 && tree.children.length > 0) {
-    tree.children.unshift(createTree('heading', { depth: 1 }, []));
+  if (sections.length === 0 && tree.children.length > 0) {
+    const heading = createTree('heading', { depth: 1 }, []);
+
+    tree.children.unshift(heading);
+    sections.push({ index: 0, heading });
   }
+
+  // Every heading has an anchor, also those that don't start a section
+  visit(tree, UNIST.isHeading, heading => {
+    heading.data = transformNodeToHeading(heading);
+    heading.data.slug = getHeadingSlug(heading.data.text);
+  });
 
   // On "About this Documentation", we define the stability indices, and thus
   // we don't need to check it for stability references
   const ignoreStability = IGNORE_STABILITY_STEMS.includes(api);
 
   // Process each heading and create metadata entries
-  visit(tree, UNIST.isHeading, (headingNode, index) => {
-    // Initialize heading
-    headingNode.data = transformNodeToHeading(headingNode);
+  sections.forEach(({ index, heading }, section) => {
     // Initialize the metadata
     const metadata = /** @type {import('../types').MetadataEntry} */ ({
       api,
       path,
       mdx,
       basename: basename(path),
-      heading: headingNode,
+      heading,
     });
-
-    // Generate slug and update heading data
-    metadata.heading.data.slug = getHeadingSlug(metadata.heading.data.text);
-
-    // Find the next heading to determine section boundaries
-    const nextHeadingNode =
-      findAfter(tree, index, UNIST.isHeading) ?? headingNode;
-
-    const stop =
-      headingNode === nextHeadingNode
-        ? tree.children.length
-        : tree.children.indexOf(nextHeadingNode);
 
     // Create subtree for this section. If it's the first entry, we start from the
     // beginning of the tree to ensure top-level nodes (like YAML) are captured.
-    const startIndex = metadataCollection.length === 0 ? 0 : index;
-    const subTree = createTree('root', tree.children.slice(startIndex, stop));
+    const startIndex = section === 0 ? 0 : index;
+    const subTree = createTree(
+      'root',
+      tree.children.slice(startIndex, sections[section + 1]?.index)
+    );
 
     visit(subTree, UNIST.isStabilityNode, node =>
       visitStability(node, ignoreStability ? undefined : metadata)
@@ -137,9 +139,7 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
     }
 
     // Process Unix manual references
-    visit(subTree, UNIST.isTextWithUnixManual, (node, _, parent) =>
-      visitTextWithUnixManualNode(node, parent)
-    );
+    linkUnixManuals(subTree);
 
     // Remove processed YAML nodes from the content
     remove(subTree, [UNIST.isYamlNode]);
@@ -149,8 +149,6 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
 
     // Add to collection
     metadataCollection.push(metadata);
-
-    return SKIP;
   });
 
   // Nothing after this reads a node's `position` (resolveTypes' warning

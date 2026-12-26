@@ -7,11 +7,11 @@ export { splitTypedItems } from './utils.mjs';
 // This defines the actual REGEX Queries
 export const QUERIES = {
   // Fixes the references to Markdown pages into the API documentation
-  markdownUrl: /^(?![+a-zA-Z]+:)([^#?]+)\.md(#.+)?$/,
+  markdownUrl: /^(?![+a-zA-Z]+:)([^#?]+)\.mdx?(#.+)?$/,
   // ReGeX for handling Stability Indexes Metadata
   stabilityIndex: /^Stability: ([0-5](?:\.[0-3])?)(?:\s*-\s*)?(.*)$/s,
   // ReGeX for handling the Stability Index Prefix
-  stabilityIndexPrefix: /Stability: ([0-5](?:\.[0-3])?)/,
+  stabilityIndexPrefix: /^Stability: ([0-5](?:\.[0-3])?)/,
   // ReGeX for retrieving the inner content from a YAML block
   yamlInnerContent: /^<!--[ ]?(?:YAML([\s\S]*?)|([ \S]*?))?[ ]?-->/,
   // ReGeX for standard Markdown YAML frontmatter
@@ -39,13 +39,6 @@ export const UNIST = {
     type === 'html' && QUERIES.yamlInnerContent.test(value),
 
   /**
-   * @param {import('@types/mdast').Text} text
-   * @returns {boolean}
-   */
-  isTextWithUnixManual: ({ type, value }) =>
-    type === 'text' && QUERIES.unixManualPage.test(value),
-
-  /**
    * @param {import('@types/mdast').Link} link
    * @returns {boolean}
    */
@@ -64,7 +57,7 @@ export const UNIST = {
    * @returns {boolean}
    */
   isLinkReference: ({ type, identifier }) =>
-    type === 'linkReference' && !!identifier,
+    (type === 'linkReference' || type === 'imageReference') && !!identifier,
 
   /**
    * @param {import('@types/mdast').List} list

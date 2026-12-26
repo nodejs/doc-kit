@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 
-import { slug } from '@doc-kit/core/generators/metadata/utils/slugger.mjs';
+import { slug } from 'github-slugger';
 import { KindRouter, PageKind, ReflectionKind } from 'typedoc';
 
 import { entryHeading } from '../render/entries.mjs';
