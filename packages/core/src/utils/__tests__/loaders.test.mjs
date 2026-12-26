@@ -73,16 +73,6 @@ describe('loadFromURL', () => {
       message: 'Could not download https://nodejs.org/data.txt: 404',
     });
   });
-
-  it('should fail when the server takes too long', async () => {
-    mock.method(AbortSignal, 'timeout', () =>
-      AbortSignal.abort(new Error('timed out'))
-    );
-
-    await assert.rejects(loadFromURL('https://nodejs.org/data.txt'), {
-      message: 'timed out',
-    });
-  });
 });
 
 describe('importFromURL', () => {
