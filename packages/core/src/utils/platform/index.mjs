@@ -8,5 +8,5 @@ import * as constants from './constants.mjs';
  * @returns {boolean}
  */
 export const supportsRustTooling = ({ arch, platform } = process) =>
-  constants.RUST_ARCHITECTURES.includes(arch) &&
+  !constants.RUST_UNSUPPORTED_ARCHITECTURES.includes(arch) &&
   !constants.RUST_UNSUPPORTED_PLATFORMS.includes(platform);
