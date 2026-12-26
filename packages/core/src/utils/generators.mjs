@@ -3,7 +3,7 @@ import { transformNodeToString } from './unist.mjs';
 /**
  * Retrieves the description of a given API doc entry. It first checks whether
  * the entry has a llm_description property. If not, it extracts the first
- * paragraph from the entry's content.
+ * paragraph from the entry's content, if it has any.
  *
  * @param {import('../generators/metadata/types').MetadataEntry} entry
  * @returns {string}
@@ -13,7 +13,7 @@ export const getEntryDescription = entry => {
     return entry.llm_description.trim();
   }
 
-  const descriptionNode = entry.content.children.find(
+  const descriptionNode = entry.content?.children.find(
     child => child.type === 'paragraph'
   );
 

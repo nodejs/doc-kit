@@ -97,10 +97,8 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
     sections.push({ index: 0, heading });
   }
 
-  // Every heading has an anchor, also those that don't start a section
   visit(tree, UNIST.isHeading, heading => {
     heading.data = transformNodeToHeading(heading);
-    heading.data.slug = getHeadingSlug(heading.data.text);
   });
 
   // On "About this Documentation", we define the stability indices, and thus
@@ -132,6 +130,14 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
 
     // Process YAML nodes directly - merge all YAML data
     visit(subTree, UNIST.isYamlNode, node => visitYAML(node, metadata));
+
+    // Every heading has an anchor, also those that don't start a section
+    visit(subTree, UNIST.isHeading, node => {
+      // YAML parses an anchor such as `404` as a number
+      const anchor = node === heading ? metadata.anchor?.toString() : undefined;
+
+      node.data.slug = anchor ?? getHeadingSlug(node.data.text);
+    });
 
     // If YAML data contains a 'type', use it to override heading type
     if (metadata.type) {

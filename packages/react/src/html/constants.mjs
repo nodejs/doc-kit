@@ -20,11 +20,11 @@ export const JSX_IMPORTS = {
   },
   CodeBox: {
     name: 'CodeBox',
-    source: resolve(ROOT, './ui/components/CodeBox'),
+    source: '#theme/CodeBox',
   },
   CodeTabs: {
     name: 'CodeTabs',
-    source: resolve(ROOT, './ui/components/CodeTabs'),
+    source: '#theme/CodeTabs',
   },
   DocumentationIndex: {
     name: 'DocumentationIndex',
@@ -73,6 +73,17 @@ export const JSX_IMPORTS = {
     name: 'ArrowUpRightIcon',
     source: '@heroicons/react/24/solid/ArrowUpRightIcon',
   },
+};
+
+/**
+ * The interactive components of the default layout, by island name. The client
+ * only has those that the theme in use renders.
+ */
+export const THEME_ISLANDS = {
+  Banner: resolve(ROOT, './ui/components/Banner'),
+  ThemeToggle: resolve(ROOT, './ui/components/ThemeToggle'),
+  SearchBox: resolve(ROOT, './ui/components/SearchBox'),
+  SideBar: '#theme/Sidebar',
 };
 
 /**

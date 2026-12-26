@@ -9,6 +9,19 @@ import {
   insertSignatureCodeBlock,
 } from '../signature.mjs';
 
+/**
+ * Loads the Shiki plugin of `jsx-ast`, which highlights signatures.
+ */
+const loadShiki = () =>
+  loadMarkdownPlugins({
+    name: 'jsx-ast',
+    markdown: {
+      rehypePlugins: [
+        import.meta.resolve('@doc-kit/core/plugins/shiki/rehype.mjs'),
+      ],
+    },
+  });
+
 describe('generateSignature', () => {
   describe('function signatures', () => {
     it('formats union return types without spaces as spaced', () => {
@@ -254,15 +267,7 @@ describe('generateSignature', () => {
 
 describe('createSignatureCodeBlock', () => {
   it('highlights the signature, its code embedded as markup', async () => {
-    // Signatures are highlighted by the Shiki plugin of `jsx-ast`
-    await loadMarkdownPlugins({
-      name: 'jsx-ast',
-      markdown: {
-        rehypePlugins: [
-          import.meta.resolve('@doc-kit/core/plugins/shiki/rehype.mjs'),
-        ],
-      },
-    });
+    await loadShiki();
 
     const block = createSignatureCodeBlock('fn', {
       params: [{ name: 'a' }],
@@ -303,5 +308,37 @@ describe('insertSignatureCodeBlock', () => {
     insertSignatureCodeBlock(parent, heading, 1);
 
     assert.deepEqual(parent.children, [heading, list]);
+  });
+
+  it('marks the listed parameters that are optional in the heading', async () => {
+    await loadShiki();
+
+    const item = name => ({
+      type: 'listItem',
+      children: [
+        {
+          type: 'paragraph',
+          children: [
+            { type: 'inlineCode', value: name },
+            { type: 'text', value: ' ' },
+            { type: 'typeAnnotation', value: 'Object' },
+          ],
+        },
+      ],
+    });
+
+    const list = { type: 'list', children: [item('coll'), item('callback')] };
+    const data = {
+      type: 'method',
+      name: 'mapLimit',
+      text: '`mapLimit(coll[, callback])`',
+    };
+
+    insertSignatureCodeBlock({ children: [list] }, { data }, 0);
+
+    assert.deepStrictEqual(
+      list.children.map(({ data }) => data),
+      [undefined, { optional: true }]
+    );
   });
 });

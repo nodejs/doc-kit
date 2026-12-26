@@ -53,6 +53,8 @@ export interface YAMLProperties {
   // === Core Metadata ===
   /** Type classification of the API element */
   type?: string;
+  /** The heading's anchor, in place of the slug of its text */
+  anchor?: string;
   /** Link to the source code implementation */
   source_link?: string;
   /** Human-readable description for LLM processing */
@@ -98,7 +100,7 @@ export interface HeadingData extends Data {
   text: string;
   /** The name of the module that this heading refers to */
   name: string;
-  /** URL-safe slug derived from heading text */
+  /** The heading's anchor: the `anchor` of its YAML, or a slug of its text */
   slug: string;
   /** Optional type classification */
   type?: HeadingType;

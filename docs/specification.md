@@ -1,6 +1,6 @@
 # Specification
 
-**Version**: 1.0.1
+**Version**: 1.1.0
 
 **Authored By**: Aviv Keller (<me@aviv.sh>)
 
@@ -584,6 +584,14 @@ Relative path to the implementation source file. Identical semantics to the
 #### 6.3.7. `llm_description`
 
 Identical semantics to the [simple directive][§6.2.4] of the same name.
+
+#### 6.3.8. `anchor`
+
+The anchor of the [heading][§4], used verbatim in place of the one derived from
+its text. It SHOULD be unique within the document.
+
+- **Type:** string.
+- **Example:** `anchor: mapLimit`
 
 ### 6.4. Version Strings
 

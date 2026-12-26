@@ -513,6 +513,7 @@ describe('web generate', () => {
             'export const h = (type, props, ...children) => ({ type, props, children });',
             'export const Fragment = "Fragment";',
             'export const Layout = "Layout";',
+            'export const islands = new Set(["Banner"]);',
             'export const renderToStringAsync = async ({ props }) =>',
             '  `<article data-custom-ssr>${props.metadata.api}:${props.headings.length}</article>`;',
           ].join('\n')
@@ -535,7 +536,8 @@ describe('web generate', () => {
       async buildClient({ entry, virtualImports, config: received }) {
         calls.push('client');
         assert.strictEqual(received, config.html);
-        assert.match(entry, /registerIslands\(/);
+        assert.match(entry, /registerIslands\(\{"Banner": /);
+        assert.doesNotMatch(entry, /"SearchBox": /);
         assert.match(
           virtualImports['#theme/config'],
           /export const server = false;/

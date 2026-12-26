@@ -2,7 +2,6 @@ import { Island } from '@11ty/is-land';
 import { h, hydrate, render } from 'preact';
 
 import { ISLAND_NAME_ATTRIBUTE } from '../constants.mjs';
-import loaders from './loaders.mjs';
 import { holdPresses, trackPresses } from './presses.mjs';
 
 trackPresses(document);
@@ -24,6 +23,13 @@ export const hydrated = new Set();
  * @type {Map<string, import('preact').ComponentType>}
  */
 const loaded = new Map();
+
+/**
+ * How to load each island's component, by island name.
+ *
+ * @type {Record<string, () => Promise<{ default: import('preact').ComponentType }>>}
+ */
+const loaders = {};
 
 /**
  * Adds the generator's component map to the registry.
