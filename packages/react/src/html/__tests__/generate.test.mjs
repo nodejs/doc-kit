@@ -641,13 +641,7 @@ describe('web generate', () => {
 
               await failed.promise;
 
-              const written = await processChunk(
-                tasks,
-                [...tasks.keys()],
-                extra
-              );
-
-              yield written;
+              yield await processChunk(tasks, extra);
             }
           },
         };
@@ -690,7 +684,7 @@ describe('web generate', () => {
           for await (const tasks of batches) {
             rendered.push(...tasks.map(task => pageFileName(task.data)));
 
-            yield await processChunk(tasks, [...tasks.keys()], extra);
+            yield await processChunk(tasks, extra);
           }
         },
       };

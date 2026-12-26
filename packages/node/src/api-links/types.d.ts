@@ -9,7 +9,7 @@ export type Generator = GeneratorMetadata<
     sourceURL: string;
   },
   Generate<
-    Array<import('acorn').Program & { path: string }>,
+    Array<import('@doc-kit/core/generators/ast-js/types').JsProgram>,
     Promise<Record<string, string>>
   >
 >;

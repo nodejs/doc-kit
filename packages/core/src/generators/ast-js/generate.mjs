@@ -12,9 +12,7 @@ import { findFiles } from '#utils/glob.mjs';
  *
  * @type {import('./types').Generator['processChunk']}
  */
-export async function processChunk(inputSlice, itemIndices) {
-  const filePaths = itemIndices.map(idx => inputSlice[idx]);
-
+export async function processChunk(filePaths) {
   const results = [];
 
   for (const path of filePaths) {
@@ -46,9 +44,6 @@ export async function* generate(_, worker) {
     .filter(p => extname(p) === '.js')
     .sort();
 
-  // Parse the Javascript sources into ASTs in parallel using worker threads
-  // source is both the items list and the fullInput since we use sliceInput
-  for await (const chunkResult of worker.stream(files)) {
-    yield chunkResult;
-  }
+  // Parse the JavaScript sources into ASTs in parallel using worker threads
+  yield* worker.stream(files);
 }

@@ -21,23 +21,21 @@ import { buildNotFoundPage } from './utils/synthetic/404.mjs';
  *
  * @type {import('./types').Generator['processChunk']}
  */
-export async function processChunk(slicedInput, itemIndices) {
+export async function processChunk(pages) {
   // Loaded on first use rather than with the generator, so the main thread,
   // which never builds a page, does not load what building one takes
   const { default: buildContent } = await import('./utils/buildContent.mjs');
 
   const results = [];
 
-  for (const idx of itemIndices) {
+  for (const page of pages) {
     // Building a page changes its entries. A worker has its own copy, but on
     // the main thread they're the metadata other generators read too
-    const { head, entries } = isMainThread
-      ? structuredClone(slicedInput[idx])
-      : slicedInput[idx];
+    const { head, entries } = isMainThread ? structuredClone(page) : page;
 
-    const { content, ...page } = await buildContent(entries, head);
+    const { content, ...built } = await buildContent(entries, head);
 
-    results.push({ ...page, content: toJs(content, { handlers: jsx }).value });
+    results.push({ ...built, content: toJs(content, { handlers: jsx }).value });
   }
 
   return results;

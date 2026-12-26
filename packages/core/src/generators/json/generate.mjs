@@ -14,12 +14,10 @@ import { resolveSchemaURL } from './utils/schema.mjs';
  *
  * @type {import('./types').Generator['processChunk']}
  */
-export async function processChunk(slicedInput, itemIndices, dependencies) {
-  return itemIndices.map(idx => {
-    const { head, entries } = slicedInput[idx];
-
-    return buildDocument(head, entries, dependencies);
-  });
+export async function processChunk(modules, dependencies) {
+  return modules.map(({ head, entries }) =>
+    buildDocument(head, entries, dependencies)
+  );
 }
 
 /**

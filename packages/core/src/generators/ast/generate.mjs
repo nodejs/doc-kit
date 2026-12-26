@@ -46,9 +46,7 @@ const isMdxFile = (path, content) => {
  *
  * @type {import('./types').Generator['processChunk']}
  */
-export async function processChunk(inputSlice, itemIndices) {
-  const filePaths = itemIndices.map(idx => inputSlice[idx]);
-
+export async function processChunk(filePaths) {
   const results = [];
 
   for (const [path, parent] of filePaths) {

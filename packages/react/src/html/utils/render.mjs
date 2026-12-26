@@ -22,18 +22,15 @@ const renderLogger = logger.child('html');
  * site.
  *
  * @param {Array<import('../types').PageTask>} tasks
- * @param {Array<number>} indices - The tasks to process
  * @param {{ template: string, assets: import('../types').ClientAssets }} extra
  * @returns {Promise<Array<string>>} The written file names
  */
-export const processChunk = async (tasks, indices, { template, assets }) => {
+export const processChunk = async (tasks, { template, assets }) => {
   const config = getConfig('html');
 
   const written = [];
 
-  for (const index of indices) {
-    const { moduleURL, data, headings, readingTime } = tasks[index];
-
+  for (const { moduleURL, data, headings, readingTime } of tasks) {
     const { default: render } = await import(moduleURL);
 
     // The metadata is the head without the node children
@@ -53,10 +50,9 @@ export const processChunk = async (tasks, indices, { template, assets }) => {
 
     if (config.minify) {
       // Loaded only when enabled: the minifier is ~30MB of WASM
-      const { minifyHTML } =
-        await import('@doc-kit/core/utils/html-minifier.mjs');
+      const { minify } = await import('@swc/html-wasm');
 
-      html = await minifyHTML(html);
+      ({ code: html } = await minify(html));
     }
 
     const fileName = pageFileName(data);
@@ -80,9 +76,7 @@ export const processChunk = async (tasks, indices, { template, assets }) => {
  */
 async function* renderOnThisThread(batches, extra) {
   for await (const tasks of batches) {
-    const written = await processChunk(tasks, [...tasks.keys()], extra);
-
-    yield written;
+    yield await processChunk(tasks, extra);
   }
 }
 

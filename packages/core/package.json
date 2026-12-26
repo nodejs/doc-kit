@@ -55,7 +55,6 @@
   ],
   "dependencies": {
     "@node-core/rehype-shiki": "^1.5.2",
-    "@swc/html-wasm": "^1.16.30",
     "@swc/wasm": "^1.16.22",
     "acorn": "^8.19.2",
     "cosmiconfig": "^10.0.1",
@@ -74,7 +73,6 @@
     "unified": "^11.0.5",
     "unist-builder": "^4.0.0",
     "unist-util-find-after": "^5.0.0",
-    "unist-util-position": "^5.0.0",
     "unist-util-remove": "^4.0.0",
     "unist-util-select": "^6.0.0",
     "unist-util-visit": "^5.2.0",

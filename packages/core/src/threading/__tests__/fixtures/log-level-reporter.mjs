@@ -11,8 +11,7 @@ export default {
   version: '1.0.0',
   description: 'Reports the log level active inside the worker',
   dependsOn: 'ast',
-  processChunk: async (_input, itemIndices) =>
-    itemIndices.map(() => logger.getLogLevel()),
+  processChunk: async items => items.map(() => logger.getLogLevel()),
   async generate() {
     return [logger.getLogLevel()];
   },
