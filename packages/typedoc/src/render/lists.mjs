@@ -73,13 +73,14 @@ export const memberPageItem = (context, member, indent = '') => {
 /**
  * The properties a parameter's type documents as nested items: those of an
  * object type (alone or in a union), or of a named type with member pages
- * (`InputOptions`).
+ * (`InputOptions`), unless the item is already nested in that type.
  *
  * @param {import('../types').Context} context
  * @param {import('typedoc').SomeType | undefined} type
+ * @param {Array<import('typedoc').Reflection | undefined>} ancestors The types the item is nested in
  * @returns {import('typedoc').DeclarationReflection[]}
  */
-const nestedProperties = ({ router }, type) => {
+const nestedProperties = ({ router }, type, ancestors) => {
   const object = nestedObject(type);
 
   if (object) {
@@ -88,7 +89,7 @@ const nestedProperties = ({ router }, type) => {
 
   const target = type?.type === 'reference' ? type.reflection : undefined;
 
-  if (!target?.isDeclaration()) {
+  if (!target?.isDeclaration() || ancestors.includes(target)) {
     return [];
   }
 
@@ -123,13 +124,13 @@ const parameterDefault = (context, parameter) => {
  *
  * @param {import('../types').Context} context
  * @param {Pick<import('typedoc').ParameterReflection, 'name' | 'type' | 'flags' | 'comment' | 'defaultValue'>} parameter
- * @param {{ indent?: string, notes?: string[], path?: string }} [position]
+ * @param {{ indent?: string, notes?: string[], path?: string, ancestors?: Array<import('typedoc').Reflection | undefined> }} [position]
  * @returns {string[]}
  */
 export const parameterItems = (
   context,
   parameter,
-  { indent = '', notes = [], path = '' } = {}
+  { indent = '', notes = [], path = '', ancestors = [] } = {}
 ) => {
   const [description, extended] = splitSummary(context, commentOf(parameter));
 
@@ -147,7 +148,7 @@ export const parameterItems = (
     `${line}${defaultSuffix(parameterDefault(context, parameter), true)}`,
   ];
 
-  for (const property of nestedProperties(context, parameter.type)) {
+  for (const property of nestedProperties(context, parameter.type, ancestors)) {
     const page = context.router.memberPageOf(property);
 
     items.push(
@@ -157,6 +158,7 @@ export const parameterItems = (
             indent: `${indent}${NESTED_INDENT}`,
             notes,
             path: `${path}${parameter.name}.`,
+            ancestors: [...ancestors, parameter.type.reflection],
           }))
     );
   }
