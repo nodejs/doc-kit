@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { extractTextContent, extractHeadings } =
+const { extractTextContent, extractHeadings, headingLabel } =
   await import('../buildBarProps.mjs');
 
 describe('extractTextContent', () => {
@@ -171,5 +171,18 @@ describe('extractHeadings', () => {
     assert.equal(result[0].slug, 'fsreadfd');
     assert.equal(result[0].data.id, 'fsreadfd');
     assert.equal(result[0].value, 'fs.read');
+  });
+});
+
+describe('headingLabel', () => {
+  it('drops a prefix, but keeps deprecation codes and colons in code', () => {
+    const label = text => headingLabel({ text, name: text });
+
+    assert.equal(label('Class: `fs.Dir`'), 'fs.Dir');
+    assert.equal(
+      label('Modules with a `node:` prefix'),
+      'Modules with a node: prefix'
+    );
+    assert.equal(label('DEP0001: `http.flush`'), 'DEP0001: http.flush');
   });
 });

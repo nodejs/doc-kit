@@ -5,7 +5,12 @@ import { loadGenerator } from '@doc-kit/core/generators/loader.mjs';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
 import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
 
-import { transformHeadingNode, gatherChangeEntries } from '../buildContent.mjs';
+import {
+  createSourceLink,
+  gatherChangeEntries,
+  processEntry,
+  transformHeadingNode,
+} from '../buildContent.mjs';
 
 // Pages are rendered with the pipeline of `jsx-ast`
 await loadMarkdownPlugins(
@@ -195,5 +200,45 @@ describe('gatherChangeEntries', () => {
     assert.equal(result.length, 2);
     assert.equal(result[0].label, 'Added in: v20.0.0');
     assert.equal(result[1].label, 'Added new feature.');
+  });
+});
+
+describe('processEntry', () => {
+  const paragraph = value => ({
+    type: 'paragraph',
+    children: [{ type: 'text', value }],
+  });
+  const quote = (children, data) => ({ type: 'blockquote', children, data });
+
+  it('keeps what follows the first paragraph of a stability index', () => {
+    const more = paragraph('More about it.');
+    const index = quote([paragraph('Stability: 1 - Experimental'), more], {
+      index: '1',
+    });
+    const content = { type: 'root', children: [index] };
+
+    processEntry({ api: 'a', content });
+
+    assert.equal(content.children[0].name, 'AlertBox');
+    assert.deepEqual(content.children[1], more);
+  });
+
+  it('accepts a stability index without a description', () => {
+    const index = quote([paragraph('Stability: 2')], { index: '2' });
+    const content = { type: 'root', children: [index] };
+
+    processEntry({ api: 'a', content });
+
+    assert.equal(content.children[0].name, 'AlertBox');
+  });
+});
+
+describe('createSourceLink', () => {
+  it('links to nothing without a repository', async () => {
+    const { 'jsx-ast': config } = await setConfig({ target: ['jsx-ast'] });
+
+    config.repository = undefined;
+
+    assert.equal(createSourceLink('lib/fs.js'), null);
   });
 });

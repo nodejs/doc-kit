@@ -7,6 +7,10 @@ export const SELF_CONTAINED_TYPES = new Set(['class']);
 // sub-sections stay with the section they belong to.
 export const CHUNKABLE_TYPES = new Set(['class', 'event', 'global', 'method']);
 
+// The `new` of a constructor and the `node:` of a module, which a chunk's file
+// name leaves out.
+export const FILE_NAME_PREFIX = /^(new\s+|node:)/;
+
 // A chunk's file name is derived from its heading. Anything else is slugged.
 export const SAFE_FILE_NAME = /^[\w.$-]+$/;
 

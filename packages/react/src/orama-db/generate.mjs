@@ -37,9 +37,7 @@ export async function generate(input) {
         // change the saved index on every build
         id: href,
         title: hierarchicalTitle,
-        description: paragraph
-          ? transformNodeToString(paragraph, true)
-          : undefined,
+        description: paragraph ? transformNodeToString(paragraph) : undefined,
         href,
         siteSection: headings[0].heading.data.name,
       };

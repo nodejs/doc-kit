@@ -112,7 +112,7 @@ export const createChangeElement = entry => {
 export const createSourceLink = sourceLink => {
   const config = getConfig('jsx-ast');
 
-  return sourceLink
+  return sourceLink && config.repository
     ? createElement('span', [
         INTERNATIONALIZABLE.sourceCode,
         createElement(
@@ -207,13 +207,21 @@ export const createHeadingElement = (content, changeElement) => {
 export const transformStabilityNode = (node, index, parent) => {
   const stabilityLevel = parseInt(node.data.index, 10);
 
-  parent.children[index] = createJSXElement(JSX_IMPORTS.AlertBox.name, {
-    children: removeStabilityPrefix(node).children[0].children,
-    level: STABILITY_LEVELS[stabilityLevel],
-    title: `Stability: ${node.data.index}`,
-  });
+  // The box holds the first paragraph, and any further blocks go below it
+  const [first, ...blocks] = removeStabilityPrefix(node)?.children ?? [];
 
-  return [SKIP];
+  parent.children.splice(
+    index,
+    1,
+    createJSXElement(JSX_IMPORTS.AlertBox.name, {
+      children: first?.children ?? [],
+      level: STABILITY_LEVELS[stabilityLevel],
+      title: `Stability: ${node.data.index}`,
+    }),
+    ...blocks
+  );
+
+  return [SKIP, index + 1];
 };
 
 /**

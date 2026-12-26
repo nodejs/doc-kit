@@ -30,6 +30,10 @@ describe('toFileName', () => {
   it('slugs prose headings, even when they would be safe file names', () => {
     assert.equal(toFileName('Callback API', prose, 'fs'), 'callback-api');
     assert.equal(toFileName('Notes', prose, 'fs'), 'notes');
+    assert.equal(
+      toFileName('node:buffer module APIs', prose, 'buffer'),
+      'buffer-module-apis'
+    );
   });
 
   it('slugs API names that are not safe file names', () => {
