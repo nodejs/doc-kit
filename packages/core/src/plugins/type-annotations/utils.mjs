@@ -4,7 +4,18 @@ import { SKIP, visit } from 'unist-util-visit';
 
 import { QUERIES } from '#utils/queries/constants.mjs';
 
-import * as constants from './constants.mjs';
+import {
+  BYTE_ORDER_MARK,
+  CHARACTER_ESCAPE,
+  INLINE_CONTAINERS,
+  MASKED,
+  MASKED_TYPE,
+  MASK_OFFSET,
+  TYPE_CLOSE,
+  TYPE_OPEN,
+  UNION_SEPARATOR,
+  VISIBLE,
+} from './constants.mjs';
 import { findTypes, isBareURL, trimLineStart } from './scan.mjs';
 
 /**
@@ -23,10 +34,7 @@ const shiftCharacter = (character, offset) =>
  * @param {string} text
  * @returns {string}
  */
-const mask = text =>
-  text.replace(constants.VISIBLE, c =>
-    shiftCharacter(c, constants.MASK_OFFSET)
-  );
+const mask = text => text.replace(VISIBLE, c => shiftCharacter(c, MASK_OFFSET));
 
 /**
  * Gives a text back what was hidden, the braces of its types included.
@@ -36,9 +44,9 @@ const mask = text =>
  */
 const unmask = text =>
   text
-    .replaceAll(constants.TYPE_OPEN, '{')
-    .replaceAll(constants.TYPE_CLOSE, '}')
-    .replace(constants.MASKED, c => shiftCharacter(c, -constants.MASK_OFFSET));
+    .replaceAll(TYPE_OPEN, '{')
+    .replaceAll(TYPE_CLOSE, '}')
+    .replace(MASKED, c => shiftCharacter(c, -MASK_OFFSET));
 
 /**
  * Hides a type from a Markdown parser. The block quote markers its lines start
@@ -75,7 +83,7 @@ const maskTypes = (source, types) => {
     const type = source.slice(start.offset + 1, end.offset - 1);
 
     masked += source.slice(offset, start.offset);
-    masked += constants.TYPE_OPEN + maskType(type) + constants.TYPE_CLOSE;
+    masked += TYPE_OPEN + maskType(type) + TYPE_CLOSE;
     offset = end.offset;
   }
 
@@ -93,8 +101,8 @@ const normalizeType = type =>
   type
     .replace(QUERIES.whitespace, ' ')
     .trim()
-    .replace(constants.CHARACTER_ESCAPE, '$1')
-    .replace(constants.UNION_SEPARATOR, ' | ');
+    .replace(CHARACTER_ESCAPE, '$1')
+    .replace(UNION_SEPARATOR, ' | ');
 
 /**
  * Turns the hidden types of a tree into `typeAnnotation` nodes.
@@ -133,7 +141,7 @@ const annotateTypes = (tree, source, types) => {
    */
   const ignore = node => isBareURL(node, source);
 
-  visit(tree, constants.INLINE_CONTAINERS, node => {
+  visit(tree, INLINE_CONTAINERS, node => {
     const { start, end } = node.position;
 
     // Any that an earlier node had, but not in its text
@@ -143,7 +151,7 @@ const annotateTypes = (tree, source, types) => {
 
     // Most have no types, and are not worth a search
     if (types[next]?.start.offset < end.offset) {
-      findAndReplace(node, [constants.MASKED_TYPE, createAnnotation], {
+      findAndReplace(node, [MASKED_TYPE, createAnnotation], {
         ignore,
       });
     }
@@ -163,7 +171,7 @@ const annotateTypes = (tree, source, types) => {
  */
 export const parseWithTypes = (markdown, parse) => {
   // Parsers drop it, and so would not count it in their offsets
-  const source = markdown.replace(constants.BYTE_ORDER_MARK, '');
+  const source = markdown.replace(BYTE_ORDER_MARK, '');
 
   const tree = parse(source);
   const types = findTypes(source, tree);
