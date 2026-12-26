@@ -1,28 +1,25 @@
 import { createRequire } from 'node:module';
 
-import { parseWithTypes } from '#plugins/type-annotations/utils.mjs';
-import getConfig from '#utils/configuration/index.mjs';
-
-import * as constants from './constants.mjs';
-import { getProcessor } from './processor.mjs';
+import { GFM_FEATURES } from './constants.mjs';
 
 // A Markdown parser written in Rust. It is required, as TypeScript would load
 // its types on an import, and they clash with the MDX ones
 export const { markdownToMdast } = createRequire(import.meta.url)('satteri');
 
 /**
- * Parses a Markdown document, not an MDX one. With remark plugins configured,
- * micromark parses it, as they may extend its syntax.
+ * Remark plugin that parses Markdown documents with satteri, in place of
+ * micromark. MDX is left to micromark, as are the syntax extensions of other
+ * plugins, which satteri doesn't know.
  *
- * @param {string} source
- * @returns {import('mdast').Root}
+ * @this {import('unified').Processor}
  */
-export const parseMarkdown = source => {
-  const { remarkPlugins } = getConfig('ast').markdown;
+export default function remarkSatteri() {
+  if (this.data('mdx')) {
+    return;
+  }
 
-  return remarkPlugins.length > 0
-    ? getProcessor('ast').parse(source)
-    : parseWithTypes(source, document =>
-        markdownToMdast(document, { features: constants.GFM_FEATURES })
-      );
-};
+  /** @type {import('unified').Parser} */
+  this.parser = source =>
+    // @ts-expect-error: satteri's types are not loaded
+    markdownToMdast(source, { features: GFM_FEATURES });
+}

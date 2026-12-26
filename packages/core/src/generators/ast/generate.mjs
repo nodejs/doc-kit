@@ -7,7 +7,6 @@ import { DISABLED_SECTION } from '#incremental/constants.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 import { withExt } from '#utils/file.mjs';
 import { findFiles, globParent } from '#utils/glob.mjs';
-import { parseMarkdown } from '#utils/markdown/parse.mjs';
 import { getProcessor } from '#utils/markdown/processor.mjs';
 import { QUERIES } from '#utils/queries/constants.mjs';
 import { linkStabilityPrefixes } from '#utils/stability.mjs';
@@ -61,7 +60,6 @@ export async function processChunk(filePaths) {
 
     const processor = getProcessor('ast', { mdx });
 
-    let value;
     let tree;
 
     if (mdx) {
@@ -69,11 +67,11 @@ export async function processChunk(filePaths) {
       // rewritten in-source. Blank it, so that errors keep their line, parse as
       // MDX, then re-attach it as the YAML `html` node the metadata stage expects.
       const frontmatter = QUERIES.standardYamlFrontmatter.exec(content);
-      value = content.replace(QUERIES.standardYamlFrontmatter, block =>
+      const source = content.replace(QUERIES.standardYamlFrontmatter, block =>
         block.replace(/[^\n]/g, '')
       );
 
-      tree = processor.parse(value);
+      tree = processor.parse(source);
 
       if (frontmatter) {
         tree.children.unshift({
@@ -82,18 +80,17 @@ export async function processChunk(filePaths) {
         });
       }
     } else {
-      value = content.replace(
+      const value = content.replace(
         QUERIES.standardYamlFrontmatter,
         (_, yaml) => `<!-- YAML\n${yaml}\n-->`
       );
 
-      tree = parseMarkdown(value);
+      tree = processor.parse(value);
     }
 
-    tree = await processor.run(tree, { path, value });
-
-    // After the types, as the nodes it adds have no position in the source
     linkStabilityPrefixes(tree, STABILITY_INDEX_URL);
+
+    tree = await processor.run(tree, { path });
 
     results.push({ tree, path: relativePath, mdx });
   }

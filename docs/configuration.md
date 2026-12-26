@@ -269,6 +269,27 @@ themselves. Entries must therefore be specifiers, not imported functions, and
 options must be plain data. To pass a plugin options that include functions,
 configure it in a module of your own and list that module.
 
+### Parser
+
+Markdown documents are parsed with
+[satteri](https://github.com/bruits/satteri), and MDX with micromark.
+`markdown.parser` {string} names a remark plugin that parses Markdown in place
+of satteri, in `global` or `ast`. Plugins that extend the syntax of Markdown,
+such as `remark-math`, need micromark, which is what the
+[`remark-parse`](https://www.npmjs.com/package/remark-parse) package parses
+with. Install it beside them:
+
+```mjs displayName="doc-kit.config.mjs"
+export default {
+  global: {
+    markdown: {
+      parser: 'remark-parse',
+      remarkPlugins: ['remark-math'],
+    },
+  },
+};
+```
+
 ### Where plugins run
 
 A generator only takes the lists its pipeline has a place for:

@@ -21,8 +21,9 @@ file's frontmatter sets `mdx` (see
 
 Markdown is parsed with [satteri](https://github.com/bruits/satteri), a parser
 written in Rust. Platforms it has no binary for use its WASM build, an
-optional dependency. With remark plugins configured, micromark parses Markdown
-instead, as they may extend its syntax. MDX is always parsed with micromark.
+optional dependency. MDX is always parsed with micromark. The
+[`markdown.parser` option](https://doc-kit.nodejs.org/configuration#parser)
+replaces satteri.
 
 ## Page paths
 

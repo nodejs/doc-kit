@@ -2,15 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { loadGenerator } from '#generators/loader.mjs';
-import getConfig, { setConfig } from '#utils/configuration/index.mjs';
+import { setConfig } from '#utils/configuration/index.mjs';
 
-import { parseMarkdown } from '../parse.mjs';
 import { loadMarkdownPlugins } from '../plugins.mjs';
 import { getProcessor } from '../processor.mjs';
 
 const ast = await loadGenerator('@doc-kit/core/ast');
-
-await loadMarkdownPlugins(ast);
 
 // A plugin that turns indented code off, through a micromark extension
 const EXTENDING_PLUGIN = `data:text/javascript,
@@ -20,6 +17,19 @@ const EXTENDING_PLUGIN = `data:text/javascript,
     (this.data().micromarkExtensions ??= []).push(extension);
   }
 `;
+
+/**
+ * Parses Markdown as `ast` does, with a configuration.
+ *
+ * @param {string} source
+ * @param {Partial<import('#utils/configuration/types').MarkdownConfiguration>} [markdown]
+ */
+const parse = async (source, markdown) => {
+  await setConfig({ target: ['ast'] });
+  await loadMarkdownPlugins(ast, markdown);
+
+  return getProcessor('ast').parse(source);
+};
 
 /**
  * Drops what only one of the parsers sets.
@@ -32,57 +42,49 @@ const comparable = tree =>
   );
 
 /**
- * Asserts that Markdown parses into the same tree as with micromark, without
- * micromark.
+ * Asserts that Markdown parses into the same tree with both parsers.
  *
- * @param {import('node:test').TestContext} t
  * @param {string} source
  */
-const assertMatchesMicromark = async (t, source) => {
-  await setConfig({ target: ['ast'] });
+const assertMatchesMicromark = async source => {
+  const tree = await parse(source);
+  const expected = await parse(source, { parser: 'remark-parse' });
 
-  const processor = getProcessor('ast');
-  const expected = processor.parse(source);
-  const { mock } = t.mock.method(processor, 'parse');
-  const tree = parseMarkdown(source);
-
-  assert.equal(mock.callCount(), 0);
   assert.deepEqual(comparable(tree), comparable(expected));
 };
 
-describe('parseMarkdown', () => {
-  it('parses Markdown as micromark does', async t => {
+describe('remarkSatteri', () => {
+  it('parses Markdown as micromark does', async () => {
     await assertMatchesMicromark(
-      t,
       '# `a` _b_\n\n* c\n  * [d](e.md)\n\n> f\n\n```js\ng\n```'
     );
   });
 
-  it('parses GFM as micromark does', async t => {
+  it('parses GFM as micromark does', async () => {
     await assertMatchesMicromark(
-      t,
       '| a |\n| - |\n| b\\|c |\n\n~~d~~[^1] https://nodejs.org\n\n[^1]: e'
     );
   });
 
-  it('parses HTML and comments as micromark does', async t => {
+  it('parses HTML, comments, and types as micromark does', async () => {
     await assertMatchesMicromark(
-      t,
-      '<!-- YAML\nadded: v1.0.0\n-->\n\nA <b>c</b> d'
+      '<!-- YAML\nadded: v1.0.0\n-->\n\nA <b>c</b> {Array<d>}'
     );
   });
 
-  it('keeps the syntax extensions of configured remark plugins', async t => {
-    await setConfig({ target: ['ast'] });
+  it('parses with satteri alongside other remark plugins', async () => {
+    const tree = await parse('    not code', {
+      remarkPlugins: [EXTENDING_PLUGIN],
+    });
 
-    const remarkPlugins = [EXTENDING_PLUGIN];
+    assert.equal(tree.children[0].type, 'code');
+  });
 
-    t.mock.property(getConfig('ast').markdown, 'remarkPlugins', remarkPlugins);
-    t.after(() => loadMarkdownPlugins(ast));
-
-    await loadMarkdownPlugins(ast, { remarkPlugins });
-
-    const tree = parseMarkdown('    not code');
+  it('leaves syntax extensions to a micromark parser', async () => {
+    const tree = await parse('    not code', {
+      parser: 'remark-parse',
+      remarkPlugins: [EXTENDING_PLUGIN],
+    });
 
     assert.equal(tree.children[0].type, 'paragraph');
   });

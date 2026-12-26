@@ -81,6 +81,9 @@ export type GlobalConfiguration = {
 export type PluginEntry = string | [specifier: string, options?: unknown];
 
 export type MarkdownConfiguration = {
+  // The plugin parsing Markdown documents, in place of satteri
+  parser?: string;
+
   // remark plugins, run on Markdown syntax trees
   remarkPlugins: Array<PluginEntry>;
 
@@ -94,8 +97,10 @@ export type MarkdownConfiguration = {
 // A generator's Markdown pipeline, where each list takes the configured
 // plugins in place of its `'...'`
 export type MarkdownPipeline = {
-  [List in keyof MarkdownConfiguration]?: Array<PluginEntry | '...'>;
-};
+  [List in keyof Omit<MarkdownConfiguration, 'parser'>]?: Array<
+    PluginEntry | 'parser' | '...'
+  >;
+} & { parser?: string };
 
 // The options of the `generate` command, as the command line gives them:
 // what createRunConfiguration() merges over the configuration file

@@ -5,7 +5,11 @@ import { enforceArray } from '#utils/array.mjs';
 import { resolveSpecifier } from '#utils/loaders.mjs';
 import { isPlainObject } from '#utils/misc.mjs';
 
-import { CONFIGURED_PLUGINS, PLUGIN_LISTS } from './constants.mjs';
+import {
+  CONFIGURED_PARSER,
+  CONFIGURED_PLUGINS,
+  PLUGIN_LISTS,
+} from './constants.mjs';
 
 /**
  * The plugins of a Markdown pipeline, as `processor.use()` takes them.
@@ -29,9 +33,11 @@ const loadedPipelines = new Map();
 export const resolveMarkdown = (markdown, label, filePath) => {
   const resolved = { ...markdown };
 
+  resolved.parser &&= resolveSpecifier(markdown.parser, filePath);
+
   for (const list of PLUGIN_LISTS) {
     resolved[list] &&= enforceArray(markdown[list]).map((entry, index) => {
-      if (entry === CONFIGURED_PLUGINS) {
+      if (entry === CONFIGURED_PLUGINS || entry === CONFIGURED_PARSER) {
         return entry;
       }
 
@@ -194,7 +200,11 @@ export const loadMarkdownPlugins = async (generator, markdown = {}) => {
 
   // The lists import at once, so a slow plugin (Shiki) doesn't hold the rest
   const loading = PLUGIN_LISTS.map(async list => {
-    const plugins = configureList(pipeline[list], markdown[list]);
+    const entries = pipeline[list]?.map(entry =>
+      entry === CONFIGURED_PARSER ? (markdown.parser ?? pipeline.parser) : entry
+    );
+
+    const plugins = configureList(entries, markdown[list]);
     const imports = plugins.map(({ entry }) => importPlugin(entry));
 
     const imported = await Promise.all(imports);

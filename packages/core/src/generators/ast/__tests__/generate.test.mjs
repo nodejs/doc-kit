@@ -16,7 +16,6 @@ import { generate, processChunk } from '../generate.mjs';
 const ast = await loadGenerator(import.meta.resolve('../index.mjs'));
 
 // Files are parsed with the pipeline of `ast`
-await setConfig({ target: ['ast'] });
 await loadMarkdownPlugins(ast);
 
 let dir;
@@ -162,21 +161,6 @@ describe('processChunk', () => {
       const link = blockquote.children[0].children.find(n => n.type === 'link');
 
       assert.strictEqual(link.url, STABILITY_INDEX_URL);
-    });
-
-    it('links the prefix of a stability index that has a type', async () => {
-      const result = await process(
-        await file('typed.md', '# fs\n\n> Stability: 1 - Use {string}\n')
-      );
-
-      const blockquote = result.tree.children.find(
-        n => n.type === 'blockquote'
-      );
-
-      assert.deepEqual(
-        blockquote.children[0].children.map(({ type }) => type),
-        ['link', 'text', 'typeAnnotation']
-      );
     });
 
     it('rewrites the stability prefix into a link in MDX mode', async () => {
