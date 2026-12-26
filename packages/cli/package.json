@@ -9,6 +9,9 @@
     "directory": "packages/cli"
   },
   "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  },
   "scripts": {
     "run": "node bin/cli.mjs",
     "watch": "node --watch bin/cli.mjs"

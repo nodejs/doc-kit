@@ -1,5 +1,3 @@
-'use strict';
-
 import { DISABLED_SECTION } from '#incremental/section.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 import { loadFromURL } from '#utils/loaders.mjs';

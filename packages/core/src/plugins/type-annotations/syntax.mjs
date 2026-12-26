@@ -1,5 +1,3 @@
-'use strict';
-
 const LEFT_CURLY_BRACE = '{'.charCodeAt(0);
 const RIGHT_CURLY_BRACE = '}'.charCodeAt(0);
 const DOLLAR_SIGN = '$'.charCodeAt(0);

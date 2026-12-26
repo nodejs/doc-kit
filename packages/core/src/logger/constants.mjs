@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * Numeric log level definitions.
  */

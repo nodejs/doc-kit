@@ -1,5 +1,3 @@
-'use strict';
-
 import { u as createTree } from 'unist-builder';
 import { visit } from 'unist-util-visit';
 

@@ -1,5 +1,3 @@
-'use strict';
-
 import { createLogger } from './logger.mjs';
 import { transports } from './transports/index.mjs';
 

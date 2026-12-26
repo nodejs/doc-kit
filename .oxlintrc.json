@@ -24,7 +24,7 @@
   "ignorePatterns": [
     "www/out",
     "out/",
-    "node/",
+    "/node/",
     "packages/node/src/api-links/__tests__/fixtures/"
   ],
   "rules": {
@@ -146,7 +146,6 @@
         "import/no-named-as-default": "off",
         "import/no-named-as-default-member": "off"
       },
-      "jsPlugins": ["eslint-plugin-react-x"],
       "globals": {
         "AsyncDisposableStack": "readonly",
         "Buffer": "readonly",
@@ -179,20 +178,6 @@
             }
           }
         ]
-      },
-      "globals": {
-        "AsyncDisposableStack": "readonly",
-        "Buffer": "readonly",
-        "clearImmediate": "readonly",
-        "DisposableStack": "readonly",
-        "global": "readonly",
-        "process": "readonly",
-        "setImmediate": "readonly",
-        "SuppressedError": "readonly"
-      },
-      "env": {
-        "es2026": true,
-        "shared-node-browser": true
       }
     },
     {
@@ -209,13 +194,7 @@
         "www/theme/components/**/*",
         "e2e/**/*.spec.js"
       ],
-      "globals": {
-        "AsyncDisposableStack": "readonly",
-        "DisposableStack": "readonly",
-        "SuppressedError": "readonly"
-      },
       "env": {
-        "es2026": true,
         "browser": true
       }
     },

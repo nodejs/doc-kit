@@ -1,5 +1,3 @@
-'use strict';
-
 import { transformNodeToString } from './unist.mjs';
 
 /**

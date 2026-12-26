@@ -1,5 +1,3 @@
-'use strict';
-
 import { join } from 'node:path';
 
 import { DISABLED_SECTION } from '#incremental/section.mjs';

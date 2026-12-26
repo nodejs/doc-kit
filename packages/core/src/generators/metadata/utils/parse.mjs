@@ -1,5 +1,3 @@
-'use strict';
-
 import { basename, sep } from 'node:path/posix';
 
 import { slug } from 'github-slugger';

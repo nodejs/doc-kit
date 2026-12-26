@@ -9,6 +9,9 @@
     "directory": "packages/react"
   },
   "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  },
   "exports": {
     "./section-pages": "./src/section-pages/index.mjs",
     "./html": "./src/html/index.mjs",

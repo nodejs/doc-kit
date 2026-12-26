@@ -1,5 +1,3 @@
-'use strict';
-
 import { getProcessor } from '@doc-kit/core/utils/markdown/processor.mjs';
 import { u as createTree } from 'unist-builder';
 

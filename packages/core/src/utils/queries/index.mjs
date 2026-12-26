@@ -1,5 +1,3 @@
-'use strict';
-
 import { transformNodesToString } from '#utils/unist.mjs';
 
 import { isTypedListItem, isTypedList } from './utils.mjs';
@@ -20,7 +18,7 @@ export const QUERIES = {
   standardYamlFrontmatter: /^---\r?\n([\s\S]*?)\r?\n---/,
   // ReGeX for finding references to Unix manuals
   unixManualPage: /\b([a-z.]+)\((\d)([a-z]?)\)/g,
-  // ReGeX for determing a typed list's non-property names
+  // ReGeX for determining a typed list's non-property names
   typedListStarters: /^(Returns|Extends|Type):?\s*/,
 };
 

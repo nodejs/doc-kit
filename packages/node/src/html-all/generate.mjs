@@ -1,5 +1,3 @@
-'use strict';
-
 import { ALL_PAGE_HEAD } from './constants.mjs';
 
 /**

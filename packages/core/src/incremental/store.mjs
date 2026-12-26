@@ -1,5 +1,3 @@
-'use strict';
-
 import { readFileSync } from 'node:fs';
 import { readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';

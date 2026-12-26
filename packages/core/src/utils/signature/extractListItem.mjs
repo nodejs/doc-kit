@@ -1,5 +1,3 @@
-'use strict';
-
 import { QUERIES, UNIST } from '#utils/queries/index.mjs';
 import { transformNodesToString } from '#utils/unist.mjs';
 

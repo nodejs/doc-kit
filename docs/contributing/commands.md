@@ -98,11 +98,11 @@ either side of the command name (`doc-kit --log-level debug my-command` or
 - **Try it** from the repository root with
   `node --run run -- my-command --help`, which runs
   `node packages/cli/bin/cli.mjs`.
-- **Keep the command thin.** `@doc-kit/cli` publishes only `bin/` (see
-  `files` in `packages/cli/package.json`), and `node --run test` only picks up
-  tests under `packages/*/src/` and `scripts/`, never `bin/`. Put logic worth
-  testing in `@doc-kit/core`, with its tests in a `__tests__` directory next
-  to it.
+- **Keep the command thin.** `node --run test` only picks up tests under
+  `packages/*/src/` and `scripts/`, never `bin/`. Put logic worth testing in
+  `packages/cli/src/`, as `preview` does with its server (`src/serve.mjs`), or
+  in `@doc-kit/core` when other packages need it too, with its tests in a
+  `__tests__` directory next to it.
 - **Document it** with a section on the [CLI page](../cli.md) (`docs/cli.md`),
   using the same option-list format as the existing commands; with a
   `### <command>` section in the root `README.md`, showing the example

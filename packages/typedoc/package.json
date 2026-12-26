@@ -9,6 +9,9 @@
     "directory": "packages/typedoc"
   },
   "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  },
   "scripts": {
     "test": "node --experimental-test-module-mocks --test \"src/**/*.test.mjs\"",
     "test:update-snapshots": "node --test --experimental-test-module-mocks --test-update-snapshots \"src/**/*.test.mjs\""

@@ -1,5 +1,3 @@
-'use strict';
-
 import { pointEnd, pointStart } from 'unist-util-position';
 
 /**

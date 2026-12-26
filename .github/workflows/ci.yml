@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Only a pull request's superseded runs: every push to main is checked
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   FORCE_COLOR: 1
 
@@ -29,6 +34,9 @@ jobs:
 
       - name: Check formatting
         run: node --run format:check
+
+      - name: Check types
+        run: node --run typecheck
 
   test:
     name: Test & Coverage
@@ -77,10 +85,10 @@ jobs:
           path: node
 
       - name: Build Node.js API docs
-        run: node packages/cli/bin/cli.mjs generate -t web -t html-all -i "./node/doc/api/assert.md" -o out --config-file ./e2e/doc-kit.config.mjs
+        run: node packages/cli/bin/cli.mjs generate -t html -t html-all -i "./node/doc/api/assert.md" -o out --config-file ./e2e/doc-kit.config.mjs
 
       - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run E2E tests
         run: node --run test:e2e

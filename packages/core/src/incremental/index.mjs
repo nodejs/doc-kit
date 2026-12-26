@@ -1,5 +1,3 @@
-'use strict';
-
 import { resolve } from 'node:path';
 
 import { loadManifest, saveManifest } from './manifest.mjs';

@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * Formats a Unix timestamp in milliseconds as a human-readable time string
  * in UTC timezone for CLI output.

@@ -2,11 +2,12 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  forbidOnly: !!process.env.CI,
   use: {
     baseURL: 'http://localhost:3000',
   },
   webServer: {
-    command: 'npx serve out',
+    command: 'pnpm exec serve out',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
   },

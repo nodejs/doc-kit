@@ -1,5 +1,3 @@
-'use strict';
-
 import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 
 /**

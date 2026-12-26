@@ -1,5 +1,3 @@
-'use strict';
-
 import rehypeShikiji from '@node-core/rehype-shiki/plugin';
 
 import { createHighlighter } from './highlighter.mjs';

@@ -1,5 +1,3 @@
-'use strict';
-
 // A backslash escape before ASCII punctuation (CommonMark's escapable set).
 // The tokenizer captures the raw source, so legacy escapes like `{string\[]}`
 // and the mandatory `\|` inside GFM table cells must be decoded here.

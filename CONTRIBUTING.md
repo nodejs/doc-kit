@@ -20,6 +20,7 @@ Thank you for your interest in contributing to the `doc-kit` project! We welcome
     - [Best Practices](#best-practices)
     - [Example Test File](#example-test-file)
   - [Running Tests](#running-tests)
+  - [End-to-End Tests](#end-to-end-tests)
 - [Benchmarks](#benchmarks)
 - [Code Quality](#code-quality)
   - [Linting and Formatting](#linting-and-formatting)
@@ -34,7 +35,8 @@ The steps below will give you a general idea of how to prepare your local enviro
 
 ### Prerequisites
 
-- Node.js (latest LTS version, check the [`.nvmrc` file](/.nvmrc))
+- Node.js (the version in the [`.nvmrc` file](/.nvmrc))
+- [pnpm][]
 - [Git][]
 - A GitHub account
 
@@ -74,7 +76,7 @@ The steps below will give you a general idea of how to prepare your local enviro
 
 ### Repository Layout
 
-This repository is an npm workspaces monorepo. The root package is private and
+This repository is a [pnpm][] workspace. The root package is private and
 holds the shared tooling (linting, formatting, tests, changesets); every
 published package lives under `packages/`:
 
@@ -125,7 +127,7 @@ comparators](docs/contributing/comparators.md) — live under
      -c ../node/CHANGELOG.md
    ```
 
-   The three flags `-i` (input), `-t` (target generator), and `-o` (output directory) are effectively required. Without them the tool either crashes or silently does nothing.
+   `-i` (input) and `-t` (target generator) are required, here or in a [configuration file](docs/configuration.md): without them the tool stops with an error saying so. `-o` (output directory) defaults to `./out`.
 
 3. **Preview the generated output**
 
@@ -183,6 +185,7 @@ comparators](docs/contributing/comparators.md) — live under
    ```bash
    node --run format:check
    node --run lint
+   node --run typecheck
    ```
 
 ### Adding a Changeset
@@ -241,7 +244,7 @@ Testing is a crucial part of maintaining code quality and ensuring reliability. 
 
 ### Test Coverage
 
-- **Patches (PRs) are required to maintain 80% coverage minimum**
+- **The project is required to keep 80% coverage minimum**, which [Codecov][] checks on every Pull Request
 - **Contributors are encouraged to strive for 95-100% coverage**
 - New features and bug fixes should include corresponding tests
 - Tests should cover both happy path and edge cases
@@ -342,6 +345,33 @@ node --run test:coverage
 node --test packages/core/src/utils/__tests__/parser.test.mjs
 ```
 
+### End-to-End Tests
+
+The [Playwright][] tests in `e2e/` drive the built site in Chromium: client-side
+navigation, the announcement banner, and islands that hydrate on their first
+press. They run against the `assert` page of the Node.js API docs, built with
+`e2e/doc-kit.config.mjs` into `out/`, so they need the Node.js sources from
+[Running the Tool Locally](#running-the-tool-locally):
+
+```bash
+# Once, to download the browser
+pnpm exec playwright install chromium
+
+# Build the site the tests load
+node packages/cli/bin/cli.mjs generate \
+  -t html -t html-all \
+  -i ../node/doc/api/assert.md \
+  -o out \
+  --config-file ./e2e/doc-kit.config.mjs
+
+# Serve `out/` and run the tests
+node --run test:e2e
+```
+
+Playwright serves `out/` itself, on port 3000, and reuses a server that is
+already listening there. Build again after changing the generators: the tests
+only see what is in `out/`.
+
 ## Benchmarks
 
 Generation speed and memory are measured with [CodSpeed](https://codspeed.io)
@@ -391,8 +421,8 @@ version in `package.json`, and writes the corresponding `CHANGELOG.md` entries.
 To ship a release, a maintainer merges that "Version Packages" PR. The same workflow then:
 
 - publishes the workspace packages to npm (via [npm trusted publishing][] — no token required),
-- creates the matching `v<x.y.z>` git tag, and
-- cuts a GitHub Release from the changelog.
+- creates a git tag for each published package, such as `@doc-kit/core@<x.y.z>`, and
+- cuts a GitHub Release for each from its changelog.
 
 ## Commit Guidelines
 
@@ -419,7 +449,10 @@ By contributing to this project, I certify that:
 ```
 
 [Changesets]: https://github.com/changesets/changesets
+[Codecov]: https://about.codecov.io/
 [Conventional Commits]: https://www.conventionalcommits.org/
 [Git]: https://git-scm.com/downloads
 [Husky]: https://typicode.github.io/husky/
 [npm trusted publishing]: https://docs.npmjs.com/trusted-publishers
+[Playwright]: https://playwright.dev/
+[pnpm]: https://pnpm.io/

@@ -1,5 +1,3 @@
-'use strict';
-
 import { rm, rmdir } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 

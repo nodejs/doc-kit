@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * Builds a type from a resolved `typeAnnotation` node.
  *

@@ -1,5 +1,3 @@
-'use strict';
-
 import { createChannel } from '#utils/channel.mjs';
 import { isAsyncIterable } from '#utils/misc.mjs';
 

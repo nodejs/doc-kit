@@ -1,5 +1,3 @@
-'use strict';
-
 // Inside the output directory
 export const STATE_DIRECTORY = '.doc-kit';
 export const MANIFEST_FILE = 'manifest.json';

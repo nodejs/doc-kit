@@ -1,5 +1,3 @@
-'use strict';
-
 import { styleText } from 'node:util';
 
 import { prettifyLevel } from '#logger/utils/colors.mjs';

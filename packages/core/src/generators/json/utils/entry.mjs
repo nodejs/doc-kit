@@ -1,5 +1,3 @@
-'use strict';
-
 import { getEntryDescription } from '#utils/generators.mjs';
 import { splitTypedItems, UNIST } from '#utils/queries/index.mjs';
 import { extractListItem } from '#utils/signature/extractListItem.mjs';
