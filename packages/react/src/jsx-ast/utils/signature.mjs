@@ -94,6 +94,16 @@ export const insertSignatureCodeBlock = ({ children }, { data }, idx) => {
   // Create a parsed signature object from the heading text and list
   const signature = parseSignature(data.text, params);
 
+  // `parseSignature` marks the `params` in brackets in the heading as optional;
+  // `parseListIntoProperties` reads it from the list items
+  params.forEach(({ optional }, index) => {
+    if (optional) {
+      const item = children[listIdx].children[index];
+
+      item.data = { ...item.data, optional };
+    }
+  });
+
   if (data.type === 'class' && !signature.extends?.type) {
     // We don't need to add a signature block, since this class has nothing to
     // extend, or extends a link (``Extends: [`Base`][]``), which its list shows.
