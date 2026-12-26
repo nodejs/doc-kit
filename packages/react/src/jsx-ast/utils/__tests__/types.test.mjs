@@ -105,6 +105,7 @@ describe('parseListIntoProperties', () => {
       {
         children: undefined,
         name: 'propOnly',
+        optional: false,
         type: undefined,
       },
     ]);
@@ -118,6 +119,15 @@ describe('parseListIntoProperties', () => {
     parseListIntoProperties(node);
 
     assert.deepStrictEqual(renderAsJSX.mock.calls.at(-1).arguments, [[code]]);
+  });
+
+  it('marks properties that are optional in the heading', () => {
+    const node = list([{ type: 'inlineCode', value: 'callback' }]);
+    node.children[0].data = { optional: true };
+
+    const [{ optional }] = parseListIntoProperties(node);
+
+    assert.equal(optional, true);
   });
 
   it('trims padding from description text', () => {

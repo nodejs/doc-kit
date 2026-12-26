@@ -227,12 +227,13 @@ const importHighlighter = async ({
 
   // Without themes of its own, the highlighter has a default light and dark one
   if (themes) {
-    const [light, dark] = await Promise.all([
-      importTheme(themes.light, 'light'),
-      importTheme(themes.dark, 'dark'),
-    ]);
+    const schemes = ['light', 'dark'].filter(scheme => themes[scheme]);
 
-    coreOptions.themes = [light, dark];
+    // The first theme gives the base colors, so one alone, of either scheme,
+    // is shown in both
+    coreOptions.themes = await Promise.all(
+      schemes.map(scheme => importTheme(themes[scheme], scheme))
+    );
   }
 
   /**

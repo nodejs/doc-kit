@@ -317,7 +317,8 @@ dependencies so that your configuration file can resolve it.
   `{ cpp: 'cpp', 'c++': 'cpp' }` highlights C++ with its own grammar, and a
   grammar in `langs` for one of these languages needs an alias to it.
 - `themes` {Object} The themes code is shown in. **Default:**
-  `github-light-default` and a higher-contrast `nord`.
+  `github-light-default` and a higher-contrast `nord`. If you set only
+  one, code is always shown in it.
   - `light` {string|Object} The light theme: the name of a theme Shiki
     bundles, a module default-exporting a theme, or a theme.
   - `dark` {string|Object} The dark theme, in the same forms.

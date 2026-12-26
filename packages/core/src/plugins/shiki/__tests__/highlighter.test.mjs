@@ -86,6 +86,24 @@ describe('createHighlighter', () => {
     );
   });
 
+  for (const [scheme, theme] of [
+    ['light', 'github-light'],
+    ['dark', 'github-dark'],
+  ]) {
+    it(`highlights in the ${scheme} theme alone without another`, async () => {
+      const highlighter = await createHighlighter({
+        themes: { [scheme]: theme },
+      });
+
+      assert.deepStrictEqual(highlighter.shiki.getLoadedThemes(), [theme]);
+
+      const html = highlighter.highlightToHtml('const on = 1', 'ts');
+
+      assert.match(html, /style="color:#/);
+      assert.doesNotMatch(html, /--shiki-/);
+    });
+  }
+
   it('registers a bundled language once code in it is highlighted', async () => {
     const highlighter = await createHighlighter({
       langAlias: { py: 'python' },

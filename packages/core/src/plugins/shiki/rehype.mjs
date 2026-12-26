@@ -9,7 +9,7 @@ import { createHighlighter } from './highlighter.mjs';
  * @typedef {Object} ShikiOptions
  * @property {Array<string | import('shiki').LanguageRegistration>} [langs] - More languages: grammars, or modules default-exporting grammars
  * @property {Record<string, string>} [langAlias] - Aliases of languages, e.g. `{ conf: 'ini' }`
- * @property {{ light: string | import('shiki').ThemeRegistration, dark: string | import('shiki').ThemeRegistration }} [themes] - The light and dark themes: names of themes Shiki bundles, modules default-exporting themes, or themes
+ * @property {{ light?: string | import('shiki').ThemeRegistration, dark?: string | import('shiki').ThemeRegistration }} [themes] - The light and dark themes, or only one of them, shown in both color schemes: names of themes Shiki bundles, modules default-exporting themes, or themes
  * @property {Array<string>} [transformers] - Modules default-exporting Shiki transformers, or lists of them
  */
 

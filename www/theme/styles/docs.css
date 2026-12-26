@@ -71,13 +71,9 @@
       overflow-wrap: anywhere;
     }
 
-    /* Table cells too, and their code below 1024px. Code keeps
-       `overflow-wrap: break-word` instead, as `anywhere` would let the table
-       layout squeeze columns narrower than their words. */
-    table td {
-      word-break: normal;
-    }
-
+    /* Below 1024px, doc-kit breaks code in table cells with `overflow-wrap:
+       anywhere`, which lets the table layout squeeze columns narrower than
+       their words. */
     table :is(td, th) code {
       overflow-wrap: break-word;
       word-break: normal;
