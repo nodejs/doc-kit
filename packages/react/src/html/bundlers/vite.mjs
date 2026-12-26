@@ -2,7 +2,7 @@ import { readFile, rm, rmdir } from 'node:fs/promises';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { supportsRustTooling } from '@doc-kit/core/utils/platform/index.mjs';
+import { supportsRustTooling } from '@doc-kit/core/utils/platform.mjs';
 import {
   build as viteBuild,
   defaultClientConditions,

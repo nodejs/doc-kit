@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { supportsRustTooling } from '../index.mjs';
+import { supportsRustTooling } from '../platform.mjs';
 
 describe('supportsRustTooling', () => {
   it('is true on x64 and arm64', () => {
