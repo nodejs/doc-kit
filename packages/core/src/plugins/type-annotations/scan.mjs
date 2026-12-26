@@ -1,4 +1,4 @@
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 
 import { INLINE_CONTAINERS, TYPE_START_PUNCTUATION } from './constants.mjs';
 
@@ -68,6 +68,16 @@ const isType = content => {
 };
 
 /**
+ * Whether a node is a bare URL: other links start with a `[`.
+ *
+ * @param {import('mdast').Nodes} node
+ * @param {string} source
+ * @returns {boolean}
+ */
+export const isBareURL = ({ type, position }, source) =>
+  type === 'link' && source[position?.start.offset] !== '[';
+
+/**
  * Whether the braces of a node are part of it, rather than types: it has no
  * text, as code, or its text is a URL or the name of a definition.
  *
@@ -75,11 +85,10 @@ const isType = content => {
  * @param {string} source
  * @returns {boolean}
  */
-const isSyntax = ({ type, children, position, referenceType }, source) =>
-  !children?.length ||
-  // Other links start with a `[`
-  (type === 'link' && source[position.start.offset] !== '[') ||
-  (type === 'linkReference' && referenceType !== 'full');
+const isSyntax = (node, source) =>
+  !node.children?.length ||
+  isBareURL(node, source) ||
+  (node.type === 'linkReference' && node.referenceType !== 'full');
 
 /**
  * Finds what isn't text within a node, such as code, HTML, and what other
@@ -180,10 +189,23 @@ export const findTypes = (source, tree) => {
   const toPoint = createPointer(source);
   const types = [];
 
+  let brace = source.indexOf('{');
+
   visit(tree, INLINE_CONTAINERS, node => {
-    for (const [start, end] of findTypesWithin(node, source)) {
-      types.push({ start: toPoint(start), end: toPoint(end) });
+    const { start, end } = node.position;
+
+    if (brace !== -1 && brace < start.offset) {
+      brace = source.indexOf('{', start.offset);
     }
+
+    // Most have no types, and are not worth a scan
+    if (brace !== -1 && brace < end.offset) {
+      for (const [from, to] of findTypesWithin(node, source)) {
+        types.push({ start: toPoint(from), end: toPoint(to) });
+      }
+    }
+
+    return SKIP;
   });
 
   return types;

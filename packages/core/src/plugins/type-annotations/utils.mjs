@@ -1,11 +1,11 @@
 import { findAndReplace } from 'mdast-util-find-and-replace';
 import { u as createTree } from 'unist-builder';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 
 import { QUERIES } from '#utils/queries/constants.mjs';
 
 import * as constants from './constants.mjs';
-import { findTypes, trimLineStart } from './scan.mjs';
+import { findTypes, isBareURL, trimLineStart } from './scan.mjs';
 
 /**
  * Moves a character to another code, by an offset.
@@ -102,24 +102,50 @@ const normalizeType = type =>
  * Turns the hidden types of a tree into `typeAnnotation` nodes.
  *
  * @param {import('mdast').Root} tree
+ * @param {string} source
  * @param {Array<import('unist').Position>} types - In the order of the tree
+ * @returns {boolean} Whether it found all of them
  */
-const annotateTypes = (tree, types) => {
-  const positions = types.values();
+const annotateTypes = (tree, source, types) => {
+  let next = 0;
+  let found = 0;
 
-  findAndReplace(tree, [
-    constants.MASKED_TYPE,
-    /**
-     * @param {string} _
-     * @param {string} type
-     */
-    (_, type) =>
-      createTree(
-        'typeAnnotation',
-        { position: positions.next().value },
-        normalizeType(unmask(type))
-      ),
-  ]);
+  /**
+   * @param {string} _
+   * @param {string} type
+   */
+  const createAnnotation = (_, type) => {
+    found++;
+
+    return createTree(
+      'typeAnnotation',
+      { position: types[next++] },
+      normalizeType(unmask(type))
+    );
+  };
+
+  /** @param {import('mdast').Nodes} node */
+  const ignore = node => isBareURL(node, source);
+
+  visit(tree, constants.INLINE_CONTAINERS, node => {
+    const { start, end } = node.position;
+
+    // Any that an earlier node had, but not in its text
+    while (types[next]?.start.offset < start.offset) {
+      next++;
+    }
+
+    // Most have no types, and are not worth a search
+    if (types[next]?.start.offset < end.offset) {
+      findAndReplace(node, [constants.MASKED_TYPE, createAnnotation], {
+        ignore,
+      });
+    }
+
+    return SKIP;
+  });
+
+  return found === types.length;
 };
 
 /**
@@ -143,10 +169,12 @@ export const parseWithTypes = (markdown, parse) => {
   // Parsed again without the types, whose `{Array<*>}` was read as Markdown
   const annotated = parse(maskTypes(source, types));
 
-  annotateTypes(annotated, types);
+  if (annotateTypes(annotated, source, types)) {
+    return annotated;
+  }
 
-  // In rare cases a type is hidden outside of a text, as micromark finds some
-  // bare URLs without telling where
+  // In rare cases one is not in a text, as micromark finds some bare URLs without
+  // telling where
   visit(annotated, node => {
     for (const [key, value] of Object.entries(node)) {
       if (typeof value === 'string') {
