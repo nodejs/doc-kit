@@ -8,6 +8,7 @@ import {
   getValueAfter,
   getValueBefore,
   hasSourceBraces,
+  isTypeOpening,
   isURL,
   normalizeType,
   splitAtType,
@@ -58,6 +59,23 @@ describe('hasSourceBraces', () => {
 
   it('is false when an entity stands for a brace', () => {
     assert.ok(!hasSourceBraces(createText('{a}', 0, 8), '&#123;a}'));
+  });
+});
+
+describe('isTypeOpening', () => {
+  it('is true before what a type can start with', () => {
+    for (const source of ['{string}', '{ -1 }', '{\n[a]}', '{é}', "{'a'}"]) {
+      assert.ok(isTypeOpening(source, 0), source);
+    }
+  });
+
+  it('is false for prose, `{}`, escapes, and template literals', () => {
+    for (const source of ['{}', '{!a}', '{), and}', '{']) {
+      assert.ok(!isTypeOpening(source, 0), source);
+    }
+
+    assert.ok(!isTypeOpening('\\{a}', 1));
+    assert.ok(!isTypeOpening('${a}', 1));
   });
 });
 

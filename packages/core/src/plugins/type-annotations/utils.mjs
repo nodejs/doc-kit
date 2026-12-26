@@ -3,19 +3,42 @@ import { visit } from 'unist-util-visit';
 import * as constants from './constants.mjs';
 
 /**
+ * Removes the block quote markers and indentation a line starts with.
+ *
+ * @param {string} line
+ * @returns {string}
+ */
+const trimLineStart = line => {
+  let offset = 0;
+
+  while (
+    line[offset] === '>' ||
+    line[offset] === ' ' ||
+    line[offset] === '\t'
+  ) {
+    offset++;
+  }
+
+  return line.slice(offset);
+};
+
+/**
  * The canonical form of a type, from what is between its braces: on a single
  * line, unescaped, with spaced union separators.
  *
  * @param {string} type
  * @returns {string}
  */
-export const normalizeType = type =>
-  type
-    .replace(constants.LINE_START, ' ')
+export const normalizeType = type => {
+  const [first, ...lines] = type.split('\n');
+
+  return [first, ...lines.map(trimLineStart)]
+    .join(' ')
     .replace(constants.WHITESPACE, ' ')
     .trim()
     .replace(constants.CHARACTER_ESCAPE, '$1')
     .replace(constants.UNION_SEPARATOR, ' | ');
+};
 
 /**
  * Whether a node is a bare or `<...>` URL, whose braces are part of it.
@@ -37,18 +60,56 @@ export const isURL = ({ type, position }, source) =>
 export const findTypeEnd = (source, start) => {
   let depth = 0;
 
-  const braces = source.slice(start).matchAll(constants.BRACES);
-
-  for (const { 0: brace, index } of braces) {
-    depth += brace === '{' ? 1 : -1;
+  for (let offset = start; offset < source.length; offset++) {
+    if (source[offset] === '{') {
+      depth++;
+    } else if (source[offset] === '}') {
+      depth--;
+    }
 
     if (depth === 0) {
-      return start + index + 1;
+      return offset + 1;
     }
   }
 
   return Infinity;
 };
+
+/**
+ * Whether a type can start with a character: that of an identifier or number,
+ * or some punctuation. Prose between two braces (`U+007B ({), and U+007D (}).`)
+ * starts with punctuation no type can.
+ *
+ * @param {string} [character]
+ * @returns {boolean}
+ */
+const isTypeStart = (character = '') =>
+  (character >= 'a' && character <= 'z') ||
+  (character >= 'A' && character <= 'Z') ||
+  (character >= '0' && character <= '9') ||
+  character >= '\u0080' ||
+  constants.TYPE_START_PUNCTUATION.has(character);
+
+/**
+ * Whether the `{` at an offset opens a type: not escaped, nor of a template
+ * literal's `${`, and followed by what a type can start with.
+ *
+ * @param {string} source
+ * @param {number} start
+ * @returns {boolean}
+ */
+export const isTypeOpening = (source, start) => {
+  const previous = source[start - 1];
+  const content = source.slice(start + 1).trimStart();
+
+  return previous !== '\\' && previous !== '$' && isTypeStart(content[0]);
+};
+
+/**
+ * @param {string} text
+ * @returns {number} How many braces it has
+ */
+const countBraces = text => text.split('{').length + text.split('}').length;
 
 /**
  * Whether a text has the braces its source has: an entity can stand for one.
@@ -60,10 +121,7 @@ export const findTypeEnd = (source, start) => {
 export const hasSourceBraces = ({ value, position }, source) => {
   const written = source.slice(position.start.offset, position.end.offset);
 
-  const braces = value.split(constants.BRACES);
-  const writtenBraces = written.split(constants.BRACES);
-
-  return braces.length === writtenBraces.length;
+  return countBraces(value) === countBraces(written);
 };
 
 /**
@@ -80,12 +138,15 @@ export const findType = (nodes, source) => {
   const [{ position }] = nodes;
   const offset = position.start.offset;
 
-  // With the character after the text, which the type may start with
-  const written = source.slice(offset, position.end.offset + 1);
-  const openings = written.matchAll(constants.TYPE_OPENING);
+  for (
+    let start = source.indexOf('{', offset);
+    start !== -1 && start < position.end.offset;
+    start = source.indexOf('{', start + 1)
+  ) {
+    if (!isTypeOpening(source, start)) {
+      continue;
+    }
 
-  for (const { index } of openings) {
-    const start = offset + index;
     const end = findTypeEnd(source, start);
     const last = nodes.findIndex(node => node.position.end.offset >= end);
 

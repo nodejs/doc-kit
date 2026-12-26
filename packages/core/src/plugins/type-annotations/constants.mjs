@@ -1,15 +1,10 @@
-export const BRACES = /[{}]/g;
+// The punctuation a type can start with, next to letters and digits: `_` and `$`
+// of identifiers, what opens a parenthesized, tuple, object, generic, or string
+// literal type, the `-` of a negative number, the leading `&` or `|` of an
+// intersection or union, and the `\` of an escape
+export const TYPE_START_PUNCTUATION = new Set('_$([{<\'"`-&|\\');
 
 export const WHITESPACE = /\s+/g;
-
-// A `{` that opens a type: not escaped, nor of a template literal's `${`, and
-// followed by what a type can start with. Prose that happens to sit between two
-// braces (`U+007B ({), and U+007D (}).`) starts with punctuation no type can
-export const TYPE_OPENING =
-  /(?<![\\$])\{(?=[ \t\r\n]*[\w$([{<'"`\-&|\\\u0080-\uffff])/g;
-
-// What a line within a block quote starts with
-export const LINE_START = /\n[ \t>]+/g;
 
 // A backslash escape before ASCII punctuation (CommonMark's escapable set), like
 // `{string\[]}` and the mandatory `\|` inside GFM table cells
