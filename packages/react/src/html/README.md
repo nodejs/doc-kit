@@ -573,7 +573,8 @@ module's imports as they are, as the library they point to may not exist yet.
 - `buildServer(options)` {Function} Bundles the component library for Node.js
   and returns a promise of the `file:` URL of the built module.
   - `entry` {string} The library's source: re-exports of every component a
-    page may render, Preact's `h` and `Fragment`, and `renderToStringAsync`.
+    page may render, Preact's `h` and `Fragment`, `renderToStringAsync`, and
+    `islands`, the names of the interactive components in it.
   - `virtualImports` {Object} In-memory modules to make available, by module
     ID, `#theme/config` included.
   - `outDir` {string} An empty temporary directory to write the library to,

@@ -5,6 +5,14 @@ import { server } from '#theme/config';
 import { ISLAND_NAME_ATTRIBUTE } from '../constants.mjs';
 
 /**
+ * The names of the islands in the server build, exported by the component
+ * library so the client is built with the same ones.
+ *
+ * @type {Set<string>}
+ */
+export const islands = new Set();
+
+/**
  * Serializes island props for the inline `application/json` script.
  *
  * @param {Record<string, unknown>} props
@@ -21,7 +29,7 @@ const serializeProps = props =>
  *
  * @param {import('preact').ComponentType} Component
  * @param {object} options
- * @param {string} options.name - Key into `loaders.mjs`.
+ * @param {string} options.name - The name the client loads the component by.
  * @param {Record<string, string|true>} options.on - is-land loading conditions
  *   without the `on:` prefix, e.g. `{ idle: true }`.
  * @see https://is-land.11ty.dev/
@@ -30,6 +38,8 @@ export default (Component, { name, on }) => {
   if (!server) {
     return Component;
   }
+
+  islands.add(name);
 
   const conditions = Object.fromEntries(
     Object.entries(on).map(([condition, value]) => [

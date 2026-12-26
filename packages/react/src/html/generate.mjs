@@ -103,7 +103,7 @@ const buildSite = async (input, options) => {
   const { createVirtualImports } = await import('./utils/config.mjs');
 
   const bundler = await resolveBundler(config.bundler);
-  const { buildLibraryProgram, buildPageProgram, clientProgram } =
+  const { buildLibraryProgram, buildPageProgram, buildClientProgram } =
     createProgramBuilder();
 
   const modulesDir = join(outDir, 'pages');
@@ -183,8 +183,10 @@ const buildSite = async (input, options) => {
 
     htmlLogger.debug('Built the component library');
 
+    const { islands } = await import(builtLibraryURL);
+
     const assets = await bundler.buildClient({
-      entry: clientProgram,
+      entry: buildClientProgram(islands),
       virtualImports: createVirtualImports(heads, config.virtualImports, false),
       config,
     });

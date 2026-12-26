@@ -76,6 +76,17 @@ export const JSX_IMPORTS = {
 };
 
 /**
+ * The interactive components of the default layout, by island name. The client
+ * only has those that the theme in use renders.
+ */
+export const THEME_ISLANDS = {
+  Banner: resolve(ROOT, './ui/components/Banner'),
+  ThemeToggle: resolve(ROOT, './ui/components/ThemeToggle'),
+  SearchBox: resolve(ROOT, './ui/components/SearchBox'),
+  SideBar: '#theme/Sidebar',
+};
+
+/**
  * The bindings a page program imports from the component library for its JSX,
  * and which the bundler's `compile` must target (classic runtime): every
  * `<tag>` becomes a `_jsx(...)` call, every `<>` a `_Fragment`.
