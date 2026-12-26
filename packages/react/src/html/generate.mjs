@@ -139,15 +139,14 @@ const buildSite = async (input, options) => {
     const libraryDir = join(outDir, 'library');
     await mkdir(libraryDir);
 
-    const { virtualImports } = config;
     const serverImports = await createVirtualImports(
       heads,
-      virtualImports,
+      config.virtualImports,
       true
     );
     const clientImports = await createVirtualImports(
       heads,
-      virtualImports,
+      config.virtualImports,
       false
     );
 
