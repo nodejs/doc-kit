@@ -196,6 +196,10 @@ describe('remarkTypeAnnotations', () => {
     assert.deepEqual(valuesIn('[{string}](https://a.b/{string})'), ['string']);
   });
 
+  it('does not take a `>` in braces for a block quote', () => {
+    assert.deepEqual(valuesIn('{>a} and {> a}'), []);
+  });
+
   it('keeps a reference named like a type', () => {
     const tree = processor.parse('[{string}]\n\n[{string}]: https://a.b');
 

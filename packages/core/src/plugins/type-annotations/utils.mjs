@@ -24,8 +24,8 @@ const shiftCharacter = (character, offset) =>
  * @returns {string}
  */
 const mask = text =>
-  text.replace(constants.PUNCTUATION, character =>
-    shiftCharacter(character, constants.MASK_OFFSET)
+  text.replace(constants.PUNCTUATION, c =>
+    shiftCharacter(c, constants.MASK_OFFSET)
   );
 
 /**
@@ -38,8 +38,8 @@ const unmask = text =>
   text
     .replaceAll(constants.TYPE_OPEN, '{')
     .replaceAll(constants.TYPE_CLOSE, '}')
-    .replace(constants.MASKED_PUNCTUATION, character =>
-      shiftCharacter(character, -constants.MASK_OFFSET)
+    .replace(constants.MASKED_PUNCTUATION, c =>
+      shiftCharacter(c, -constants.MASK_OFFSET)
     );
 
 /**

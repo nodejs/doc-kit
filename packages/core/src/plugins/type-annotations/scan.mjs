@@ -45,28 +45,27 @@ const findTypeEnd = (source, start, limit) => {
 };
 
 /**
- * Whether a type can start with a character: that of an identifier or number,
- * or some punctuation. Prose between two braces (`U+007B ({), and U+007D (}).`)
- * starts with punctuation no type can.
- *
- * @param {string} [character]
- * @returns {boolean}
- */
-const isTypeStart = (character = '') =>
-  (character >= 'a' && character <= 'z') ||
-  (character >= 'A' && character <= 'Z') ||
-  (character >= '0' && character <= '9') ||
-  character >= '\u0080' ||
-  TYPE_START_PUNCTUATION.has(character);
-
-/**
- * Whether what is between two braces is a type, from how it starts.
+ * Whether what is between two braces is a type, from its first character: that
+ * of an identifier or number, or some punctuation. Prose between two braces
+ * (`U+007B ({), and U+007D (}).`) starts with punctuation no type can.
  *
  * @param {string} content
  * @returns {boolean}
  */
-const isType = content =>
-  isTypeStart(content.split('\n').map(trimLineStart).join('')[0]);
+const isType = content => {
+  const [first, ...lines] = content.split('\n');
+  const [start = ''] = [first, ...lines.map(trimLineStart)]
+    .join('')
+    .trimStart();
+
+  return (
+    (start >= 'a' && start <= 'z') ||
+    (start >= 'A' && start <= 'Z') ||
+    (start >= '0' && start <= '9') ||
+    start >= '\u0080' ||
+    TYPE_START_PUNCTUATION.has(start)
+  );
+};
 
 /**
  * Whether the braces of a node are part of it, rather than types: it has no
@@ -88,7 +87,7 @@ const isSyntax = ({ type, children, position, referenceType }, source) =>
  *
  * @param {import('mdast').Parents} parent
  * @param {string} source
- * @returns {Generator<{ start: number, end: number }>} Offsets, in order
+ * @returns {Generator<[start: number, end: number]>} Offsets
  */
 const findSyntax = function* ({ children }, source) {
   for (const child of children) {
@@ -97,15 +96,20 @@ const findSyntax = function* ({ children }, source) {
       continue;
     }
 
-    const end = child.position.end.offset;
+    const { start, end } = child.position;
 
     if (isSyntax(child, source)) {
-      yield { start: child.position.start.offset, end };
-    } else {
-      yield* findSyntax(child, source);
+      yield [start.offset, end.offset];
+      continue;
+    }
 
-      // What follows its text, such as the URL of a link
-      yield { start: child.children.at(-1).position?.end.offset ?? end, end };
+    yield* findSyntax(child, source);
+
+    // What follows its text, such as the URL of a link
+    const textEnd = child.children.at(-1).position?.end.offset;
+
+    if (textEnd < end.offset) {
+      yield [textEnd, end.offset];
     }
   }
 };
@@ -134,8 +138,39 @@ const createPointer = source => {
 };
 
 /**
- * Finds the types of a document: balanced braces in its text that are neither
+ * Finds the types of a node: balanced braces in its text that are neither
  * escaped, nor a template literal's `${`.
+ *
+ * @param {import('mdast').Parents} node
+ * @param {string} source
+ * @returns {Generator<[start: number, end: number]>} Offsets, braces included
+ */
+const findTypesWithin = function* (node, source) {
+  const syntax = new Map(findSyntax(node, source));
+  const { start, end: limit } = node.position;
+
+  for (let index = start.offset; index < limit.offset; index++) {
+    if (syntax.has(index)) {
+      // The loop moves on to the character after it
+      index = syntax.get(index) - 1;
+    } else if (source[index] === '\\' && '\\{'.includes(source[index + 1])) {
+      // An escaped brace, or a backslash that then doesn't escape one
+      index++;
+    } else if (source[index] === '{' && source[index - 1] !== '$') {
+      const end = findTypeEnd(source, index, limit.offset);
+
+      if (end && isType(source.slice(index + 1, end - 1))) {
+        yield [index, end];
+
+        // What is within a type, braces or syntax, is part of it
+        index = end - 1;
+      }
+    }
+  }
+};
+
+/**
+ * Finds the types of a document.
  *
  * @param {string} source
  * @param {import('mdast').Root} tree - What the source parses into, types aside
@@ -146,40 +181,8 @@ export const findTypes = (source, tree) => {
   const types = [];
 
   visit(tree, INLINE_CONTAINERS, node => {
-    const limit = node.position.end.offset;
-    const syntax = [...findSyntax(node, source)];
-
-    let { offset } = node.position.start;
-
-    while (offset < limit) {
-      // What a type spans was part of it, rather than syntax
-      while (syntax[0]?.start < offset) {
-        syntax.shift();
-      }
-
-      if (syntax[0]?.start === offset) {
-        offset = Math.max(syntax.shift().end, offset);
-        continue;
-      }
-
-      // An escaped brace, or a backslash that then doesn't escape one
-      if (source[offset] === '\\' && '\\{'.includes(source[offset + 1])) {
-        offset += 2;
-        continue;
-      }
-
-      // `${` is prose about template literals
-      const opens = source[offset] === '{' && source[offset - 1] !== '$';
-      const end = opens && findTypeEnd(source, offset, limit);
-
-      if (end && isType(source.slice(offset + 1, end - 1))) {
-        types.push({ start: toPoint(offset), end: toPoint(end) });
-
-        // Braces within a type are part of it
-        offset = end;
-      } else {
-        offset++;
-      }
+    for (const [start, end] of findTypesWithin(node, source)) {
+      types.push({ start: toPoint(start), end: toPoint(end) });
     }
   });
 
