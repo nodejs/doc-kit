@@ -1,5 +1,3 @@
-'use strict';
-
 import rehypeRaw from 'rehype-raw';
 import { visit } from 'unist-util-visit';
 

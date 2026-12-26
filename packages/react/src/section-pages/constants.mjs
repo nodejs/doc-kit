@@ -1,5 +1,3 @@
-'use strict';
-
 // Sections headed by one of these API types are kept together as a single
 // chunk, regardless of `maxDepth`: a class page should list its members.
 export const SELF_CONTAINED_TYPES = new Set(['class']);

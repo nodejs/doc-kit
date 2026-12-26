@@ -1,5 +1,3 @@
-'use strict';
-
 import { visit } from 'unist-util-visit';
 
 import { TOC_MAX_HEADING_DEPTH } from '../constants.mjs';

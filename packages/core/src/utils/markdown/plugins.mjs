@@ -1,5 +1,3 @@
-'use strict';
-
 import { fileURLToPath } from 'node:url';
 
 import { getGeneratorModule } from '#generators/loader.mjs';

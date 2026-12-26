@@ -1,5 +1,3 @@
-'use strict';
-
 import { SKIP } from 'unist-util-visit';
 
 import { getProcessor } from '#utils/markdown/processor.mjs';

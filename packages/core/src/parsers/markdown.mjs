@@ -1,5 +1,3 @@
-'use strict';
-
 import { coerce } from 'semver';
 
 import { loadFromURL } from '#utils/loaders.mjs';

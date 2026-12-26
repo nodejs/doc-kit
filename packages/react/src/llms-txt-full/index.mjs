@@ -1,5 +1,3 @@
-'use strict';
-
 import llmsTxt from '../llms-txt/index.mjs';
 import { generate } from './generate.mjs';
 

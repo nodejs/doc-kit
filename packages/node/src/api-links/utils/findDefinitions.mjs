@@ -1,5 +1,3 @@
-'use strict';
-
 import { visit } from 'estree-util-visit';
 
 /**

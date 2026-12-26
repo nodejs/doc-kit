@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * This script is designed to be inlined in the <head> of the HTML template.
  * It must execute BEFORE the body renders to prevent a Flash of Unstyled Content (FOUC).

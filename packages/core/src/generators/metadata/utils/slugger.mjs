@@ -1,5 +1,3 @@
-'use strict';
-
 import GitHubSlugger, { slug as defaultSlugFn } from 'github-slugger';
 
 import { DOC_API_SLUGS_REPLACEMENTS } from '#generators/metadata/constants.mjs';

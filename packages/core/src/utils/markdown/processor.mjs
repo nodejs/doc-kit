@@ -1,5 +1,3 @@
-'use strict';
-
 import remarkMdx from 'remark-mdx';
 import { unified } from 'unified';
 

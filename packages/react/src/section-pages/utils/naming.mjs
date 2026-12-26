@@ -1,5 +1,3 @@
-'use strict';
-
 import { slug } from 'github-slugger';
 
 import { SAFE_FILE_NAME } from '../constants.mjs';

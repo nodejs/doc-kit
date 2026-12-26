@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * Creates a queue that can be read as an async iterable while it is filled.
  *
