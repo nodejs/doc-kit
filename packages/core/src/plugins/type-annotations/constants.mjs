@@ -1,5 +1,10 @@
 // The nodes that hold text, and so types
-export const INLINE_CONTAINERS = ['paragraph', 'heading', 'tableCell'];
+export const INLINE_CONTAINERS = [
+  'paragraph',
+  'heading',
+  'tableCell',
+  'leafDirective',
+];
 
 // The punctuation a type can start with, next to letters and digits: `_foo`,
 // `$foo`, `(a) => b`, `[a, b]`, `{a: b}`, `<T>() => T`, `'a'`, `-1`, `| a`, `\[]`

@@ -163,6 +163,15 @@ const findTypesWithin = function* (node, source) {
 
   let { offset } = node.position.start;
 
+  // What follows the text of the node, such as the attributes of a directive
+  const textEnd = node.children.length
+    ? node.children.at(-1).position?.end.offset
+    : offset;
+
+  if (textEnd < limit) {
+    syntax.set(textEnd, limit);
+  }
+
   while (offset < limit) {
     // Code, a URL, and the like
     if (syntax.has(offset)) {

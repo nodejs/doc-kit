@@ -272,23 +272,33 @@ configure it in a module of your own and list that module.
 ### Parser
 
 Markdown documents are parsed with
-[satteri](https://github.com/bruits/satteri), and MDX with micromark.
-`markdown.parser` {string|Array}, in `global` or `ast`, is a remark plugin that
-parses Markdown in place of satteri, given as in the lists above. Plugins that
-extend the syntax of Markdown, such as `remark-math`, need micromark, which is
-what the [`remark-parse`](https://www.npmjs.com/package/remark-parse) package
-parses with. Install it beside them:
+[satteri](https://github.com/bruits/satteri), and MDX with micromark. satteri
+doesn't read the syntax that remark plugins add, so turn on its feature for it,
+such as `math` for `remark-math`, or `directive` for `remark-directive`:
 
 ```mjs displayName="doc-kit.config.mjs"
 export default {
   global: {
     markdown: {
-      parser: 'remark-parse',
-      remarkPlugins: ['remark-math'],
+      parser: [
+        '@doc-kit/core/utils/markdown/parse.mjs',
+        { features: { math: true, directive: true } },
+      ],
+      // Still needed, to write that syntax back as Markdown
+      remarkPlugins: ['remark-math', 'remark-directive'],
     },
   },
 };
 ```
+
+With pnpm, add `@doc-kit/core` to your dependencies so that your configuration
+file can resolve it.
+
+`markdown.parser` {string|Array}, in `global` or `ast`, is a remark plugin that
+parses Markdown in place of satteri, given as in the lists above. For syntax
+satteri has no feature for, set it to `'remark-parse'`, which parses with
+micromark, more slowly, and install the
+[`remark-parse`](https://www.npmjs.com/package/remark-parse) package.
 
 ### Where plugins run
 
