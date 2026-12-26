@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import {
   lazy,
+  memoize,
   isPlainObject,
   isAsyncIterable,
   omitKeys,
@@ -20,6 +21,45 @@ describe('lazy', () => {
     assert.strictEqual(fn(), 42);
     assert.strictEqual(fn(), 42);
     assert.strictEqual(callCount, 1);
+  });
+});
+
+describe('memoize', () => {
+  it('should call the function once per owner and arguments', t => {
+    const fn = t.mock.fn((owner, value) => ({ value }));
+    const memoized = memoize(fn);
+    const [a, b] = [{}, {}];
+
+    const result = memoized(a, { x: 1 });
+
+    assert.strictEqual(memoized(a, { x: 1 }), result);
+    assert.strictEqual(fn.mock.callCount(), 1);
+
+    assert.notStrictEqual(memoized(a, { x: 2 }), result);
+    assert.notStrictEqual(memoized(b, { x: 1 }), result);
+    assert.strictEqual(fn.mock.callCount(), 3);
+  });
+
+  it('should keep `undefined` results', t => {
+    const fn = t.mock.fn(() => undefined);
+    const memoized = memoize(fn);
+    const owner = {};
+
+    memoized(owner, 1);
+    memoized(owner, 1);
+
+    assert.strictEqual(fn.mock.callCount(), 1);
+  });
+
+  it('should make keys with `toKey`', t => {
+    const fn = t.mock.fn((owner, ignored, value) => value);
+    const memoized = memoize(fn, (ignored, value) => value);
+    const owner = {};
+
+    memoized(owner, 'a', 1);
+    memoized(owner, 'b', 1);
+
+    assert.strictEqual(fn.mock.callCount(), 1);
   });
 });
 
