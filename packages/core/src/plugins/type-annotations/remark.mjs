@@ -16,12 +16,12 @@ export default function remarkTypeAnnotations() {
   }
 
   const data = this.data();
-  const { parser } = this;
+  const parseDocument = this.parser;
 
   // Types are taken out of the source before the parser can read them
   /** @type {import('unified').Parser} */
   this.parser = (document, file) =>
-    parseWithTypes(document, source => parser(source, file));
+    parseWithTypes(document, source => parseDocument(source, file));
 
   (data.toMarkdownExtensions ??= []).push(typeAnnotationToMarkdown());
 }
