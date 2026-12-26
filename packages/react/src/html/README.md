@@ -341,18 +341,20 @@ on.
 
 ## Theme slots
 
-Every page is put together from six components, each imported through a
+Every page is put together from these components, each imported through a
 `#theme/*` alias. Point an alias in `imports` at a component of your own to
 replace that part; the aliases you leave out keep their defaults.
 
-| Alias               | Default                                                                   | Props                                             |
-| ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------- |
-| `#theme/Layout`     | `Layout`: the whole page, around the content                              | `metadata`, `headings`, `readingTime`, `children` |
-| `#theme/Navigation` | `NavBar`: the logo, links, search box, theme switch and GitHub link       | `metadata`                                        |
-| `#theme/Logo`       | `ProjectName`: `project` as plain text                                    | none                                              |
-| `#theme/Sidebar`    | `SideBar`: the page links and the version selector                        | `metadata`                                        |
-| `#theme/Metabar`    | `MetaBar`: the table of contents, reading time, and "Edit this page" link | `metadata`, `headings`, `readingTime`             |
-| `#theme/Footer`     | `NoOp`: nothing                                                           | none                                              |
+| Alias               | Default                                                                   | Props                                                 |
+| ------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `#theme/Layout`     | `Layout`: the whole page, around the content                              | `metadata`, `headings`, `readingTime`, `children`     |
+| `#theme/Navigation` | `NavBar`: the logo, links, search box, theme switch and GitHub link       | `metadata`                                            |
+| `#theme/Logo`       | `ProjectName`: `project` as plain text                                    | none                                                  |
+| `#theme/Sidebar`    | `SideBar`: the page links and the version selector                        | `metadata`                                            |
+| `#theme/Metabar`    | `MetaBar`: the table of contents, reading time, and "Edit this page" link | `metadata`, `headings`, `readingTime`                 |
+| `#theme/Footer`     | `NoOp`: nothing                                                           | none                                                  |
+| `#theme/CodeBox`    | `CodeBox`: a code block, with its copy button                             | `className`, `style`, `children`                      |
+| `#theme/CodeTabs`   | `CodeTabs`: consecutive code blocks, as tabs                              | `languages`, `displayNames`, `defaultTab`, `children` |
 
 ```js displayName="doc-kit.config.mjs"
 export default {
@@ -453,7 +455,9 @@ export default withIsland(Counter, { name: 'Counter', on: { idle: true } });
 
 - `name` {string} The component's tag name in `components`. The browser loads
   islands by that name, so every component that hydrates needs a `components`
-  entry, even a theme slot that no page uses as a tag.
+  entry, even a theme slot that no page uses as a tag. Replacements of
+  `#theme/Sidebar`, `#theme/CodeBox` and `#theme/CodeTabs` don't, if they're
+  named `SideBar`, `CodeBox` and `CodeTabs`.
 - `on` {Object} When the island hydrates: the
   [is-land](https://is-land.11ty.dev/) conditions without their `on:` prefix.
   Required.

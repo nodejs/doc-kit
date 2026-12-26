@@ -20,11 +20,11 @@ export const JSX_IMPORTS = {
   },
   CodeBox: {
     name: 'CodeBox',
-    source: resolve(ROOT, './ui/components/CodeBox'),
+    source: '#theme/CodeBox',
   },
   CodeTabs: {
     name: 'CodeTabs',
-    source: resolve(ROOT, './ui/components/CodeTabs'),
+    source: '#theme/CodeTabs',
   },
   DocumentationIndex: {
     name: 'DocumentationIndex',

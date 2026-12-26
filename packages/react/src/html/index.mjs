@@ -78,6 +78,8 @@ export default {
       '#theme/Metabar': join(import.meta.dirname, './ui/components/MetaBar'),
       '#theme/Footer': join(import.meta.dirname, './ui/components/NoOp'),
       '#theme/Layout': join(import.meta.dirname, './ui/components/Layout'),
+      '#theme/CodeBox': join(import.meta.dirname, './ui/components/CodeBox'),
+      '#theme/CodeTabs': join(import.meta.dirname, './ui/components/CodeTabs'),
     },
     virtualImports: {},
 
