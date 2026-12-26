@@ -72,14 +72,14 @@ describe('getProcessor', () => {
   it('processes MDX, telling the plugins so', async () => {
     const processor = getProcessor('to-html', { mdx: true });
 
-    // `{...}` is an expression in MDX, and text in Markdown
+    // `{...}` is an expression in MDX, and a type annotation in Markdown
     const [paragraph] = processor.parse('A {string}').children;
 
     assert.equal(paragraph.children[1].type, 'mdxTextExpression');
-
-    const markdown = getProcessor('to-html').parse('A {string}');
-
-    assert.equal(markdown.children[0].children[0].value, 'A {string}');
+    assert.equal(
+      getProcessor('to-html').parse('A {string}').children[0].children[1].type,
+      'typeAnnotation'
+    );
 
     await processor.process('<A />');
 

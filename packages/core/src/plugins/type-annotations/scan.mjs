@@ -1,7 +1,5 @@
-// Finds types in Markdown source, as a parser may split one into several nodes
-import { QUERIES } from '#utils/queries/constants.mjs';
-
-import * as constants from './constants.mjs';
+// Finds the types of Markdown source, before it is parsed
+import { TYPE_START_PUNCTUATION } from './constants.mjs';
 
 /**
  * Removes the indentation and block quote markers a line starts with.
@@ -20,55 +18,13 @@ const trimLineStart = line => {
 };
 
 /**
- * What is between the braces of a type, on a single line.
- *
- * @param {string} type
- * @returns {string}
- */
-const joinLines = type => {
-  const [first, ...lines] = type.split('\n');
-
-  return [first, ...lines.map(trimLineStart)].join(' ').trim();
-};
-
-/**
- * The canonical form of a type: on a single line, unescaped, with spaced union
- * separators.
- *
- * @param {string} type - What is between its braces
- * @returns {string}
- */
-export const normalizeType = type =>
-  joinLines(type)
-    .replace(QUERIES.whitespace, ' ')
-    .replace(constants.CHARACTER_ESCAPE, '$1')
-    .replace(constants.UNION_SEPARATOR, ' | ');
-
-/**
- * The offsets of the `{` within a span of the source.
- *
- * @param {string} source
- * @param {import('unist').Position} position
- * @returns {Generator<number>}
- */
-export const findOpenings = function* (source, { start, end }) {
-  let offset = source.indexOf('{', start.offset);
-
-  while (offset !== -1 && offset < end.offset) {
-    yield offset;
-
-    offset = source.indexOf('{', offset + 1);
-  }
-};
-
-/**
  * Finds the offset after the `}` closing a type.
  *
  * @param {string} source
  * @param {number} start - The offset of its `{`
  * @returns {number} `Infinity` when nothing closes it
  */
-export const findTypeEnd = (source, start) => {
+const findTypeEnd = (source, start) => {
   let depth = 0;
 
   for (let offset = start; offset < source.length; offset++) {
@@ -87,23 +43,6 @@ export const findTypeEnd = (source, start) => {
 };
 
 /**
- * Whether a character is escaped: after an odd number of backslashes.
- *
- * @param {string} source
- * @param {number} offset - That of the character
- * @returns {boolean}
- */
-const isEscaped = (source, offset) => {
-  let start = offset;
-
-  while (source[start - 1] === '\\') {
-    start--;
-  }
-
-  return (offset - start) % 2 === 1;
-};
-
-/**
  * Whether a type can start with a character: that of an identifier or number,
  * or some punctuation. Prose between two braces (`U+007B ({), and U+007D (}).`)
  * starts with punctuation no type can.
@@ -116,18 +55,103 @@ const isTypeStart = (character = '') =>
   (character >= 'A' && character <= 'Z') ||
   (character >= '0' && character <= '9') ||
   character >= '\u0080' ||
-  constants.TYPE_START_PUNCTUATION.has(character);
+  TYPE_START_PUNCTUATION.has(character);
 
 /**
- * Whether braces hold a type: they close, are neither escaped nor of a template
- * literal's `${`, and what is between them starts like one.
+ * Whether what is between two braces is a type: it starts like one, and stays
+ * within its paragraph.
  *
- * @param {string} source
- * @param {{ start: number, end: number }} braces
+ * @param {string} content
  * @returns {boolean}
  */
-export const isType = (source, { start, end }) =>
-  end !== Infinity &&
-  source[start - 1] !== '$' &&
-  !isEscaped(source, start) &&
-  isTypeStart(joinLines(source.slice(start + 1, end - 1))[0]);
+const isType = content => {
+  const lines = content.split('\n').map(trimLineStart);
+
+  return lines.slice(1, -1).every(Boolean) && isTypeStart(lines.join('')[0]);
+};
+
+/**
+ * Finds the offset after the code that backticks open, as braces in it are not
+ * types. Only a fence, of three or more, goes over a blank line.
+ *
+ * @param {string} source
+ * @param {number} start - The offset of the first backtick
+ * @returns {number} The offset after the opening backticks when nothing closes them
+ */
+const findCodeEnd = (source, start) => {
+  let open = start;
+
+  while (source[open] === '`') {
+    open++;
+  }
+
+  const ticks = source.slice(start, open);
+
+  let close = source.indexOf(ticks, open);
+
+  // Only a run of the same length closes it
+  while (close !== -1 && source[close + ticks.length] === '`') {
+    while (source[close] === '`') {
+      close++;
+    }
+
+    close = source.indexOf(ticks, close);
+  }
+
+  const lines = source.slice(open, close).split('\n').slice(1, -1);
+  const closes = ticks.length > 2 || lines.map(trimLineStart).every(Boolean);
+
+  return close !== -1 && closes ? close + ticks.length : open;
+};
+
+/**
+ * Creates a function giving the point of an offset, for offsets asked in order.
+ *
+ * @param {string} source
+ * @returns {(offset: number) => import('unist').Point}
+ */
+const createPointer = source => {
+  let line = 1;
+  let lineStart = 0;
+
+  return offset => {
+    let next = source.indexOf('\n', lineStart);
+
+    while (next !== -1 && next < offset) {
+      line++;
+      lineStart = next + 1;
+      next = source.indexOf('\n', lineStart);
+    }
+
+    return { line, column: offset - lineStart + 1, offset };
+  };
+};
+
+/**
+ * Finds the types of Markdown source: balanced braces that are neither code,
+ * escaped, nor a template literal's `${`.
+ *
+ * @param {string} source
+ * @returns {Array<import('unist').Position>} Where each is, braces included
+ */
+export const findTypes = source => {
+  const toPoint = createPointer(source);
+  const types = [];
+
+  for (let offset = 0; offset < source.length; offset++) {
+    if (source[offset] === '\\') {
+      offset++;
+    } else if (source[offset] === '`') {
+      offset = findCodeEnd(source, offset) - 1;
+    } else if (source[offset] === '{' && source[offset - 1] !== '$') {
+      const end = findTypeEnd(source, offset);
+
+      if (end !== Infinity && isType(source.slice(offset + 1, end - 1))) {
+        types.push({ start: toPoint(offset), end: toPoint(end) });
+        offset = end - 1;
+      }
+    }
+  }
+
+  return types;
+};

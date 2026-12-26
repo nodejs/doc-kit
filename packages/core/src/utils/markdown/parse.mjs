@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 
+import { parseWithTypes } from '#plugins/type-annotations/utils.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 
 import * as constants from './constants.mjs';
@@ -21,5 +22,7 @@ export const parseMarkdown = source => {
 
   return remarkPlugins.length > 0
     ? getProcessor('ast').parse(source)
-    : markdownToMdast(source, { features: constants.GFM_FEATURES });
+    : parseWithTypes(source, document =>
+        markdownToMdast(document, { features: constants.GFM_FEATURES })
+      );
 };

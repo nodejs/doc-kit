@@ -1,12 +1,9 @@
 import { typeAnnotationToMarkdown } from './mdast.mjs';
-import { annotateTypes } from './utils.mjs';
+import { parseWithTypes } from './utils.mjs';
 
 /**
  * Remark plugin that turns any balanced `{...}` span in text into a
  * `typeAnnotation` node, whose value is a TypeScript type expression.
- *
- * It works on the parsed tree, whichever parser it comes from, and takes the
- * types from the source: `{Array<string>}` was read as text and HTML.
  *
  * It does nothing in MDX, where `{...}` is a real expression, handled by
  * remark-mdx instead.
@@ -19,8 +16,12 @@ export default function remarkTypeAnnotations() {
   }
 
   const data = this.data();
+  const { parser } = this;
+
+  // Types are taken out of the source before the parser can read them
+  /** @type {import('unified').Parser} */
+  this.parser = (document, file) =>
+    parseWithTypes(document, source => parser(source, file));
 
   (data.toMarkdownExtensions ??= []).push(typeAnnotationToMarkdown());
-
-  return annotateTypes;
 }

@@ -2,7 +2,6 @@ import { readFile, rm, rmdir } from 'node:fs/promises';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { supportsRustTooling } from '@doc-kit/core/utils/platform.mjs';
 import {
   build as viteBuild,
   defaultClientConditions,
@@ -137,7 +136,12 @@ export const createViteConfig = ({
   const root = resolve(vite.root ?? process.cwd());
   const conditions = server ? defaultServerConditions : defaultClientConditions;
 
-  const useLightningCSS = supportsRustTooling();
+  // Lightning CSS publishes no native bindings for these platforms
+  const supportsLightningCSS =
+    process.platform !== 'sunos' &&
+    process.arch !== 'ppc64' &&
+    process.arch !== 'riscv64' &&
+    process.arch !== 's390x';
 
   return {
     ...vite,
@@ -200,7 +204,7 @@ export const createViteConfig = ({
     // Vite's PostCSS pipeline transforms it instead.
     css: {
       ...vite.css,
-      transformer: useLightningCSS ? 'lightningcss' : 'postcss',
+      transformer: supportsLightningCSS ? 'lightningcss' : 'postcss',
     },
 
     build: {
@@ -208,7 +212,7 @@ export const createViteConfig = ({
 
       // Vite's only CSS minifier is Lightning CSS itself, so without its
       // bindings the CSS is left as PostCSS produced it.
-      ...(useLightningCSS ? {} : { cssMinify: false }),
+      ...(supportsLightningCSS ? {} : { cssMinify: false }),
 
       // Both builds are complete Vite outputs. The server library goes to a
       // private directory; the client writes into the final site.
