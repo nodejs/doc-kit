@@ -30,15 +30,23 @@ const getClient = url => {
   /** @param {any} options */
   db.search = async options => {
     loaded ??= fetch(url)
-      .then(response => response.ok && response.json())
-      .then(data => load(db, data))
+      .then(async response => {
+        // A missing index stays missing: only a failed request is retried
+        if (response.ok) {
+          load(db, await response.json());
+        }
+
+        return response.ok;
+      })
       .catch(() => {
         loaded = undefined;
       });
 
-    await loaded;
-
-    return search(db, options);
+    // Searching before the index is loaded would make Orama cache its (empty)
+    // list of properties to search
+    return (await loaded)
+      ? search(db, options)
+      : { count: 0, hits: [], elapsed: { raw: 0, formatted: '0ms' } };
   };
 
   client = db;

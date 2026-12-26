@@ -18,13 +18,12 @@ export const getLanguageDisplayName = language => {
 
 /** @param {import('react').PropsWithChildren<{ className: string }>} props */
 const CodeBox = ({ className, ...props }) => {
-  const matches = className?.match(/language-(?<language>[a-zA-Z]+)/);
+  const matches = className?.match(/language-(?<language>\S+)/);
 
   const language = matches?.groups?.language ?? '';
 
   return (
     <BaseCodeBox
-      onCopy={navigator.clipboard?.writeText}
       language={getLanguageDisplayName(language)}
       className={className}
       copyButtonLabel="Copy to clipboard"

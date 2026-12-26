@@ -96,4 +96,32 @@ test.describe('Announcement Banner', () => {
     await page.reload();
     await expect(banner).toContainText(text);
   });
+  test('shows the banner of the version after the global one', async ({
+    page,
+  }) => {
+    // The banner of every version, as the one built may change
+    const versions = Array.from({ length: 100 }, (_, major) => [
+      `v${major}`,
+      { text: 'For this version' },
+    ]);
+
+    await page.route(REMOTE_CONFIG_URL, route =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          websiteBanners: {
+            index: { text: 'For everyone' },
+            ...Object.fromEntries(versions),
+          },
+        }),
+      })
+    );
+
+    await page.goto('/assert.html');
+
+    const banner = page.getByRole('region', { name: 'Announcement' });
+    await expect(banner).toContainText('For everyone');
+    await banner.getByRole('button', { name: 'Close banner' }).click();
+    await expect(banner).toContainText('For this version');
+  });
 });

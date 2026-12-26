@@ -20,7 +20,7 @@ const Banners = () => {
         key={banner.section}
         type={banner.type}
         aria-label="Announcement"
-        onClose={() => dismissBanner(banner)}
+        onClose={dismissBanner}
       >
         {banner.link ? (
           <a href={banner.link} target="_blank" rel="noopener noreferrer">
