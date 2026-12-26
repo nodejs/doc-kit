@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useLocalStorage } from './useLocalStorage.mjs';
 
+// nodejs.org uses the same key for the global banner
 const STORAGE_KEY = 'banner-dismissal';
 
 /**
@@ -16,19 +17,11 @@ const STORAGE_KEY = 'banner-dismissal';
  */
 
 /**
- * The global banner uses the same key as nodejs.org.
- *
- * @param {string} section
- */
-const getStorageKey = section =>
-  section === 'index' ? STORAGE_KEY : `${STORAGE_KEY}-${section}`;
-
-/**
  * Checks whether a banner should be displayed based on its date range.
  *
  * @param {BannerEntry} banner
  */
-export const isBannerActive = ({ startDate, endDate }) => {
+const isBannerActive = ({ startDate, endDate }) => {
   const now = Date.now();
 
   return (
@@ -38,71 +31,32 @@ export const isBannerActive = ({ startDate, endDate }) => {
 };
 
 /**
- * Finds the first active banner, preferring the global banner over
- * the version-specific one.
+ * Selects the announcement banner to show: the global one, then the version's,
+ * unless its current text was dismissed.
  *
  * @param {Record<string, BannerEntry> | undefined} websiteBanners
  * @param {number | null} versionMajor
- * @returns {ActiveBanner | null}
+ * @returns {[ActiveBanner | undefined, () => void]}
  */
-export const findBanner = (websiteBanners = {}, versionMajor) => {
-  const sections =
-    versionMajor == null ? ['index'] : ['index', `v${versionMajor}`];
+export default (websiteBanners = {}, versionMajor) => {
+  const version = `v${versionMajor}`;
 
-  for (const section of sections) {
-    const banner = websiteBanners[section];
-
-    if (banner && isBannerActive(banner)) {
-      return { ...banner, section };
-    }
-  }
-
-  return null;
-};
-
-/**
- * Checks whether the current text of a banner was dismissed.
- *
- * @param {ActiveBanner} banner
- */
-export const isBannerDismissed = banner =>
-  localStorage.getItem(getStorageKey(banner.section)) === banner.text;
-
-/**
- * Persists a banner dismissal.
- *
- * @param {ActiveBanner} banner
- */
-export const saveBannerDismissal = banner =>
-  localStorage.setItem(getStorageKey(banner.section), banner.text);
-
-/**
- * Selects, filters, and dismisses the announcement banner.
- *
- * @param {Record<string, BannerEntry> | undefined} websiteBanners
- * @param {number | null} versionMajor
- * @returns {[ActiveBanner | null, () => void]}
- */
-export default (websiteBanners, versionMajor) => {
-  // Only re-renders the banner away; the dismissal itself lives in storage
-  const [dismissed, setDismissed] = useState(false);
-
-  const found = useMemo(
-    () => (websiteBanners ? findBanner(websiteBanners, versionMajor) : null),
-    [websiteBanners, versionMajor]
+  const [globalDismissal, dismissGlobal] = useLocalStorage(STORAGE_KEY);
+  const [versionDismissal, dismissVersion] = useLocalStorage(
+    `${STORAGE_KEY}-${version}`
   );
 
-  // `found` is only set client-side, once the remote config has loaded
-  const banner =
-    found && !dismissed && !isBannerDismissed(found) ? found : null;
+  const [section, , dismiss] =
+    [
+      ['index', globalDismissal, dismissGlobal],
+      [version, versionDismissal, dismissVersion],
+    ].find(([section, dismissal]) => {
+      const banner = websiteBanners[section];
 
-  const dismissBanner = useCallback(() => {
-    if (found) {
-      saveBannerDismissal(found);
-    }
+      return banner && isBannerActive(banner) && banner.text !== dismissal;
+    }) ?? [];
 
-    setDismissed(true);
-  }, [found]);
+  const banner = section && { ...websiteBanners[section], section };
 
-  return [banner, dismissBanner];
+  return [banner, () => dismiss(banner.text)];
 };
