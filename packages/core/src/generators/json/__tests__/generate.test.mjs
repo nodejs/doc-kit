@@ -52,11 +52,11 @@ const buildFixture = async name => {
     match => `[${match}](documentation.html#stability-index)`
   );
 
+  const processor = getProcessor('ast');
+  const tree = processor.runSync(processor.parse(source), source);
+
   const path = `/${basename(name, '.md')}`;
-  const entries = parseApiDoc(
-    { path, tree: getProcessor('ast').parse(source) },
-    typeMap
-  );
+  const entries = parseApiDoc({ path, tree }, typeMap);
 
   return buildDocument(entries[0], entries, dependencies);
 };

@@ -15,8 +15,15 @@ const processor = unified()
   .use(remarkGfm)
   .use(remarkStringify);
 
-const annotationsIn = markdown =>
-  selectAll('typeAnnotation', processor.parse(markdown));
+/**
+ * Parses Markdown, and runs the plugin on its tree.
+ *
+ * @param {string} markdown
+ */
+const parse = markdown =>
+  processor.runSync(processor.parse(markdown), markdown);
+
+const annotationsIn = markdown => selectAll('typeAnnotation', parse(markdown));
 
 const valuesIn = markdown => annotationsIn(markdown).map(node => node.value);
 
@@ -98,7 +105,7 @@ describe('remarkTypeAnnotations', () => {
 
     assert.deepEqual(valuesIn(markdown), []);
     assert.deepEqual(
-      selectAll('text', processor.parse(markdown)).map(node => node.value),
+      selectAll('text', parse(markdown)).map(node => node.value),
       [markdown]
     );
   });
@@ -125,7 +132,7 @@ describe('remarkTypeAnnotations', () => {
   });
 
   it('leaves an unbalanced brace as literal text', () => {
-    const tree = processor.parse('An { unclosed brace.');
+    const tree = parse('An { unclosed brace.');
 
     assert.deepEqual(selectAll('typeAnnotation', tree), []);
     assert.match(
@@ -144,11 +151,8 @@ describe('remarkTypeAnnotations', () => {
     assert.deepEqual(valuesIn('```js\nconst a = {string: 1};\n```'), []);
   });
 
-  it('consumes URLs in braces as (invalid) annotations', () => {
-    // "ANYTHING within {} is a Type" — this parses but won't be valid TS
-    assert.deepEqual(valuesIn('See {http://example.com} for more.'), [
-      'http://example.com',
-    ]);
+  it('leaves a URL in braces as a link', () => {
+    assert.deepEqual(valuesIn('See {http://example.com} for more.'), []);
   });
 
   it('parses annotations inside emphasis and headings', () => {
@@ -158,9 +162,36 @@ describe('remarkTypeAnnotations', () => {
     ]);
   });
 
+  it('takes braces that an entity stands for as text', () => {
+    assert.deepEqual(valuesIn('Literal &#123;string} braces.'), []);
+  });
+
+  it('takes a type overlapping other Markdown as text', () => {
+    assert.deepEqual(valuesIn('**{string** | Buffer}'), []);
+  });
+
+  it('does not match inside bare URLs', () => {
+    assert.deepEqual(
+      valuesIn('https://nodejs.org/{a} and <https://nodejs.org/{b}> {string}'),
+      ['string']
+    );
+  });
+
+  it('matches a type wrapped over the lines of a block quote', () => {
+    assert.deepEqual(valuesIn('> A {string |\n> Buffer} union.'), [
+      'string | Buffer',
+    ]);
+  });
+
+  it('gives an annotation the lines of its text', () => {
+    const [annotation] = annotationsIn('# Title\n\nA {string} here.');
+
+    assert.equal(annotation.position.start.line, 3);
+  });
+
   it('round-trips through stringify', () => {
     const output = processor.stringify(
-      processor.parse('Returns: {Promise<Buffer|string>} on success.')
+      parse('Returns: {Promise<Buffer|string>} on success.')
     );
 
     assert.match(output, /\{Promise<Buffer \| string>\}/);

@@ -69,6 +69,7 @@ export async function processChunk(inputSlice, itemIndices) {
 
     const processor = getProcessor('ast', { mdx });
 
+    let source;
     let tree;
 
     if (mdx) {
@@ -76,10 +77,7 @@ export async function processChunk(inputSlice, itemIndices) {
       // rewritten in-source. Strip it, parse as MDX, then re-attach it as the
       // YAML `html` node the metadata stage expects.
       const frontmatter = QUERIES.standardYamlFrontmatter.exec(content);
-      const source = withStabilityLinks.replace(
-        QUERIES.standardYamlFrontmatter,
-        ''
-      );
+      source = withStabilityLinks.replace(QUERIES.standardYamlFrontmatter, '');
 
       tree = processor.parse(source);
 
@@ -90,15 +88,15 @@ export async function processChunk(inputSlice, itemIndices) {
         });
       }
     } else {
-      const value = withStabilityLinks.replace(
+      source = withStabilityLinks.replace(
         QUERIES.standardYamlFrontmatter,
         (_, yaml) => `<!-- YAML\n${yaml}\n-->`
       );
 
-      tree = await parseMarkdown(value);
+      tree = await parseMarkdown(source);
     }
 
-    tree = await processor.run(tree, { path });
+    tree = await processor.run(tree, { path, value: source });
 
     results.push({ tree, path: relativePath, mdx });
   }
