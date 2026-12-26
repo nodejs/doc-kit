@@ -67,7 +67,16 @@ export const typeAnnotationToMarkdown = () => ({
   handlers: {
     /**
      * @param {{ value: string }} node
+     * @param {unknown} _
+     * @param {import('mdast-util-to-markdown').State} state
      */
-    typeAnnotation: node => `{${node.value}}`,
+    typeAnnotation: ({ value }, _, state) => {
+      // An unescaped `|` would end a table cell
+      const text = state.stack.includes('tableCell')
+        ? value.replaceAll('|', '\\|')
+        : value;
+
+      return `{${text}}`;
+    },
   },
 });

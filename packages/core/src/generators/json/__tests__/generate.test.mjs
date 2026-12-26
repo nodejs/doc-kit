@@ -15,7 +15,7 @@ import { setConfig } from '#utils/configuration/index.mjs';
 import { findFiles } from '#utils/glob.mjs';
 import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
 import { getProcessor } from '#utils/markdown/processor.mjs';
-import { QUERIES } from '#utils/queries/index.mjs';
+import { linkStabilityPrefixes } from '#utils/stability.mjs';
 
 import { generate, processChunk } from '../generate.mjs';
 import json from '../index.mjs';
@@ -49,29 +49,22 @@ const validate = new Ajv({ allErrors: true, strict: true }).compile(schema);
 /**
  * The metadata entries of a fixture, as the `metadata` generator yields them.
  */
-const parseFixture = async (name, transform = source => source) => {
-  const content = await readFile(new URL(name, fixtures), 'utf-8');
-
-  return parseApiDoc(
-    {
-      path: `/${basename(name, '.md')}`,
-      tree: getProcessor('ast').parse(transform(content)),
-    },
-    typeMap
+const parseFixture = async name => {
+  const tree = getProcessor('ast').parse(
+    await readFile(new URL(name, fixtures), 'utf-8')
   );
+
+  // As the `ast` stage does
+  linkStabilityPrefixes(tree, 'documentation.html#stability-index');
+
+  return parseApiDoc({ path: `/${basename(name, '.md')}`, tree }, typeMap);
 };
 
 /**
  * Runs a fixture through the metadata stage and builds its document.
  */
 const buildFixture = async name => {
-  // The AST stage links the stability prefix; mirror that
-  const entries = await parseFixture(name, source =>
-    source.replace(
-      QUERIES.stabilityIndexPrefix,
-      match => `[${match}](documentation.html#stability-index)`
-    )
-  );
+  const entries = await parseFixture(name);
 
   return buildDocument(entries[0], entries, dependencies);
 };
