@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  annotateText,
   findType,
   findTypeEnd,
   getValueAfter,
@@ -156,6 +157,35 @@ describe('splitAtType', () => {
 
     assert.equal(type.type, 'typeAnnotation');
     assert.deepEqual(rest, []);
+  });
+});
+
+describe('annotateText', () => {
+  it('replaces the nodes a type spans, and gives the index after it', () => {
+    const source = 'A {Array<string>} b';
+    const text = createText('A {Array');
+    const parent = {
+      type: 'paragraph',
+      children: [
+        text,
+        { ...createText('<string>', 8), type: 'html' },
+        createText('} b', 16),
+      ],
+    };
+
+    assert.equal(annotateText(text, 0, parent, source), 2);
+    assert.deepEqual(
+      parent.children.map(({ value }) => value),
+      ['A ', 'Array<string>', ' b']
+    );
+  });
+
+  it('leaves a text without types as it is', () => {
+    const text = createText('A {} b');
+    const parent = { type: 'paragraph', children: [text] };
+
+    assert.equal(annotateText(text, 0, parent, 'A {} b'), undefined);
+    assert.deepEqual(parent.children, [text]);
   });
 });
 

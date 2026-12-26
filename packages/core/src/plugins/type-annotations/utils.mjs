@@ -1,3 +1,5 @@
+import { visit } from 'unist-util-visit';
+
 import * as constants from './constants.mjs';
 
 /**
@@ -155,4 +157,53 @@ export const splitAtType = (first, last, { start, end }, source) => {
   ];
 
   return nodes.filter(({ value }) => value);
+};
+
+/**
+ * Replaces the first type of a text, and what else it spans, with a
+ * `typeAnnotation` node.
+ *
+ * @param {import('mdast').Text} text
+ * @param {number} index - Its index in the parent
+ * @param {import('mdast').Parents} parent
+ * @param {string} source
+ * @returns {number | undefined} The index of the node after the type, if there was one
+ */
+export const annotateText = (text, index, parent, source) => {
+  const canHoldTypes =
+    text.value.includes('{') &&
+    hasSourceBraces(text, source) &&
+    !isURL(parent, source);
+
+  if (!canHoldTypes) {
+    return undefined;
+  }
+
+  const nodes = parent.children.slice(index);
+  const type = findType(nodes, source);
+
+  if (!type) {
+    return undefined;
+  }
+
+  const parts = splitAtType(text, nodes[type.last], type, source);
+
+  parent.children.splice(index, type.last + 1, ...parts);
+
+  return index + parts.findIndex(part => part.type === 'typeAnnotation') + 1;
+};
+
+/**
+ * Replaces every type of a tree with a `typeAnnotation` node.
+ *
+ * @param {import('mdast').Root} tree
+ * @param {import('vfile').VFile} file - What the tree was parsed from
+ */
+export const annotateTypes = (tree, file) => {
+  const source = String(file);
+
+  // Goes on with the text after a type, which may have more
+  visit(tree, 'text', (text, index, parent) =>
+    annotateText(text, index, parent, source)
+  );
 };
