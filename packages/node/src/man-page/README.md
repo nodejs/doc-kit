@@ -100,9 +100,9 @@ when the same heading appears earlier on the page. Node.js's `cli.md` has a
 `'environment-variables'`.
 
 > [!WARNING]
-> When a slug matches no heading, the generator doesn't fail. It still writes
-> the man page, with entries in the wrong section or missing. If the output
-> looks off, check the slugs first.
+> When a slug matches no heading, the generator doesn't fail. It still
+> writes the man page, with that section empty. Without the environment
+> variables heading, the options run to the end of the page.
 
 ### Headings
 

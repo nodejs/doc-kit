@@ -79,11 +79,20 @@ export async function generate(input) {
 
   const output = {
     // Extract the CLI options.
-    options: buildOptions(input.slice(optionsStart + 1, environmentStart)),
+    options:
+      optionsStart === -1
+        ? ''
+        : buildOptions(
+            input.slice(
+              optionsStart + 1,
+              environmentStart === -1 ? undefined : environmentStart
+            )
+          ),
     // Extract the environment variables.
-    environment: buildEnvironment(
-      input.slice(environmentStart + 1, environmentEnd)
-    ),
+    environment:
+      environmentStart === -1
+        ? ''
+        : buildEnvironment(input.slice(environmentStart + 1, environmentEnd)),
   };
 
   const template = await readFile(config.templatePath, 'utf-8');
