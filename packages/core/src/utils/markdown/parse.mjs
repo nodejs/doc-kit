@@ -35,6 +35,18 @@ const addMathData = node => {
 };
 
 /**
+ * Puts back the `\\|` of the math of a table cell, which `remark-math` keeps. A
+ * `|` in a cell can only have been written so.
+ *
+ * @param {import('mdast').TableCell} cell
+ */
+const keepEscapedPipes = cell => {
+  visit(cell, 'inlineMath', node => {
+    node.value = node.value.replaceAll('|', '\\|');
+  });
+};
+
+/**
  * Remark plugin that parses Markdown documents with satteri, in place of
  * micromark. MDX is left to micromark, as is the syntax that satteri has no
  * feature for.
@@ -57,6 +69,7 @@ export default function remarkSatteri({ features } = {}) {
     const tree = markdownToMdast(source, options);
 
     if (features?.math) {
+      visit(tree, 'tableCell', keepEscapedPipes);
       visit(tree, MATH_TYPES, addMathData);
     }
 

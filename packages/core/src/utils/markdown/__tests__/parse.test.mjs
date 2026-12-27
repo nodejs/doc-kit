@@ -102,6 +102,17 @@ describe('remarkSatteri', () => {
     ]);
   });
 
+  it('keeps the escaped pipes of math in a table, as `remark-math` does', async () => {
+    const tree = await parse('| $a\\|b$ |\n| - |', {
+      parser: [PARSER, { features: { math: true } }],
+    });
+
+    const [math] = selectAll('inlineMath', tree);
+
+    assert.equal(math.value, 'a\\|b');
+    assert.deepEqual(math.data.hChildren, [{ type: 'text', value: 'a\\|b' }]);
+  });
+
   it('finds the types around the directives of its feature', async () => {
     const tree = await parse(
       '::a[b {string}]{c=d}\n\n::e{f=g}\n\n:h[{integer}]{i=j}',
