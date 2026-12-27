@@ -1,6 +1,7 @@
 import { u as createTree } from 'unist-builder';
 import { visit } from 'unist-util-visit';
 
+import getConfig from '#utils/configuration/index.mjs';
 import { stringify } from '#utils/markdown/stringify.mjs';
 
 import { DISPLAY_NAME } from '../constants.mjs';
@@ -13,7 +14,7 @@ import { DISPLAY_NAME } from '../constants.mjs';
  * @returns {string}
  */
 export const blocksToMarkdown = (nodes, mdx = false) =>
-  stringify(createTree('root', nodes), mdx);
+  stringify(createTree('root', nodes), mdx, getConfig('json').parser?.features);
 
 /**
  * Collects the fenced code blocks of a body

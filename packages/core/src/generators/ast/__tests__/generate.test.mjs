@@ -59,7 +59,7 @@ describe('processChunk', () => {
         '---\ntitle: Broken\n---\n\n# Title\n\nbad <br> here\n'
       );
 
-      await assert.rejects(process(broken), /`<br>` \(7:5/);
+      await assert.rejects(process(broken), /broken\.mdx.*`<br>` \(7:5/);
     });
 
     it('lets frontmatter `mdx: true` opt a .md file in', async () => {
@@ -113,14 +113,14 @@ describe('processChunk', () => {
   });
 
   describe('frontmatter handling', () => {
-    it('rewrites .md frontmatter into a YAML html comment', async () => {
+    it('re-attaches .md frontmatter as a leading YAML html node', async () => {
       const result = await process(
         await file('meta.md', '---\nadded: v1.0.0\n---\n\n# Title\n')
       );
 
-      const html = result.tree.children.find(n => n.type === 'html');
-      assert.ok(html, 'expected an html node');
-      assert.match(html.value, /<!-- YAML\nadded: v1\.0\.0\n-->/);
+      const [first] = result.tree.children;
+      assert.strictEqual(first.type, 'html');
+      assert.match(first.value, /<!-- YAML\nadded: v1\.0\.0\n-->/);
     });
 
     it('re-attaches MDX frontmatter as a leading YAML html node', async () => {

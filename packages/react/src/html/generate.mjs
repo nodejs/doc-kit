@@ -27,8 +27,8 @@ const htmlLogger = logger.child('html');
  *
  * 1. Once the manifest arrives, the component library is bundled once, for the
  * server, and the client assets once; every page loads the same ones.
- * 2. The code of each page is written to a temporary
- * directory, so this thread can let go of it.
+ * 2. The code of each page is written to a temporary directory, so this thread
+ * can let go of it.
  * 3. The worker pool renders, templates, minifies and writes the pages, one in
  * memory per worker. A composed page (with `parts`, which come before it)
  * renders their code, so nothing is built twice.
@@ -44,8 +44,8 @@ export async function generate(
 
   const template = await readFile(config.templatePath, 'utf8');
 
-  // The built library and the pages' code live here until every
-  // page is written; the directory is removed afterwards
+  // The built library and the pages' code live here until every page is written;
+  // the directory is removed afterwards
   const outDir = await mkdtemp(join(tmpdir(), 'doc-kit-html-'));
 
   /**
@@ -128,29 +128,23 @@ const buildSite = async (input, options) => {
   const describe = async page => {
     const { data, headings, readingTime, parts = [] } = page;
 
+    const pageFiles = parts.flatMap(api => files.get(api));
+
     if ('content' in page) {
       const file = join(pagesDir, `${data.api}.js`);
 
       await writeFile(file, page.content);
-      files.set(data.api, [file]);
-    } else {
-      files.set(
-        data.api,
-        parts.flatMap(api => files.get(api))
-      );
+      pageFiles.push(file);
     }
+
+    files.set(data.api, pageFiles);
 
     sources.set(
       data.api,
       incremental.digest(page, ...parts.map(api => sources.get(api)))
     );
 
-    return {
-      files: files.get(data.api),
-      data,
-      headings,
-      readingTime,
-    };
+    return { files: pageFiles, data, headings, readingTime };
   };
 
   /**

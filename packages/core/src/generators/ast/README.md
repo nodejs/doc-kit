@@ -1,10 +1,9 @@
 # Parsing Markdown
 
 The `ast` stage reads your Markdown and MDX files and parses each one into a
-syntax tree. Every output built from Markdown starts here. Any
-target built from Markdown runs it first, once per run, so you rarely name it.
-The trees then go to the
-[API entries](https://doc-kit.nodejs.org/generators/metadata) stage.
+syntax tree. Every output built from Markdown starts here. Any target built from
+Markdown runs it first, once per run, so you rarely name it. The trees then go
+to the [API entries](https://doc-kit.nodejs.org/generators/metadata) stage.
 
 ## Configuring
 

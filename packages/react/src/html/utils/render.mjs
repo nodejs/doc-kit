@@ -10,6 +10,47 @@ import { pageFileName, populatePage } from './processing.mjs';
 const renderLogger = logger.child('html');
 
 /**
+ * Evaluates a page's code and renders it, naming the page if that fails.
+ *
+ * @param {import('../types').PageTask} task
+ * @param {Record<string, any>} library - The component library
+ * @returns {Promise<string>}
+ */
+const renderTask = async (
+  { files, data, headings, readingTime },
+  { components, renderPage, ...runtime }
+) => {
+  // The metadata is the head without the node children
+  const metadata = omitKeys(data, [
+    'content',
+    'heading',
+    'stability',
+    'changes',
+  ]);
+
+  try {
+    const contents = [];
+
+    for (const file of files) {
+      // eslint-disable-next-line typescript/no-implied-eval -- satteri's output, freed after use, unlike a module
+      const evaluate = new Function(await readFile(file, 'utf8'));
+
+      contents.push(evaluate(runtime).default);
+    }
+
+    return await renderPage(contents, components, {
+      metadata,
+      headings,
+      readingTime,
+    });
+  } catch (error) {
+    throw new Error(`Could not render "${data.api}": ${error.message}`, {
+      cause: error,
+    });
+  }
+};
+
+/**
  * Renders and writes a chunk of pages. This is the `html` generator's worker
  * entry point.
  *
@@ -28,36 +69,17 @@ const renderLogger = logger.child('html');
 export const processChunk = async (tasks, { template, assets, libraryURL }) => {
   const config = getConfig('html');
 
-  const { components, renderPage, ...runtime } = await import(libraryURL);
+  const library = await import(libraryURL);
 
   const written = [];
 
-  for (const { files, data, headings, readingTime } of tasks) {
-    const contents = [];
-
-    for (const file of files) {
-      // eslint-disable-next-line typescript/no-implied-eval -- satteri's output, freed after use, unlike a module
-      const evaluate = new Function(await readFile(file, 'utf8'));
-
-      contents.push(evaluate(runtime).default);
-    }
-
-    // The metadata is the head without the node children
-    const metadata = omitKeys(data, [
-      'content',
-      'heading',
-      'stability',
-      'changes',
-    ]);
+  for (const task of tasks) {
+    const { data } = task;
 
     let html = populatePage({
       template,
       data,
-      dehydrated: await renderPage(contents, components, {
-        metadata,
-        headings,
-        readingTime,
-      }),
+      dehydrated: await renderTask(task, library),
       assets,
     });
 

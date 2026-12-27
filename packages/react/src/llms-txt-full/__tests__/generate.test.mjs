@@ -56,6 +56,15 @@ describe('llms-txt-full', () => {
     assert.match(page, /\nReturns a \{Promise<string>\}\.\n$/);
   });
 
+  it('escapes the syntax of the features that are on', async t => {
+    config['llms-txt-full'].parser = { features: { math: true } };
+    t.after(() => delete config['llms-txt-full'].parser);
+
+    const [page] = await processChunk([[entry('/a', '$5 and $6')]]);
+
+    assert.match(page, /\n\\\$5 and \\\$6\n$/);
+  });
+
   it('serialises the JSX of MDX pages', async () => {
     const content = u('root', [
       u('mdxJsxFlowElement', { name: 'Foo', attributes: [] }, []),

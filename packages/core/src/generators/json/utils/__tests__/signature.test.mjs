@@ -3,12 +3,16 @@ import { describe, it } from 'node:test';
 
 import { u } from 'unist-builder';
 
+import { setConfig } from '#utils/configuration/index.mjs';
+
 import {
   buildEventParameters,
   buildExtends,
   buildPropertyType,
   buildSignature,
 } from '../signature.mjs';
+
+await setConfig({ target: ['json'] });
 
 const code = value => u('inlineCode', value);
 const text = value => u('text', value);

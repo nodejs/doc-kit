@@ -20,7 +20,7 @@ export async function processChunk(pages) {
     const url = populate(config.pageURL, { ...config, path });
 
     const markdown = entries
-      .map(({ content }) => stringify(content, mdx))
+      .map(({ content }) => stringify(content, mdx, config.parser?.features))
       .filter(Boolean)
       .join('\n\n');
 

@@ -12,6 +12,7 @@ import {
 } from '@doc-kit/core/utils/queries/utils.mjs';
 import { removeStabilityPrefix } from '@doc-kit/core/utils/stability.mjs';
 import { transformNodesToString } from '@doc-kit/core/utils/unist.mjs';
+import { h as createElement } from 'hastscript';
 import { slice } from 'mdast-util-slice-markdown';
 import { u as createTree } from 'unist-builder';
 import { SKIP, visit } from 'unist-util-visit';
@@ -28,7 +29,7 @@ import {
   WORDS_PER_MINUTE,
   CJK_CHARACTERS,
 } from '../constants.mjs';
-import { createElement, createJSXElement } from './ast.mjs';
+import { createJSXElement } from './ast.mjs';
 import { extractHeadings, extractTextContent } from './buildBarProps.mjs';
 import { compilePage } from './compile.mjs';
 import { getFullName } from './hast.mjs';
@@ -243,7 +244,7 @@ const getLevelFromDeprecationType = typeText => {
  * @param {number} index - The index of the node in its parent's children array
  * @param {import('unist').Parent} parent - The parent node containing the heading
  */
-export const transformHeadingNode = async (entry, node, index, parent) => {
+export const transformHeadingNode = (entry, node, index, parent) => {
   // Replace heading node with our enhanced heading element
   parent.children[index] = createHeadingElement(
     node,
@@ -339,7 +340,7 @@ export const processEntry = entry => {
  *
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} entries - API documentation metadata entries
  */
-const createDocumentContent = async entries => {
+const createDocumentContent = entries => {
   // Collapse overloaded function headings into one stable ToC entry, tagging the
   // underlying headings with compact anchors / overload flags read just below.
   annotateOverloads(entries);
@@ -374,13 +375,13 @@ const buildContent = async (metadataEntries, head) => {
   await loadHighlighter();
 
   const { headings, readingTime, root } =
-    await createDocumentContent(metadataEntries);
+    createDocumentContent(metadataEntries);
 
   return {
     data: head,
     headings,
     readingTime,
-    content: await compilePage(root),
+    content: await compilePage(root, head.api),
   };
 };
 

@@ -466,8 +466,9 @@ itself.
 [mdast](https://github.com/syntax-tree/mdast) trees. Types, such as `{string}`,
 are `typeAnnotation` nodes with the type as their `value`.
 
-`stringify(tree[, mdx])` turns a tree back into Markdown. Pass `true` as `mdx`
-for MDX documents:
+`stringify(tree[, mdx[, features]])` turns a tree back into Markdown. Pass `true`
+as `mdx` for MDX documents, and the configured `parser.features` to escape text
+that would read as their syntax:
 
 ```mjs displayName="entries-markdown.mjs"
 import { join } from 'node:path';
@@ -482,8 +483,10 @@ export default {
   dependsOn: '@doc-kit/core/metadata',
 
   async generate(entries) {
-    const { output } = getConfig('entries-markdown');
-    const markdown = entries.map(({ content, mdx }) => stringify(content, mdx));
+    const { output, parser } = getConfig('entries-markdown');
+    const markdown = entries.map(({ content, mdx }) =>
+      stringify(content, mdx, parser?.features)
+    );
 
     await writeFile(join(output, 'entries.md'), markdown.join('\n\n'));
   },
@@ -501,12 +504,11 @@ import { createHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
 // In `generate` or `processChunk`
 const highlighter = await createHighlighter();
 
-const { html } = highlighter.highlightBlock('const answer = 42;', 'js');
+const tree = highlighter.highlightToHast('const answer = 42;', 'js');
 ```
 
-- `highlightBlock` {Function} `highlightBlock(code, lang[, meta])` returns the
-  inner HTML of the highlighted `<code>` element as `html`, and the properties
-  of the `<pre>` around it as `properties`.
+- `highlightToHast` {Function} `highlightToHast(code, lang[, meta])` returns
+  the highlighted code as a HAST tree.
 - `resolveLanguage` {Function} `resolveLanguage(lang)` returns the language
   to highlight `lang` as, which may not be `lang` (`typescript` for `mjs`), or
   `'text'` when Shiki doesn't know it. It registers a

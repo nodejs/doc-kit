@@ -192,8 +192,8 @@ export const parseWithTypes = async (markdown, parse) => {
     return annotated;
   }
 
-  // In rare cases one is not in a text, as micromark finds some bare URLs without
-  // telling where
+  // One may not be in a text with a parser that gives some nodes, such as bare
+  // URLs, no position
   visit(annotated, node => {
     for (const [key, value] of Object.entries(node)) {
       if (typeof value === 'string') {

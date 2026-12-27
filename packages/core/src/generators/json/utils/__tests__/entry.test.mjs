@@ -3,7 +3,11 @@ import { describe, it } from 'node:test';
 
 import { u } from 'unist-builder';
 
+import { setConfig } from '#utils/configuration/index.mjs';
+
 import { buildEntry, entryBody, takeTypedItems } from '../entry.mjs';
+
+await setConfig({ target: ['json'] });
 
 const code = value => u('inlineCode', value);
 const text = value => u('text', value);

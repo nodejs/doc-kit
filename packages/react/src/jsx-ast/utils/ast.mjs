@@ -9,25 +9,6 @@ import { AST_NODE_TYPES } from '../constants.mjs';
  */
 
 /**
- * Creates a plain element.
- *
- * @param {string} tagName
- * @param {import('hast').Properties} properties
- * @param {string | Array<string | import('unist').Node>} children
- * @returns {import('unist').Node}
- */
-export const createElement = (tagName, properties, children) =>
-  createTree(
-    'element',
-    { data: { hName: tagName, hProperties: properties } },
-    [children]
-      .flat()
-      .map(child =>
-        typeof child === 'string' ? createTree('text', child) : child
-      )
-  );
-
-/**
  * Creates an MDX JSX element.
  *
  * @param {string} name - The name of the JSX element
@@ -69,7 +50,7 @@ export const createJSXElement = (
  */
 export const createAttributeNode = (name, value) => {
   // Use expression for objects and arrays
-  if (value !== null && typeof value === 'object') {
+  if (typeof value === 'object') {
     return createTree(AST_NODE_TYPES.MDX.JSX_ATTRIBUTE, {
       name,
       value: createTree(
@@ -79,10 +60,8 @@ export const createAttributeNode = (name, value) => {
     });
   }
 
-  // For primitives, use simple string conversion.
-  // If nullish, pass nothing.
   return createTree(AST_NODE_TYPES.MDX.JSX_ATTRIBUTE, {
     name,
-    value: value == null ? value : String(value),
+    value: String(value),
   });
 };

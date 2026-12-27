@@ -1,10 +1,15 @@
-import { hastToHtml, markdownToHast, markdownToMdast } from 'satteri';
+import { toHast } from 'mdast-util-to-hast';
+import { hastToHtml, markdownToMdast } from 'satteri';
 import { u as createTree } from 'unist-builder';
-import { remove } from 'unist-util-remove';
-import { SKIP, visit } from 'unist-util-visit';
 
-import { INLINE_FEATURES } from './markdown/constants.mjs';
-import { replaceTree } from './markdown/parse.mjs';
+// Replaces links with their text
+const DROP_LINKS = {
+  name: 'drop-links',
+  /**
+   * Replaces a link.
+   */
+  link: ({ children }) => [...children],
+};
 
 /**
  * Parses a single line of markdown (a change description, a summary, ...) into
@@ -16,15 +21,10 @@ import { replaceTree } from './markdown/parse.mjs';
  * @returns {Array<import('mdast').PhrasingContent>} The parsed nodes.
  */
 export const parseInline = (markdown, dropLinks = false) => {
-  const tree = markdownToMdast(markdown, { features: INLINE_FEATURES });
-
-  if (dropLinks) {
-    visit(tree, 'link', (node, index, parent) => {
-      parent.children.splice(index, 1, ...node.children);
-
-      return [SKIP, index];
-    });
-  }
+  const tree = markdownToMdast(markdown, {
+    features: { gfm: false, frontmatter: false },
+    mdastPlugins: dropLinks ? [DROP_LINKS] : [],
+  });
 
   const [first] = tree.children;
 
@@ -43,18 +43,5 @@ export const parseInline = (markdown, dropLinks = false) => {
  * @param {Array<import('mdast').PhrasingContent>} nodes - The nodes to render.
  * @returns {string} The rendered HTML.
  */
-export const renderAsHTML = nodes => {
-  // In a paragraph, as satteri adds newlines between the children of a root
-  const tree = createTree('root', [createTree('paragraph', nodes)]);
-
-  const { children } = markdownToHast('', {
-    features: INLINE_FEATURES,
-    mdastPlugins: [replaceTree(tree)],
-  });
-
-  const [paragraph] = children;
-
-  remove(paragraph, 'raw');
-
-  return hastToHtml(paragraph.children);
-};
+export const renderAsHTML = nodes =>
+  hastToHtml(toHast(createTree('paragraph', nodes)).children);

@@ -21,6 +21,8 @@ import json from '../index.mjs';
 import schema from '../schema.json' with { type: 'json' };
 import { buildDocument } from '../utils/document.mjs';
 
+await setConfig({ target: ['json'] });
+
 const fixtures = new URL('./fixtures/', import.meta.url);
 
 const typeMap = {

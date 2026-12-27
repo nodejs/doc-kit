@@ -233,12 +233,9 @@ describe('insertSignatureCodeBlock', () => {
 
     insertSignatureCodeBlock({ children }, { data }, 0);
 
-    const [{ data: element, children: boxes }] = children;
+    const [{ properties, children: boxes }] = children;
 
-    assert.deepStrictEqual(element, {
-      hName: 'div',
-      hProperties: { className: ['signature'] },
-    });
+    assert.deepStrictEqual(properties.className, ['signature']);
     assert.equal(boxes[0].name, 'CodeBox');
   });
 

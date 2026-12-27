@@ -4,9 +4,10 @@ import {
   parseListItem,
 } from '@doc-kit/core/utils/signature/listItem.mjs';
 import parseSignature from '@doc-kit/core/utils/signature/parseSignature.mjs';
+import { h as createElement } from 'hastscript';
 
 import { JSX_IMPORTS } from '../../html/constants.mjs';
-import { createElement, createJSXElement } from './ast.mjs';
+import { createJSXElement } from './ast.mjs';
 import { getFullName } from './hast.mjs';
 import { createCodeBox } from './highlight.mjs';
 
@@ -85,9 +86,7 @@ export const insertSignatureCodeBlock = ({ children }, { data }, idx) => {
   children.splice(
     idx,
     0,
-    createElement('div', { className: ['signature'] }, [
-      createCodeBox(code, 'typescript'),
-    ])
+    createElement('div', { className: ['signature'] }, [createCodeBox(code)])
   );
 };
 

@@ -2,12 +2,11 @@ import { createRequire } from 'node:module';
 import { endianness } from 'node:os';
 
 import createSyntaxHighlighter from '@node-core/rehype-shiki/highlighter';
-import { hastToHtml } from 'satteri';
 import { isSpecialLang } from 'shiki/core';
 import { bundledLanguagesInfo } from 'shiki/langs';
 import { bundledThemes } from 'shiki/themes';
 
-import { importFromURL } from '#utils/loaders.mjs';
+import { importFromURL, importList } from '#utils/loaders.mjs';
 import { lazy } from '#utils/misc.mjs';
 
 import { DEFAULT_ALIASES, FALLBACK_LANGUAGE } from './constants.mjs';
@@ -37,7 +36,7 @@ const require = createRequire(import.meta.url);
  * @typedef {Object} SyntaxHighlighter
  * @property {import('shiki').HighlighterCore} shiki - The Shiki instance
  * @property {(languageId?: string) => string} resolveLanguage - Resolves the language code is highlighted as, falling back to plain text for unknown ones
- * @property {(code: string, lang: string, meta?: Record<string, unknown>) => { properties: import('hast').Properties, html: string }} highlightBlock - Highlights code, returning the properties of its `<pre>` and the inner HTML of its `<code>`
+ * @property {(code: string, lang: string, meta?: Record<string, unknown>) => import('hast').Root} highlightToHast - Highlights code, returning a hast tree
  * @property {Array<Language>} langs - The languages it highlights
  */
 
@@ -157,25 +156,6 @@ const withEmbeddedLanguages = langs => {
     .flatMap(importBundledLanguage);
 
   return [...embedded, ...langs];
-};
-
-/**
- * Imports a list of options, each given as it is, or as a module (a path
- * relative to the working directory, or a URL) default-exporting it, or a list
- * of them.
- *
- * @template T
- * @param {Array<string | T>} options - The options
- * @returns {Promise<Array<T>>}
- */
-const importList = async options => {
-  const imports = options.map(option =>
-    typeof option === 'string' ? importFromURL(option) : option
-  );
-
-  const imported = await Promise.all(imports);
-
-  return imported.flat();
 };
 
 /**
@@ -329,24 +309,18 @@ const importHighlighter = async ({
   };
 
   /**
-   * Highlights a code block.
+   * Highlights code, returning a hast tree.
    *
-   * @type {SyntaxHighlighter['highlightBlock']}
+   * @type {SyntaxHighlighter['highlightToHast']}
    */
-  const highlightBlock = (code, lang, meta = {}) => {
+  const highlightToHast = (code, lang, meta = {}) => {
     const { shiki, highlightOptions } = load();
 
-    const { children } = shiki.codeToHast(code, {
+    return shiki.codeToHast(code, {
       lang: resolveLanguage(lang),
       ...highlightOptions,
       meta,
     });
-
-    // Shiki wraps the highlighted code in a <pre> and a <code>
-    const [pre] = children;
-    const [{ children: tokens }] = pre.children;
-
-    return { properties: pre.properties, html: hastToHtml(tokens) };
   };
 
   return {
@@ -360,7 +334,7 @@ const importHighlighter = async ({
     },
 
     resolveLanguage,
-    highlightBlock,
+    highlightToHast,
   };
 };
 

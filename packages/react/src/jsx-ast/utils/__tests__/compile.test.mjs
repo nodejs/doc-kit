@@ -5,11 +5,12 @@ import getConfig, {
   setConfig,
 } from '@doc-kit/core/utils/configuration/index.mjs';
 import { parseDocument } from '@doc-kit/core/utils/markdown/parse.mjs';
-import { Fragment, h } from 'preact';
+import { Fragment, h, toChildArray } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import * as runtime from 'preact/jsx-runtime';
 
 import { ELEMENTS, JSX_IMPORTS } from '../../../html/constants.mjs';
+import { createJSXElement } from '../ast.mjs';
 import { compilePage } from '../compile.mjs';
 import { loadHighlighter } from '../highlight.mjs';
 
@@ -29,12 +30,17 @@ const components = {
  * Compiles a page and renders it.
  *
  * @param {import('mdast').Root} tree
+ * @param {Record<string, import('preact').ComponentType>} [overrides] - Components to render as they are
  */
-const render = async tree => {
+const render = async (tree, overrides) => {
   // eslint-disable-next-line typescript/no-implied-eval -- how pages are rendered
   const evaluate = new Function(await compilePage(tree));
 
-  return renderToString(h(evaluate(runtime).default, { components }));
+  return renderToString(
+    h(evaluate(runtime).default, {
+      components: { ...components, ...overrides },
+    })
+  );
 };
 
 const compile = (source, options) => render(parseDocument(source, options));
@@ -66,6 +72,16 @@ describe('compilePage', () => {
         /^<CodeBox class="shiki .* language-js .*><code><span class="line">/s
       );
     }
+  });
+
+  it('ends code in raw HTML at its last line', async () => {
+    const content = await compile(
+      '<pre><code class="language-js">  a;\n</code></pre>'
+    );
+
+    assert.match(content, /^<CodeBox class="[^"]* no-footer"/);
+    assert.equal(content.match(/class="line"/g).length, 1);
+    assert.match(content, /class="line"><span[^>]*> {2}a/);
   });
 
   it('makes tabs of code blocks next to each other', async () => {
@@ -104,6 +120,55 @@ describe('compilePage', () => {
 
     assert.match(content, /^<Foo a="1" b="2">.*c 2.*<\/Foo>/s);
     assert.match(content, /<strong>d<\/strong>/);
+  });
+
+  it('keeps the children of configured components apart', async () => {
+    /**
+     * Puts each of its children in an item.
+     */
+    const Foo = ({ children }) =>
+      toChildArray(children).map(child => h('li', null, child));
+
+    const content = await render(
+      parseDocument('<Foo>\n\na\n\nb\n\n</Foo>', { mdx: true }),
+      { Foo }
+    );
+
+    assert.equal(content, '<li><p>a</p></li><li><p>b</p></li>');
+  });
+
+  it('keeps types next to configured components', async () => {
+    const content = await render({
+      type: 'root',
+      children: [
+        createJSXElement('Foo', { inline: false, children: 'a' }),
+        {
+          type: 'paragraph',
+          children: [{ type: 'typeAnnotation', value: 'string' }],
+        },
+      ],
+    });
+
+    assert.match(content, /<Foo>a<\/Foo>\s*<p><code class="type">string</);
+  });
+
+  it('still turns content into HTML around other components', async () => {
+    for (const source of ['<Foo />\n\na', '<AlertBox>\n\na\n\n</AlertBox>']) {
+      assert.match(
+        await compilePage(parseDocument(source, { mdx: true })),
+        /StaticMarkup, \{ html: "(\\n)?<p>a<\/p>" \}/
+      );
+    }
+  });
+
+  it('gives the footnotes of each page their own ids', async () => {
+    const tree = parseDocument('a[^1]\n\n[^1]: b');
+
+    for (const api of ['fs', 'os']) {
+      const code = await compilePage(structuredClone(tree), api);
+
+      assert.ok(code.includes(`user-content-${api}-fn-1`));
+    }
   });
 
   it('ignores what MDX imports, as components are configured', async () => {

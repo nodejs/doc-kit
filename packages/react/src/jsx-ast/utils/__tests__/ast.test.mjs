@@ -53,11 +53,6 @@ describe('createAttributeNode', () => {
     assert.equal(result.value, 'true');
   });
 
-  it('handles null values', () => {
-    const result = createAttributeNode('data', null);
-    assert.equal(result.value, null);
-  });
-
   it('handles object values', () => {
     const result = createAttributeNode('data', { a: 1 });
     assert.equal(

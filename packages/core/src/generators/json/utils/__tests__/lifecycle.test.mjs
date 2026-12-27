@@ -3,12 +3,16 @@ import { describe, it } from 'node:test';
 
 import { u } from 'unist-builder';
 
+import { setConfig } from '#utils/configuration/index.mjs';
+
 import {
   toChanges,
   toNumbers,
   toStability,
   toVersions,
 } from '../lifecycle.mjs';
+
+await setConfig({ target: ['json'] });
 
 describe('toVersions', () => {
   it('always yields an array of strings', () => {

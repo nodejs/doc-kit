@@ -2,7 +2,7 @@ import { pathToFileURL } from 'node:url';
 
 import { markdownToMdast, mdxToMdast } from 'satteri';
 
-import { importFromURL } from '#utils/loaders.mjs';
+import { importFromURL, importList } from '#utils/loaders.mjs';
 
 /**
  * Creates a satteri plugin that swaps the parsed document for another tree.
@@ -62,11 +62,9 @@ export const loadParser = async (parser = {}) => {
     return parse;
   }
 
-  const { features, mdastPlugins = [] } = parser;
-  const plugins = await Promise.all(
-    mdastPlugins.map(url => importFromURL(url))
-  );
+  const { features } = parser;
+  const mdastPlugins = await importList(parser.mdastPlugins);
 
   return (source, options) =>
-    parseDocument(source, { ...options, features, mdastPlugins: plugins });
+    parseDocument(source, { ...options, features, mdastPlugins });
 };

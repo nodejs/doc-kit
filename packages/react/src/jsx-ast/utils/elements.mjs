@@ -1,3 +1,5 @@
+import { u as createTree } from 'unist-builder';
+
 import { createCodeBlock } from './highlight.mjs';
 
 /**
@@ -31,9 +33,12 @@ export default {
         const lang = className.join(' ').match(/language-(\S+)/)?.[1];
 
         if (lang) {
+          // The line break before `</code>` isn't a line of its own
+          const value = context.textContent(node).replace(/\n$/, '');
+
           context.replaceNode(
             node,
-            createCodeBlock([{ lang, value: context.textContent(node) }])
+            createCodeBlock([createTree('code', { lang }, value)])
           );
         }
       },

@@ -256,6 +256,22 @@ describe('web generate', () => {
     }
   });
 
+  it('names the page that fails to render', async t => {
+    await createTestConfiguration(t);
+
+    const page = {
+      ...(await createPage('fs', 'File system')),
+      content: await compilePage(parseDocument('{missing}', { mdx: true })),
+    };
+
+    await assert.rejects(generate([page]), ({ message, cause }) => {
+      assert.equal(message, 'Could not render "fs": missing is not defined');
+      assert.ok(cause instanceof ReferenceError);
+
+      return true;
+    });
+  });
+
   it("assembles a composed page from its parts' content", async t => {
     const { output } = await createTestConfiguration(t);
 

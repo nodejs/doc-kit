@@ -4,9 +4,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { hastToHtml } from 'satteri';
+
 import { createHighlighter } from '../highlighter.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'doc-kit-shiki-'));
+
+/**
+ * Highlights code, as HTML.
+ *
+ * @param {import('../highlighter.mjs').SyntaxHighlighter} highlighter
+ * @param {string} code
+ * @param {string} lang
+ */
+const highlight = (highlighter, code, lang) =>
+  hastToHtml(highlighter.highlightToHast(code, lang));
 
 /**
  * Writes a module, returning its path.
@@ -68,8 +80,8 @@ describe('createHighlighter', () => {
     assert.equal(highlighter.resolveLanguage('oxcconf'), 'oxcconf');
     assert.equal(highlighter.resolveLanguage('json-conf'), 'json-conf');
     assert.equal(
-      highlighter.highlightBlock('[section]', 'conf').html,
-      highlighter.highlightBlock('[section]', 'ini').html
+      highlight(highlighter, '[section]', 'conf'),
+      highlight(highlighter, '[section]', 'ini')
     );
 
     // A theme without a name is named after its scheme
@@ -79,7 +91,7 @@ describe('createHighlighter', () => {
     ]);
 
     assert.match(
-      highlighter.highlightBlock('minify on', 'oxcconf').html,
+      highlight(highlighter, 'minify on', 'oxcconf'),
       /class="line tagged"/
     );
   });
@@ -102,10 +114,10 @@ describe('createHighlighter', () => {
       ],
     });
 
-    const { properties, html } = highlighter.highlightBlock('a < b', 'text');
+    const { children } = highlighter.highlightToHast('a < b', 'text');
 
-    assert.equal(properties.id, 'a');
-    assert.equal(html, '<span class="line"><span>a &lt; b</span></span>');
+    assert.equal(children[0].properties.id, 'a');
+    assert.equal(children[0].children[0].properties.id, 'b');
   });
 
   for (const [scheme, theme] of [
@@ -119,7 +131,7 @@ describe('createHighlighter', () => {
 
       assert.deepStrictEqual(highlighter.shiki.getLoadedThemes(), [theme]);
 
-      const { html } = highlighter.highlightBlock('const on = 1', 'ts');
+      const html = highlight(highlighter, 'const on = 1', 'ts');
 
       assert.match(html, /style="color:#/);
       assert.doesNotMatch(html, /--shiki-/);
@@ -214,10 +226,7 @@ describe('createHighlighter', () => {
     });
 
     assert.equal(highlighter.resolveLanguage('js'), 'javascript');
-    assert.match(
-      highlighter.highlightBlock('minify on', 'js').html,
-      /--shiki-dark/
-    );
+    assert.match(highlight(highlighter, 'minify on', 'js'), /--shiki-dark/);
     assert.ok(!highlighter.shiki.getLoadedLanguages().includes('typescript'));
     assert.equal(highlighter.resolveLanguage('mjs'), 'typescript');
   });
@@ -247,7 +256,7 @@ describe('createHighlighter', () => {
     });
 
     assert.match(
-      highlighter.highlightBlock('const on = 1', 'oxcscript').html,
+      highlight(highlighter, 'const on = 1', 'oxcscript'),
       /--shiki-dark/
     );
   });

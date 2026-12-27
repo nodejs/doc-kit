@@ -56,9 +56,6 @@ export const WORDS_PER_MINUTE = 200;
 // Hiragana, CJK ideographs and Hangul syllables each read as one word
 export const CJK_CHARACTERS = /[\u3040-\u309f\u4e00-\u9fff\uac00-\ud7a3]/gu;
 
-// The metadata of a code block, such as `displayName="npm"`
-export const CODE_META = /(\w+)(?:=(?:"([^"]+)"|(\S+)))?/g;
-
 // Turns content without components into HTML
 export const OPTIMIZE_STATIC = {
   component: JSX_IMPORTS.StaticMarkup.name,

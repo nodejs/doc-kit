@@ -288,7 +288,7 @@ const render = (node, context) => {
   const displayMode = node.type === 'math';
   const value = katex.renderToString(node.value, { displayMode });
 
-  context.setProperty(node, 'data', {
+  context.setField(node, 'data', {
     hName: displayMode ? 'div' : 'span',
     hChildren: [{ type: 'html', value }],
   });
@@ -296,6 +296,13 @@ const render = (node, context) => {
 
 export default { name: 'katex', math: render, inlineMath: render };
 ```
+
+### Plugins for unified
+
+- remark plugins run in [a parser of your own](#a-parser-of-your-own).
+- rehype plugins don't run, including those from npm. Rewrite them as
+  `hastPlugins`.
+- recma plugins have no replacement.
 
 ### A parser of your own
 
