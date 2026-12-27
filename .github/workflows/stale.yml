@@ -1,0 +1,37 @@
+name: Stale Pull Requests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * *'
+
+permissions: {}
+
+jobs:
+  stale:
+    name: Mark and Close Stale Pull Requests
+    runs-on: ubuntu-latest
+    if: github.repository == 'nodejs/doc-kit'
+    permissions:
+      actions: write # persist state between runs
+      pull-requests: write # label, comment on, and close pull requests
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Mark and Close Stale Pull Requests
+        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-issue-stale: -1
+          days-before-issue-close: -1
+          days-before-pr-stale: 14
+          days-before-pr-close: 7
+          stale-pr-message: >
+            This pull request has had no activity for 2 weeks and has been marked as stale.
+            It will be closed in 1 week unless there is further activity.
+          close-pr-message: >
+            This pull request was closed because it has been stale for 1 week with no activity.
+            Feel free to reopen it if you'd like to continue working on it.
