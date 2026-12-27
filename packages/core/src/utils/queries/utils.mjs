@@ -32,10 +32,10 @@ export const isHeading = ({ type, depth }) =>
   type === 'heading' && depth >= 1 && depth <= 5;
 
 /**
- * @param {import('@types/mdast').LinkReference} linkReference
+ * @param {import('@types/mdast').LinkReference | import('@types/mdast').ImageReference} reference
  * @returns {boolean}
  */
-export const isLinkReference = ({ type, identifier }) =>
+export const isReference = ({ type, identifier }) =>
   (type === 'linkReference' || type === 'imageReference') &&
   Boolean(identifier);
 

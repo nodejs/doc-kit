@@ -12,8 +12,8 @@ import {
 } from '#generators/metadata/constants.mjs';
 import {
   isHeading,
-  isLinkReference,
   isMarkdownUrl,
+  isReference,
   isStabilityNode,
   isYamlNode,
 } from '#utils/queries/utils.mjs';
@@ -23,8 +23,8 @@ import { resolveTypeAnnotations } from './resolveTypes.mjs';
 import { transformNodeToHeading } from './transformers.mjs';
 import {
   linkUnixManuals,
-  visitLinkReference,
   visitMarkdownLink,
+  visitReference,
   visitStability,
   visitYAML,
 } from './visitors.mjs';
@@ -63,10 +63,8 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   // Get all Markdown Footnote definitions from the tree
   const markdownDefinitions = selectAll('definition', tree);
 
-  // Handles Markdown link and image references and updates them to be plain ones
-  visit(tree, isLinkReference, node =>
-    visitLinkReference(node, markdownDefinitions)
-  );
+  // Handles Markdown link and image references and updates them to plain links and images
+  visit(tree, isReference, node => visitReference(node, markdownDefinitions));
 
   // Removes all the original definitions from the tree as they are not needed anymore
   remove(tree, 'definition');
