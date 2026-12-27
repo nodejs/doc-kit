@@ -153,7 +153,10 @@ When `json/schema.json` changes, bump its `version` and `$id`,
   starts with `**BREAKING:**` and says what to change.
 
 - Keep pull request descriptions short and plain, in the shape of
-  `.github/PULL_REQUEST_TEMPLATE.md`.
+  `.github/PULL_REQUEST_TEMPLATE.md`. Leave a section empty when there is
+  nothing to say in it: "Validation" is for how a reviewer can tell the
+  change works, not for reporting that the checks pass or that no changeset
+  was needed.
 - Don't push, open or edit pull requests, or post comments, unless asked to.
 
 ## Security considerations
