@@ -1,3 +1,6 @@
+import { array, object, wholeNumber } from '@doc-kit/core/utils/validation.mjs';
+import * as v from 'valibot';
+
 import { generate } from './generate.mjs';
 
 /**
@@ -16,10 +19,8 @@ import { generate } from './generate.mjs';
  * is delivered through: the orchestrator splices it between `metadata` and
  * `jsx-ast` on the way to `html`, so the web pipeline renders the chunk pages
  * just like any other page, and in front of `sitemap`, so they are listed.
- *
- * @type {import('./types').Generator}
  */
-export default {
+export default /** @satisfies {import('./types').Generator} */ ({
   name: 'section-pages',
 
   description:
@@ -34,15 +35,15 @@ export default {
     '@doc-kit/generator-react/sitemap',
   ],
 
-  defaultConfiguration: {
+  configuration: object({
     // Headings deeper than this never start a chunk of their own; they stay
     // in the chunk of the closest heading above them.
-    maxDepth: 2,
+    maxDepth: wholeNumber(2),
     // Modules (by `api` name) that are never split, on top of those that
     // document no API entry at all (a landing page, a guide), which are never
     // split anyway.
-    exclude: [],
-  },
+    exclude: array(v.string(), []),
+  }),
 
   generate,
-};
+});

@@ -146,4 +146,15 @@ describe('resolvePipeline', () => {
       /nothing in that pipeline consumes "aside"/
     );
   });
+
+  it('throws when generators depend on each other', () => {
+    assert.throws(
+      () =>
+        resolvePipeline(
+          ['a'],
+          generators({ a: { dependsOn: 'b' }, b: { dependsOn: 'a' } })
+        ),
+      { name: 'InputError', message: /a → b → a$/ }
+    );
+  });
 });

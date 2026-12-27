@@ -1,14 +1,9 @@
 import { resolve } from 'node:path';
 
 /**
- * @typedef {Object} JSXImportConfig
- * @property {string} name - The name of the component to be imported.
- * @property {string} source - The path to the component's source file or package.
- * @property {boolean} [isDefaultExport=true] - Indicates if it's a default export (true) or named export (false). Defaults to true if not specified.
- */
-
-/**
  * An object containing mappings for various JSX components to their import paths.
+ *
+ * @type {Record<string, import('./types').JSXImportConfig>}
  */
 export const JSX_IMPORTS = {
   Layout: {

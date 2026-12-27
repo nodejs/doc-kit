@@ -13,8 +13,6 @@ export default {
 
   dependsOn: '@doc-kit/core/metadata',
 
-  hasParallelProcessor: true,
-
   generate,
   processChunk,
 };

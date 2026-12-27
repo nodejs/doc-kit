@@ -1,6 +1,8 @@
 import { enforceArray } from '#utils/array.mjs';
+import { InputError } from '#utils/validation.mjs';
 
 import { resolveGeneratorSpecifier } from './loader.mjs';
+import { validateInputs } from './validation.mjs';
 
 /**
  * The resolved specifiers of the generators a generator is delivered through.
@@ -53,17 +55,10 @@ const dependencyClosure = (specifiers, generators) => {
  */
 const splice = (specifier, dependent, inputOf, name) => {
   const upstream = inputOf.get(specifier);
-  const visited = new Set();
 
   let current = dependent;
 
   while (current !== undefined && current !== specifier) {
-    if (visited.has(current)) {
-      break;
-    }
-
-    visited.add(current);
-
     if (inputOf.get(current) === upstream) {
       inputOf.set(current, specifier);
       return;
@@ -72,7 +67,7 @@ const splice = (specifier, dependent, inputOf, name) => {
     current = inputOf.get(current);
   }
 
-  throw new Error(
+  throw new InputError(
     `Generator "${name}" declares "${dependent}" as its dependent, but ` +
       `nothing in that pipeline consumes "${upstream ?? 'no input'}", so ` +
       'there is nowhere to splice it in.'
@@ -145,6 +140,8 @@ export const resolvePipeline = (targets, generators) => {
       dependsOn ? resolveGeneratorSpecifier(dependsOn) : undefined
     );
   }
+
+  validateInputs(inputOf, 'pipeline');
 
   for (const [specifier, generator] of generators) {
     for (const dependent of dependentsOf(generator)) {

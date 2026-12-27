@@ -1,3 +1,5 @@
+import { object, string } from '#utils/validation.mjs';
+
 import { SCHEMA_URL } from './constants.mjs';
 import { generate } from './generate.mjs';
 
@@ -15,9 +17,9 @@ export default {
 
   dependsOn: '@doc-kit/core/json',
 
-  defaultConfiguration: {
-    schemaURL: SCHEMA_URL,
-  },
+  configuration: object({
+    schemaURL: string(SCHEMA_URL),
+  }),
 
   generate,
 };

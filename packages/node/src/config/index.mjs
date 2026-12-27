@@ -21,7 +21,7 @@ const NODE_REPOSITORY = { repository: 'nodejs/node', ref: 'HEAD' };
  * };
  * ```
  *
- * @type {Partial<import('@doc-kit/core/utils/configuration/types').Configuration>}
+ * @type {import('@doc-kit/core/utils/configuration/types').UserConfiguration}
  */
 export default {
   global: {

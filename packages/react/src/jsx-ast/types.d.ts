@@ -6,11 +6,6 @@ import type { PageContent } from './utils/buildContent.mjs';
 export type PageCode = Omit<PageContent, 'content'> & { content: string };
 
 export type Generator = GeneratorMetadata<
-  {
-    ref: string;
-    generateNotFoundPage: boolean;
-    showReadingTime: boolean;
-  },
   Generate<
     AsyncIterable<Array<MetadataEntry>>,
     AsyncGenerator<Array<PageCode | { manifest: Array<MetadataEntry> }>>

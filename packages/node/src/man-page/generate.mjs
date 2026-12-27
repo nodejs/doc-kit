@@ -1,9 +1,9 @@
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 import { writeFile } from '@doc-kit/core/utils/file.mjs';
+import { loadFromURL } from '@doc-kit/core/utils/loaders.mjs';
 
 import {
   convertOptionToMandoc,
@@ -95,7 +95,7 @@ export async function generate(input) {
         : buildEnvironment(input.slice(environmentStart + 1, environmentEnd)),
   };
 
-  const template = await readFile(config.templatePath, 'utf8');
+  const template = await loadFromURL(config.templatePath);
 
   const filledTemplate = populate(template, output);
 

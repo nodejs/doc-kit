@@ -1,4 +1,5 @@
 import { GITHUB_BLOB_URL } from '@doc-kit/core/utils/configuration/constants.mjs';
+import { object, string } from '@doc-kit/core/utils/validation.mjs';
 
 import { generate } from './generate.mjs';
 
@@ -22,9 +23,9 @@ export default {
   // passed into the input field rather than Markdown.
   dependsOn: '@doc-kit/core/ast-js',
 
-  defaultConfiguration: {
-    sourceURL: `${GITHUB_BLOB_URL}lib/{fileName}`,
-  },
+  configuration: object({
+    sourceURL: string(`${GITHUB_BLOB_URL}lib/{fileName}`),
+  }),
 
   generate,
 };

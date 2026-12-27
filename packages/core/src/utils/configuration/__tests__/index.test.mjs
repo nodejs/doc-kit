@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { describe, it, mock, beforeEach } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
+import * as v from 'valibot';
+
 import logger from '../../../logger/index.mjs';
 
 // Mock dependencies
@@ -27,17 +29,20 @@ const createMockConfig = (overrides = {}) => ({
 const mockGenerators = {
   json: {
     name: 'json',
-    defaultConfiguration: { format: 'json' },
+    configuration: v.object({ format: v.optional(v.string(), 'json') }),
     markdown: { remarkPlugins: ['file:///syntax.mjs', '...'] },
   },
-  html: { name: 'html', defaultConfiguration: { format: 'html' } },
+  html: {
+    name: 'html',
+    configuration: v.object({ format: v.optional(v.string(), 'html') }),
+  },
   markdown: { name: 'markdown' },
   web: {
     name: 'web',
-    defaultConfiguration: config => ({
-      showSearchBox:
-        Array.isArray(config.target) && config.target.includes('orama-db'),
-    }),
+    configuration: ({ target = [] }) =>
+      v.object({
+        showSearchBox: v.optional(v.boolean(), target.includes('orama-db')),
+      }),
     markdown: {
       remarkPlugins: ['...'],
       rehypePlugins: ['...'],
@@ -189,9 +194,9 @@ describe('config.mjs', () => {
       }));
 
       await assert.rejects(loadConfigFile('any'), {
-        name: 'TypeError',
+        name: 'InputError',
         message:
-          /^global\.markdown\.parser in \/doc-kit\.config\.mjs must be a module specifier/,
+          /^Invalid configuration in \/doc-kit\.config\.mjs:\n.*module specifier.*\n.*global\.markdown\.parser$/,
       });
     });
 
@@ -202,9 +207,9 @@ describe('config.mjs', () => {
       }));
 
       await assert.rejects(loadConfigFile('any'), {
-        name: 'TypeError',
+        name: 'InputError',
         message:
-          /^global\.markdown\.rehypePlugins\[0\] in \/doc-kit\.config\.mjs must be a module specifier/,
+          /^Invalid configuration in \/doc-kit\.config\.mjs:\n.*module specifier.*\n.*global\.markdown\.rehypePlugins\.0$/,
       });
     });
   });
@@ -335,7 +340,7 @@ describe('config.mjs', () => {
         filepath: 'config.mjs',
       }));
 
-      resetAllMocks(); // Clear calls from getDefaultConfig
+      resetAllMocks();
       await createRunConfiguration({ configFile: 'config.mjs' });
 
       assert.strictEqual(
@@ -372,11 +377,11 @@ describe('config.mjs', () => {
       it(`should reject ${value} as threads or chunkSize`, async () => {
         await assert.rejects(
           createRunConfiguration({ threads: value }),
-          /`threads` must be a whole number/
+          /Expected a whole number.*\n.*at threads/
         );
         await assert.rejects(
           createRunConfiguration({ chunkSize: value }),
-          /`chunkSize` must be a whole number/
+          /Expected a whole number.*\n.*at chunkSize/
         );
       });
     }
@@ -474,6 +479,61 @@ describe('config.mjs', () => {
         recmaPlugins: [],
       });
       assert.strictEqual(config.html.markdown, undefined);
+    });
+
+    it('should report every wrong value of a file at once', async () => {
+      await assert.rejects(
+        configureWith({
+          target: [5],
+          global: {
+            input: [1],
+            version: 'abc',
+            baseURL: new URL('https://a.b'),
+          },
+        }),
+        ({ name, message }) => {
+          assert.equal(name, 'InputError');
+          assert.deepEqual(
+            Array.from(message.matchAll(/→ at (.+)/g), ([, path]) => path),
+            ['target.0', 'global.version', 'global.baseURL', 'global.input.0']
+          );
+
+          return true;
+        }
+      );
+    });
+
+    it('should validate the section of each generator', async () => {
+      await assert.rejects(
+        configureWith({ json: { format: 5 }, html: { minify: 'yes' } }),
+        /at json\.format\n[^]*at html\.minify$/
+      );
+    });
+
+    it('should reject unknown Markdown options', async () => {
+      await assert.rejects(
+        configureWith({ global: { markdown: { remarkPlugin: [] } } }),
+        /Unknown option\n.*at global\.markdown\.remarkPlugin$/
+      );
+    });
+
+    it('should reject an array as a section', async () => {
+      await assert.rejects(
+        configureWith({ html: [] }),
+        /Expected Object but received Array\n.*at html$/
+      );
+    });
+
+    it('should keep the options a generator does not declare', async () => {
+      const config = await configureWith({
+        global: { output: 'out' },
+        json: { output: null, custom: 1 },
+      });
+
+      assert.equal(config.json.format, 'json');
+      assert.equal(config.json.output, null);
+      assert.equal(config.json.custom, 1);
+      assert.equal(config.html.output, 'out');
     });
 
     it('should ignore the Markdown plugins a generator does not take', async t => {

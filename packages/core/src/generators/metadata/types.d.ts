@@ -1,10 +1,9 @@
 import type { Root, Node, Data, Blockquote, Heading } from 'mdast';
-import type { Position } from 'unist';
 
 import type { ParsedDocument } from '../ast/types';
+import type { validateMetadata } from './validation.mjs';
 
 export type Generator = GeneratorMetadata<
-  {},
   Generate<
     AsyncIterable<Array<ParsedDocument>>,
     AsyncGenerator<Array<MetadataEntry>>
@@ -30,56 +29,10 @@ type NodeWithData<T extends Node, J extends Data> = T & {
   data: J;
 };
 
-export interface ChangeEntry {
-  // The Node.js version or versions where said change was introduced simultaneously
-  version: string | Array<string>;
-  // The GitHub PR URL of said change
-  'pr-url': string | undefined;
-  // The description of said change
-  description: string;
-}
-
-/**
- * YAML frontmatter properties commonly found in API documentation.
- *
- * These properties provide metadata about API elements including
- * versioning, deprecation status, stability indicators, and
- * additional documentation context.
- */
-export interface YAMLProperties {
-  /** Source position information for the YAML block */
-  yamlPosition?: Position;
-
-  // === Core Metadata ===
-  /** Type classification of the API element */
-  type?: string;
-  /** The heading's anchor, in place of the slug of its text */
-  anchor?: string;
-  /** Link to the source code implementation */
-  source_link?: string;
-  /** Human-readable description for LLM processing */
-  llm_description?: string;
-  /** Associated tags for categorization */
-  tags?: Array<string>;
-
-  /** Version when this API was first added */
-  added?: string;
-  /** Version when this API was first added */ // TODO(@avivkeller): Merge this with `added`
-  introduced_in?: string;
-  /** Version when this API was deprecated */
-  deprecated?: string;
-  /** Version when this API was removed */
-  removed?: string;
-
-  /** N-API version requirement (legacy format) */
-  napiVersion?: string;
-
-  /** Array of change records with version info */
-  changes?: Array<ChangeEntry>;
-
-  /** Allow for additional YAML properties not explicitly defined */
+// The metadata of a section, and any other properties
+export type YAMLProperties = ReturnType<typeof validateMetadata> & {
   [key: string]: unknown;
-}
+};
 
 export type HeadingType =
   | 'event'

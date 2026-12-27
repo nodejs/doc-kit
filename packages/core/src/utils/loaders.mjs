@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import { dirname, extname, isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { InputError } from './validation.mjs';
+
 /**
  * Converts a URL or file path to a URL
  *
@@ -31,7 +33,7 @@ export const loadFromURL = async location => {
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error(`Could not download ${url}: ${response.status}`);
+    throw new InputError(`Failed to download ${url}: ${response.status}`);
   }
 
   return response.text();
@@ -59,16 +61,26 @@ export const resolveSpecifier = (specifier, filePath) => {
 };
 
 /**
- * Dynamically imports a module from a URL, using JSON import assertion if applicable.
+ * Imports a module the user named.
  *
- * @param {string|URL} url - The URL of the module to import
+ * @param {string} specifier - A URL, or a package specifier
  * @returns {Promise<any>} The imported module
  */
-export const importFromURL = async url => {
+export const importModule = specifier => {
   const options =
-    extname(String(url)) === '.json' ? { with: { type: 'json' } } : {};
+    extname(specifier) === '.json' ? { with: { type: 'json' } } : {};
 
-  const imported = await import(toURL(url), options);
+  return import(specifier, options);
+};
+
+/**
+ * Imports the default export of a module, or all of them without one.
+ *
+ * @param {string|URL} location - The URL or path of the module
+ * @returns {Promise<any>}
+ */
+export const importFromURL = async location => {
+  const imported = await importModule(toURL(location).href);
 
   return imported.default ?? imported;
 };

@@ -103,7 +103,7 @@ const INTER = dirname(
   require.resolve('@fontsource-variable/inter/package.json')
 );
 
-/** @type {import('../packages/core/src/utils/configuration/types').Configuration} */
+/** @type {import('../packages/core/src/utils/configuration/types').UserConfiguration} */
 export default {
   target: ['html', 'orama-db', 'json', 'llms-txt', 'llms-txt-full', 'sitemap'],
 

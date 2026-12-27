@@ -2,14 +2,16 @@ import { fileURLToPath } from 'node:url';
 
 import { getGeneratorModule } from '#generators/loader.mjs';
 import { enforceArray } from '#utils/array.mjs';
-import { resolveSpecifier } from '#utils/loaders.mjs';
+import { importModule, resolveSpecifier } from '#utils/loaders.mjs';
 import { isPlainObject } from '#utils/misc.mjs';
+import { validateFunction } from '#utils/validation.mjs';
 
 import {
   CONFIGURED_PARSER,
   CONFIGURED_PLUGINS,
   PLUGIN_LISTS,
 } from './constants.mjs';
+import { validatePlugin } from './validation.mjs';
 
 /**
  * The plugins of a Markdown pipeline, as `processor.use()` takes them.
@@ -24,24 +26,15 @@ const loadedPipelines = new Map();
  * Resolves the module specifier of a Markdown plugin, keeping its options.
  *
  * @param {import('../configuration/types').PluginEntry} entry - The plugin
- * @param {string} label - Where it is declared, for errors (e.g. `global.markdown.parser`)
  * @param {string} filePath - The file declaring it
  * @returns {import('../configuration/types').PluginEntry}
  */
-const resolvePlugin = (entry, label, filePath) => {
+const resolvePlugin = (entry, filePath) => {
   if (entry === CONFIGURED_PLUGINS || entry === CONFIGURED_PARSER) {
     return entry;
   }
 
   const [specifier, ...options] = enforceArray(entry);
-
-  if (typeof specifier !== 'string') {
-    throw new TypeError(
-      `${label} in ${filePath} must be a module ` +
-        'specifier (a package name or a path), as Markdown is processed ' +
-        'in worker threads, which import the plugins themselves.'
-    );
-  }
 
   const url = resolveSpecifier(specifier, filePath);
 
@@ -54,22 +47,17 @@ const resolvePlugin = (entry, label, filePath) => {
  * `file:` URLs, which any thread can import.
  *
  * @param {import('../configuration/types').MarkdownPipeline} markdown - The plugins
- * @param {string} label - Where they are declared, for errors (e.g. `global.markdown`)
  * @param {string} filePath - The file declaring them
  * @returns {import('../configuration/types').MarkdownPipeline}
  */
-export const resolveMarkdown = (markdown, label, filePath) => {
+export const resolveMarkdown = (markdown, filePath) => {
   const resolved = { ...markdown };
 
-  resolved.parser &&= resolvePlugin(
-    markdown.parser,
-    `${label}.parser`,
-    filePath
-  );
+  resolved.parser &&= resolvePlugin(markdown.parser, filePath);
 
   for (const list of PLUGIN_LISTS) {
-    resolved[list] &&= enforceArray(markdown[list]).map((entry, index) =>
-      resolvePlugin(entry, `${label}.${list}[${index}]`, filePath)
+    resolved[list] &&= enforceArray(markdown[list]).map(entry =>
+      resolvePlugin(entry, filePath)
     );
   }
 
@@ -86,11 +74,7 @@ export const resolveMarkdown = (markdown, label, filePath) => {
 const resolveMarkdownPipeline = generator => {
   const module = getGeneratorModule(generator);
 
-  return resolveMarkdown(
-    generator.markdown,
-    `${generator.name}.markdown`,
-    module && fileURLToPath(module)
-  );
+  return resolveMarkdown(generator.markdown, module && fileURLToPath(module));
 };
 
 /**
@@ -175,18 +159,16 @@ const configureList = (own = [], configured = []) => {
  */
 const importPlugin = async entry => {
   const [specifier, ...options] = enforceArray(entry);
-  const { default: plugin, load } = await import(specifier);
+  const subject = `Markdown plugin "${specifier}"`;
+  const { default: plugin, load } = await importModule(specifier);
 
   if (typeof load === 'function') {
-    return [await load(...options)];
+    return [validateFunction(await load(...options), subject)];
   }
 
-  if (typeof plugin === 'function') {
-    return [plugin, ...options];
-  }
+  const usable = validatePlugin(plugin, subject);
 
-  // A list is used as a preset, not to be taken for a [plugin, options] pair
-  return Array.isArray(plugin) ? { plugins: plugin } : plugin;
+  return typeof usable === 'function' ? [usable, ...options] : usable;
 };
 
 /**

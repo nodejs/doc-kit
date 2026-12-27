@@ -15,8 +15,6 @@ export default {
 
   description: 'Parses Javascript source files passed into the input.',
 
-  hasParallelProcessor: true,
-
   generate,
   processChunk,
 };

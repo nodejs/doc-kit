@@ -8,7 +8,7 @@ import { QUERIES } from '#utils/queries/constants.mjs';
  * block, the one of a `<!--key=value-->` directive, or a tag for any other
  *
  * @param {string} comment The comment, from `<!--` to `-->`
- * @returns {import('../types').YAMLProperties}
+ * @returns {Record<string, unknown>} The properties, not validated yet
  */
 export const parseMetadataComment = comment => {
   const [, block, line = ''] = QUERIES.yamlInnerContent.exec(comment);

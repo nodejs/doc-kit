@@ -70,7 +70,7 @@ describe('loadFromURL', () => {
     );
 
     await assert.rejects(loadFromURL('https://nodejs.org/data.txt'), {
-      message: 'Could not download https://nodejs.org/data.txt: 404',
+      message: 'Failed to download https://nodejs.org/data.txt: 404',
     });
   });
 });

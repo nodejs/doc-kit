@@ -63,16 +63,18 @@ rest of this guide covers them one at a time.
 
 ## Configuration
 
-`defaultConfiguration` holds the defaults of the generator's options. Users
-override them in a section named after the generator in their
-[configuration file](./configuration.md), and `getConfig(name)` returns the
-result:
+`configuration` describes the generator's options and their defaults, as a
+[Valibot](https://valibot.dev/) schema made with a few helpers. Users set them
+in a section named after the generator in their
+[configuration file](./configuration.md), doc-kit reports the values that don't
+match, and `getConfig(name)` returns the result:
 
 ```mjs displayName="experimental.mjs"
 import { join } from 'node:path';
 
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { writeFile } from '@doc-kit/core/utils/file.mjs';
+import { object, string } from '@doc-kit/core/utils/validation.mjs';
 
 /**
  * Lists every experimental API.
@@ -88,14 +90,14 @@ export default {
   // declared as import specifiers, so they can live in any package.
   dependsOn: '@doc-kit/core/metadata',
 
-  defaultConfiguration: {
-    // If your generator supports a custom configuration, define the defaults here
-    fileName: 'experimental.md',
+  configuration: object({
+    // The options of your generator, with their defaults
+    fileName: string('experimental.md'),
 
     // All generators support options in the GlobalConfiguration object
     // To override the defaults, they can be specified here
-    ref: 'overriddenRef',
-  },
+    ref: string('overriddenRef'),
+  }),
 
   async generate(entries) {
     const { output, fileName } = getConfig('experimental');
@@ -126,9 +128,17 @@ export default {
 - A default for a global option wins over the global value for that
   generator: `jsx-ast` defaults `ref` to `'main'`. Users still change it in
   the generator's own section.
-- `defaultConfiguration` can also be a function, which receives the user's
+- `string`, `boolean`, `wholeNumber`, `array(item)`, `record(item)` (any keys)
+  and `object(options)` describe options users can leave out, for the default
+  given last, if any. `strictObject(options)` also rejects misspelled options,
+  in an option of its own.
+- For anything else, including the items of `array` and `record`, use Valibot
+  itself, as in `array(v.string(), [])`. Any of its schemas works in
+  `configuration`, except `v.strictObject()` for the whole section, as it
+  rejects the global options.
+- `configuration` can also be a function, which receives the user's
   configuration (the configuration file and command-line options, with
-  targets resolved to import specifiers) and returns the defaults. The
+  targets resolved to import specifiers) and returns the schema. The
   [`html`](./generators/html.md) generator uses one to show its search box
   only when the search index is also a target.
 - `getConfig()` without a name returns the whole configuration on the main
@@ -277,10 +287,9 @@ and nothing is stored or removed.
 
 ## Worker threads
 
-For heavy work on many independent items, give the generator a
-`processChunk` and set `hasParallelProcessor`. `generate` then receives a
-`worker`, whose `stream()` splits the items into chunks and runs
-`processChunk` on them across worker threads:
+For heavy work on many independent items, give the generator a `processChunk`.
+`generate` then receives a `worker`, whose `stream()` splits the items into
+chunks and runs `processChunk` on them across worker threads:
 
 ```mjs displayName="experimental.mjs"
 import { join } from 'node:path';
@@ -292,8 +301,6 @@ export default {
   name: 'experimental',
   description: 'Lists every experimental API',
   dependsOn: '@doc-kit/core/metadata',
-
-  hasParallelProcessor: true,
 
   // Runs in a worker thread, once per chunk of entries
   async processChunk(entries, { marker }) {
@@ -351,8 +358,6 @@ export default {
   description: 'Lists every experimental API',
   dependsOn: '@doc-kit/core/metadata',
 
-  hasParallelProcessor: true,
-
   async processChunk(entries, { marker }) {
     return entries
       .filter(entry => entry.stability?.data.index === '1')
@@ -398,7 +403,6 @@ export default {
   description: 'Processes each chunk of API entries as it arrives',
   dependsOn: '@doc-kit/core/metadata',
 
-  hasParallelProcessor: true,
   streamsInput: true,
   processChunk,
 
@@ -567,18 +571,18 @@ its `generators/types` module brings in:
 import type { MetadataEntry } from '@doc-kit/core/generators/metadata/types';
 import type {} from '@doc-kit/core/generators/types';
 import type { GlobalConfiguration } from '@doc-kit/core/utils/configuration/types';
+import type { InferOutput } from 'valibot';
 
-export type Configuration = {
-  fileName: string;
-};
+// Its options, from their schema
+export type Configuration = InferOutput<
+  typeof import('./experimental.mjs').default.configuration
+>;
 
 // What `getConfig('experimental')` returns
 export type Options = GlobalConfiguration & Configuration;
 
 export type Generator = Omit<
   GeneratorMetadata<
-    // Its options
-    Configuration,
     // What `generate` receives, and what it resolves to
     Generate<Array<MetadataEntry>, void>,
     // What `processChunk` gets per item, what it resolves to, and its `deps`
@@ -591,13 +595,15 @@ export type Generator = Omit<
 
 ```mjs displayName="experimental.mjs"
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
+import { object, string } from '@doc-kit/core/utils/validation.mjs';
 
-/** @type {import('./types').Generator} */
-export default {
+export default /** @satisfies {import('./types').Generator} */ ({
   name: 'experimental',
   description: 'Lists every experimental API',
   dependsOn: '@doc-kit/core/metadata',
-  defaultConfiguration: { fileName: 'experimental.md' },
+  configuration: object({
+    fileName: string('experimental.md'),
+  }),
 
   async generate(entries) {
     /** @type {import('./types').Options} */
@@ -606,13 +612,11 @@ export default {
 
     // ...
   },
-};
+});
 ```
 
-- The type requires `description`, `dependsOn` and `defaultConfiguration`,
-  even though doc-kit doesn't: give a generator without options
-  `defaultConfiguration: {}`, and one that reads its own sources
-  `dependsOn: undefined`.
+- The type requires `description` and `dependsOn`, even though doc-kit doesn't:
+  give a generator that reads its own sources `dependsOn: undefined`.
 - `getConfig()` is typed for the built-in names only, so type checking flags a
   call with your generator's name. Mark that call with `// @ts-expect-error`
   and type its result yourself, as above.
@@ -655,8 +659,9 @@ npx @doc-kit/cli generate -t doc-kit-rss/rss -i "docs/**/*.md" -o out
 ### Adding a built-in generator
 
 In this repository, each generator has a directory of its own, with the object
-in `index.mjs`, its functions in `generate.mjs` and its types in `types.d.ts`.
-A new generator also gets a subpath in its package's `exports`, such as
+and its options in `index.mjs`, its functions in `generate.mjs` and its types in
+`types.d.ts`. The shapes of its more complex options, and the validators of what
+else it reads, go in `validation.mjs`. A new generator also gets a subpath in its package's `exports`, such as
 `"./my-format": "./src/generators/my-format/index.mjs"` in
 `packages/core/package.json`, and a shorthand name in
 `packages/core/src/generators/index.mjs`, which maps the name users type to

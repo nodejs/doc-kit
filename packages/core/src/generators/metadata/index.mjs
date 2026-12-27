@@ -1,3 +1,7 @@
+import * as v from 'valibot';
+
+import { object } from '#utils/validation.mjs';
+
 import { generate, processChunk } from './generate.mjs';
 
 /**
@@ -12,7 +16,9 @@ export default {
 
   dependsOn: '@doc-kit/core/ast',
 
-  hasParallelProcessor: true,
+  configuration: object({
+    typeMap: v.nullish(v.string()),
+  }),
 
   streamsInput: true,
 

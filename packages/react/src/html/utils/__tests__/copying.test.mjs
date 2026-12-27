@@ -6,21 +6,15 @@ mock.module('node:fs/promises', {
   exports: { cp: mockCp },
 });
 
-const mockLogError = mock.fn();
-mock.module('@doc-kit/core/logger/index.mjs', {
-  exports: { default: { error: mockLogError } },
-});
-
 const { copyStaticAssets } = await import('../copying.mjs');
 
 describe('copyStaticAssets', () => {
   beforeEach(() => {
     mockCp.mock.resetCalls();
-    mockLogError.mock.resetCalls();
     mockCp.mock.mockImplementation(() => Promise.resolve());
   });
 
-  it('does nothing if config.pathsToCopy is not an array', async t => {
+  it('does nothing without pathsToCopy', async t => {
     await copyStaticAssets({ pathsToCopy: undefined });
     t.assert.callCount(mockCp, 0);
   });
@@ -101,27 +95,16 @@ describe('copyStaticAssets', () => {
     });
 
     t.assert.callCount(mockCp, 1);
-    t.assert.callCount(mockLogError, 0);
   });
 
-  it('logs errors that are not ENOENT using the logger', async t => {
-    // Simulate a generic/permission error
+  it('fails on any other error', async t => {
     mockCp.mock.mockImplementationOnce(() => {
       throw new Error('Permission denied');
     });
 
-    await copyStaticAssets({
-      output: '/out',
-      pathsToCopy: ['protected-file'],
-    });
-
-    t.assert.callCount(mockCp, 1);
-    t.assert.callCount(mockLogError, 1);
-
-    t.assert.nthCalledWith(
-      mockLogError,
-      1,
-      `[html-generator] Failed to copy asset from protected-file to ${join('/out', 'protected-file')}: Permission denied`
+    await t.assert.rejects(
+      copyStaticAssets({ output: '/out', pathsToCopy: ['protected-file'] }),
+      /Permission denied/
     );
   });
 });

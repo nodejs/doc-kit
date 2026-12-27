@@ -137,8 +137,7 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
 
     // Every heading has an anchor, also those that don't start a section
     visit(subTree, isHeading, node => {
-      // YAML parses an anchor such as `404` as a number
-      const anchor = node === heading ? metadata.anchor?.toString() : undefined;
+      const anchor = node === heading ? metadata.anchor : undefined;
 
       node.data.slug = anchor ?? getHeadingSlug(node.data.text);
     });

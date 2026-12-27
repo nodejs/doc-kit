@@ -155,6 +155,38 @@ describe('parseApiDoc', () => {
       );
     });
 
+    it('merges a single value into a list', () => {
+      const tree = u('root', [
+        h('fs.readFile'),
+        yaml('added: [v2.0.0]'),
+        yaml('added: v1.0.0'),
+      ]);
+      const [entry] = parseApiDoc({ path, tree }, typeMap);
+
+      assert.deepStrictEqual(entry.added, ['v2.0.0', 'v1.0.0']);
+    });
+
+    it('says where wrong metadata is', () => {
+      const tree = u('root', [h('A'), yaml('changes: text')]);
+
+      assert.throws(() => parseApiDoc({ path: '/fs', tree }, typeMap), {
+        name: 'InputError',
+        message: /^Invalid metadata at \/fs:1:.*\n.*\n.*at changes$/,
+      });
+    });
+
+    it('overrides what doc-kit sets on the entry', () => {
+      const tree = u('root', [
+        h('A'),
+        u('html', '<!-- YAML\napi: 404\npath: /c\n-->'),
+      ]);
+      const [entry] = parseApiDoc({ path: '/a', tree }, typeMap);
+
+      // YAML reads it as a number
+      assert.strictEqual(entry.api, '404');
+      assert.strictEqual(entry.path, '/c');
+    });
+
     it('extracts tags from a plain comment', () => {
       const tree = u('root', [h('method'), u('html', '<!-- legacy -->')]);
       const [entry] = parseApiDoc({ path, tree }, typeMap);

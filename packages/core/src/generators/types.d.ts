@@ -61,18 +61,26 @@ declare global {
   ) => Promise<O>;
 
   export type GeneratorMetadata<
-    C extends any,
     G extends Generate<any, any>,
     P extends ProcessChunk<any, any, any> | undefined = undefined,
   > = {
-    readonly defaultConfiguration: C;
+    /**
+     * The schema of the generator's options, with their defaults, or a function
+     * returning it, given the user's configuration.
+     */
+    readonly configuration?:
+      | import('valibot').GenericSchema
+      | ((
+          config: import('../utils/configuration/types').UserConfiguration & {
+            // Resolved to import specifiers
+            target?: Array<string>;
+          }
+        ) => import('valibot').GenericSchema);
 
     // The name of the Generator. Must match the Key in AllGenerators
     name: keyof AllGenerators;
 
     description: string;
-
-    hasParallelProcessor?: boolean;
 
     /**
      * Receive the dependency's output as an async iterable of its chunks, as

@@ -1,5 +1,7 @@
 import { join } from 'node:path';
 
+import { object, string } from '@doc-kit/core/utils/validation.mjs';
+
 import { generate } from './generate.mjs';
 
 /**
@@ -15,12 +17,12 @@ export default {
 
   dependsOn: '@doc-kit/core/metadata',
 
-  defaultConfiguration: {
-    fileName: 'node.1',
-    cliOptionsHeaderSlug: 'options',
-    envVarsHeaderSlug: 'environment-variables-1',
-    templatePath: join(import.meta.dirname, 'template.1'),
-  },
+  configuration: object({
+    fileName: string('node.1'),
+    cliOptionsHeaderSlug: string('options'),
+    envVarsHeaderSlug: string('environment-variables-1'),
+    templatePath: string(join(import.meta.dirname, 'template.1')),
+  }),
 
   generate,
 };

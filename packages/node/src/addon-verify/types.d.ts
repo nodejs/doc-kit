@@ -6,6 +6,5 @@ export interface AddonFile {
 }
 
 export type Generator = GeneratorMetadata<
-  {},
   Generate<Array<MetadataEntry>, Promise<Array<Array<AddonFile>>>>
 >;

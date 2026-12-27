@@ -11,8 +11,6 @@ export default {
 
   description: 'Parses Markdown API doc files into AST trees',
 
-  hasParallelProcessor: true,
-
   markdown: {
     parser: '#utils/markdown/parse.mjs',
     remarkPlugins: [

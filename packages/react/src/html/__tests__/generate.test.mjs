@@ -526,7 +526,7 @@ describe('web generate', () => {
         assert.match(code, /export const content = \(\) => <>/);
         // The program is code only: the layout props arrive at render time
         assert.doesNotMatch(code, /"api":/);
-        assert.match(code, /export default props =>/);
+        assert.match(code, /export default async props =>/);
 
         return compile(code, fileName);
       },

@@ -1,5 +1,8 @@
 import { join } from 'node:path';
 
+import { object, string } from '@doc-kit/core/utils/validation.mjs';
+
+import { PAGE_URL } from './constants.mjs';
 import { generate } from './generate.mjs';
 
 /**
@@ -16,10 +19,10 @@ export default {
 
   dependsOn: '@doc-kit/core/metadata',
 
-  defaultConfiguration: {
-    templatePath: join(import.meta.dirname, 'template.txt'),
-    pageURL: '{baseURL}{path}.md',
-  },
+  configuration: object({
+    templatePath: string(join(import.meta.dirname, 'template.txt')),
+    pageURL: string(PAGE_URL),
+  }),
 
   generate,
 };

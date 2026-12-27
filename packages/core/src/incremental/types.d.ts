@@ -53,7 +53,7 @@ export type IncrementalSection = {
 // The incremental state for a run: one manifest per output directory
 export type IncrementalStore = {
   section(
-    generator: GeneratorMetadata<any, any>,
+    generator: GeneratorMetadata<any>,
     config: Record<string, unknown> | undefined
   ): Promise<IncrementalSection>;
   // Removes what this run did not use, and saves the manifests

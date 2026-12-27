@@ -9,12 +9,6 @@ export interface Bundle {
   documents: Array<Document>;
 }
 
-export interface Configuration {
-  /** Where the schema is published; `{schemaVersion}` is filled in */
-  schemaURL: string;
-}
-
 export type Generator = GeneratorMetadata<
-  Configuration,
   Generate<Array<Document>, Promise<Bundle>>
 >;
