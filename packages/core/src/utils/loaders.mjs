@@ -33,7 +33,7 @@ export const loadFromURL = async location => {
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new InputError(`Failed to download ${url}: ${response.status}`);
+    throw new InputError(`Could not download ${url}: ${response.status}`);
   }
 
   return response.text();
@@ -61,26 +61,16 @@ export const resolveSpecifier = (specifier, filePath) => {
 };
 
 /**
- * Imports a module the user named.
+ * Dynamically imports a module from a URL, using JSON import assertion if applicable.
  *
- * @param {string} specifier - A URL, or a package specifier
+ * @param {string|URL} url - The URL of the module to import
  * @returns {Promise<any>} The imported module
  */
-export const importModule = specifier => {
+export const importFromURL = async url => {
   const options =
-    extname(specifier) === '.json' ? { with: { type: 'json' } } : {};
+    extname(String(url)) === '.json' ? { with: { type: 'json' } } : {};
 
-  return import(specifier, options);
-};
-
-/**
- * Imports the default export of a module, or all of them without one.
- *
- * @param {string|URL} location - The URL or path of the module
- * @returns {Promise<any>}
- */
-export const importFromURL = async location => {
-  const imported = await importModule(toURL(location).href);
+  const imported = await import(toURL(url), options);
 
   return imported.default ?? imported;
 };

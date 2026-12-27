@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import { getGeneratorModule } from '#generators/loader.mjs';
 import { enforceArray } from '#utils/array.mjs';
-import { importModule, resolveSpecifier } from '#utils/loaders.mjs';
+import { resolveSpecifier } from '#utils/loaders.mjs';
 import { isPlainObject } from '#utils/misc.mjs';
 import { validateFunction } from '#utils/validation.mjs';
 
@@ -160,15 +160,20 @@ const configureList = (own = [], configured = []) => {
 const importPlugin = async entry => {
   const [specifier, ...options] = enforceArray(entry);
   const subject = `Markdown plugin "${specifier}"`;
-  const { default: plugin, load } = await importModule(specifier);
+  const { default: plugin, load } = await import(specifier);
 
   if (typeof load === 'function') {
     return [validateFunction(await load(...options), subject)];
   }
 
-  const usable = validatePlugin(plugin, subject);
+  validatePlugin(plugin, subject);
 
-  return typeof usable === 'function' ? [usable, ...options] : usable;
+  if (typeof plugin === 'function') {
+    return [plugin, ...options];
+  }
+
+  // A list is used as a preset, not to be taken for a [plugin, options] pair
+  return Array.isArray(plugin) ? { plugins: plugin } : plugin;
 };
 
 /**

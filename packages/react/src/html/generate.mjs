@@ -1,5 +1,5 @@
 import { rmSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,7 +9,6 @@ import { hashDirectory } from '@doc-kit/core/incremental/hash.mjs';
 import logger from '@doc-kit/core/logger/index.mjs';
 import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
-import { loadFromURL } from '@doc-kit/core/utils/loaders.mjs';
 import { InputError } from '@doc-kit/core/utils/validation.mjs';
 
 import { resolveBundler } from './bundlers/index.mjs';
@@ -50,7 +49,7 @@ export async function generate(
     throw new InputError('`useAbsoluteURLs` needs a `baseURL`');
   }
 
-  const template = await loadFromURL(config.templatePath);
+  const template = await readFile(config.templatePath, 'utf8');
 
   // The built library and the compiled page programs live here until every
   // page is written; the directory is removed afterwards

@@ -1,9 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 import { writeFile } from '@doc-kit/core/utils/file.mjs';
-import { loadFromURL } from '@doc-kit/core/utils/loaders.mjs';
 
 import { buildApiDocLink } from './utils/buildApiDocLink.mjs';
 
@@ -15,7 +15,7 @@ import { buildApiDocLink } from './utils/buildApiDocLink.mjs';
 export async function generate(input) {
   const config = getConfig('llms-txt');
 
-  const template = await loadFromURL(config.templatePath);
+  const template = await readFile(config.templatePath, 'utf8');
 
   const apiDocsLinks = input
     .filter(entry => entry.heading.depth === 1 && entry.heading.data.text)

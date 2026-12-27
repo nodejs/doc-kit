@@ -2,7 +2,6 @@ import { isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { enforceArray } from '#utils/array.mjs';
-import { importModule } from '#utils/loaders.mjs';
 
 import { allGenerators } from './index.mjs';
 import { validateGenerator } from './validation.mjs';
@@ -41,7 +40,7 @@ export const resolveGeneratorSpecifier = target => {
 export const loadGenerator = async specifier => {
   const resolved = resolveGeneratorSpecifier(specifier);
 
-  const { default: generator } = await importModule(resolved);
+  const { default: generator } = await import(resolved);
 
   validateGenerator(generator, `generator "${specifier}"`);
 

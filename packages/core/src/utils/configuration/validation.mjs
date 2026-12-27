@@ -10,11 +10,11 @@ import {
   boolean,
   createValidator,
   either,
+  InputError,
   list,
   matching,
   object,
   oneOrMany,
-  InputError,
   record,
   schema,
   strictObject,
@@ -39,13 +39,13 @@ const detectProject = () => {
   }
 };
 
-// A plugin's module specifier (a package name, or a path relative to the file
-// declaring it), alone or with its options
 const specifier = v.string(
   'Expected a module specifier (a package name or a path), as Markdown ' +
     'is processed in worker threads, which import the plugins themselves'
 );
 
+// A plugin's module specifier (a package name, or a path relative to the file
+// declaring it), alone or with its options
 export const plugin = either(
   Array.isArray,
   v.tupleWithRest([specifier], v.unknown()),

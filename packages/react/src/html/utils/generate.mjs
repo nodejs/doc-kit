@@ -158,7 +158,7 @@ export default () => {
       ...imports,
       ...declarations,
       `export const content = () => ${content};`,
-      `export default async props => renderToStringAsync(<${JSX_IMPORTS.Layout.name} {...props}>{content()}</${JSX_IMPORTS.Layout.name}>);`,
+      `export default props => renderToStringAsync(<${JSX_IMPORTS.Layout.name} {...props}>{content()}</${JSX_IMPORTS.Layout.name}>);`,
     ].join('\n');
   };
 

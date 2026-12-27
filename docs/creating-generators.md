@@ -661,7 +661,8 @@ npx @doc-kit/cli generate -t doc-kit-rss/rss -i "docs/**/*.md" -o out
 In this repository, each generator has a directory of its own, with the object
 and its options in `index.mjs`, its functions in `generate.mjs` and its types in
 `types.d.ts`. The shapes of its more complex options, and the validators of what
-else it reads, go in `validation.mjs`. A new generator also gets a subpath in its package's `exports`, such as
+else it reads, go in `validation.mjs`. A new generator also gets a subpath in
+its package's `exports`, such as
 `"./my-format": "./src/generators/my-format/index.mjs"` in
 `packages/core/package.json`, and a shorthand name in
 `packages/core/src/generators/index.mjs`, which maps the name users type to

@@ -11,7 +11,7 @@ import logger from '#logger/index.mjs';
 import { parseChangelog, parseIndex } from '#parsers/markdown.mjs';
 import { enforceArray } from '#utils/array.mjs';
 import { leftHandAssign } from '#utils/generators.mjs';
-import { importModule, resolveSpecifier } from '#utils/loaders.mjs';
+import { resolveSpecifier } from '#utils/loaders.mjs';
 import {
   CONFIGURED_PLUGINS,
   PLUGIN_LISTS,
@@ -47,25 +47,17 @@ const readConfig = (config, filePath) => {
 };
 
 /**
- * Reads the given configuration file, or the one it finds.
- *
- * @param {string} [filePath] - The path to an explicit configuration file
- */
-const findConfig = async filePath => {
-  // Created here, as it reads the working directory's `package.json`
-  const explorer = cosmiconfig('doc-kit');
-
-  return filePath ? explorer.load(filePath) : explorer.search();
-};
-
-/**
  * Loads an explicit configuration file or searches for one using cosmiconfig.
  *
  * @param {string} [filePath] - The path to an explicit configuration file
  * @returns {Promise<Partial<import('./types').Configuration>>} The loaded configuration object, or an empty object if none is found
  */
 export const loadConfigFile = async filePath => {
-  const result = await findConfig(filePath);
+  // Created here, as it reads the working directory's `package.json`
+  const explorer = cosmiconfig('doc-kit');
+  const result = filePath
+    ? await explorer.load(filePath)
+    : await explorer.search();
 
   if (!result) {
     return {};
@@ -78,7 +70,7 @@ export const loadConfigFile = async filePath => {
 
   for (const preset of enforceArray(presets ?? []).toReversed()) {
     const url = resolveSpecifier(preset, result.filepath);
-    const module = await importModule(url);
+    const module = await import(url);
 
     // A preset's Markdown plugins resolve from the preset
     config = deepMerge(

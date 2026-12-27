@@ -50,23 +50,17 @@ const findCycle = (specifier, inputOf) => {
 // The input of each generator, none of which can read from itself
 export const validateInputs = createValidator(
   v.pipe(
-    v.map(v.string(), v.optional(v.string())),
+    v.any(),
     v.rawCheck(({ dataset, addIssue }) => {
-      if (!dataset.typed) {
-        return;
-      }
+      const inputOf = dataset.value;
+      const cycle = [...inputOf.keys()]
+        .map(specifier => findCycle(specifier, inputOf))
+        .find(Boolean);
 
-      for (const specifier of dataset.value.keys()) {
-        const cycle = findCycle(specifier, dataset.value);
-
-        if (cycle) {
-          addIssue({
-            message: `Generators depend on each other: ${cycle.join(' → ')}`,
-          });
-
-          // The others in the cycle would report it again
-          return;
-        }
+      if (cycle) {
+        addIssue({
+          message: `Generators depend on each other: ${cycle.join(' → ')}`,
+        });
       }
     })
   )

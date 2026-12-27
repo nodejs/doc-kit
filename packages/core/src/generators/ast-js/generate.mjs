@@ -19,15 +19,15 @@ export async function processChunk(filePaths) {
   for (const path of filePaths) {
     const value = await readFile(path, 'utf8');
 
-    const program = parse(value, {
+    const parsed = parse(value, {
       allowReturnOutsideFunction: true,
       ecmaVersion: 'latest',
       locations: true,
     });
 
-    program.path = path;
+    parsed.path = path;
 
-    results.push(program);
+    results.push(parsed);
   }
 
   return results;

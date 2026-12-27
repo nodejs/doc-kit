@@ -174,6 +174,15 @@ describe('loadMarkdownPlugins', () => {
     });
   });
 
+  it('rejects the plugins it cannot import', async () => {
+    await assert.rejects(
+      loadMarkdownPlugins(configurable('missing'), {
+        remarkPlugins: [`${plugin}-missing`],
+      }),
+      { code: 'ERR_MODULE_NOT_FOUND' }
+    );
+  });
+
   it('loads each generator its own plugins, once', async () => {
     const one = configurable('one');
     const markdown = { rehypePlugins: [[plugin, { for: 'one' }]] };
