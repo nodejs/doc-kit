@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { loadGenerator } from '@doc-kit/core/generators/loader.mjs';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
-import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
 
 import {
   createSourceLink,
@@ -11,11 +9,10 @@ import {
   processEntry,
   transformHeadingNode,
 } from '../buildContent.mjs';
+import { loadHighlighter } from '../highlight.mjs';
 
-// Pages are rendered with the pipeline of `jsx-ast`
-await loadMarkdownPlugins(
-  await loadGenerator(import.meta.resolve('../../index.mjs'))
-);
+await setConfig({ target: ['jsx-ast'] });
+await loadHighlighter();
 
 const heading = {
   type: 'heading',
@@ -33,20 +30,6 @@ const makeParent = typeText => ({
     },
   ],
 });
-
-/**
- * Collects the tag names of every JSX element within a JSX AST node.
- *
- * @param {import('estree-jsx').JSXFragment} node
- */
-const jsxElementNames = node =>
-  (node.children ?? []).flatMap(child =>
-    child.type === 'JSXElement'
-      ? [child.openingElement.name.name, ...jsxElementNames(child)]
-      : jsxElementNames(child)
-  );
-
-await setConfig({});
 
 describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
   it('maps documentation/compilation to info', async () => {
@@ -135,18 +118,17 @@ describe('gatherChangeEntries', () => {
     assert.deepEqual(result[0].versions, ['v25.0.0']);
   });
 
-  it('renders the markdown description as JSX content', () => {
+  it('parses the Markdown description', () => {
     const [change] = gatherChangeEntries({
       changes: [
-        {
-          version: 'v25.0.0',
-          description: 'Add `modifyPrototype` option.',
-        },
+        { version: 'v25.0.0', description: 'Add `modifyPrototype` option.' },
       ],
     });
 
-    assert.equal(change.content.type, 'JSXFragment');
-    assert.deepEqual(jsxElementNames(change.content), ['code']);
+    assert.deepEqual(
+      change.children.map(({ type }) => type),
+      ['text', 'inlineCode', 'text']
+    );
   });
 
   it('unwraps description links when the change links to its pull request', () => {
@@ -166,8 +148,11 @@ describe('gatherChangeEntries', () => {
       changes: [{ version: 'v1.0.0', description }],
     });
 
-    assert.deepEqual(jsxElementNames(linked.content), []);
-    assert.deepEqual(jsxElementNames(unlinked.content), ['a']);
+    const hasLink = ({ children }) =>
+      children.some(({ type }) => type === 'link');
+
+    assert.equal(hasLink(linked), false);
+    assert.equal(hasLink(unlinked), true);
     assert.equal(linked.label, 'Superseded by DEP0111.');
   });
 

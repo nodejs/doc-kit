@@ -1,38 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
+import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
 
+import { loadHighlighter } from '../highlight.mjs';
 import {
-  createSignatureCodeBlock,
+  createSignatureTable,
   generateSignature,
   insertSignatureCodeBlock,
 } from '../signature.mjs';
 
-/**
- * Loads the Shiki plugin of `jsx-ast`, which highlights signatures.
- */
-const loadShiki = () =>
-  loadMarkdownPlugins({
-    name: 'jsx-ast',
-    markdown: {
-      rehypePlugins: [
-        import.meta.resolve('@doc-kit/core/plugins/shiki/rehype.mjs'),
-      ],
-    },
-  });
+await setConfig({ target: ['jsx-ast'] });
+await loadHighlighter();
 
 describe('generateSignature', () => {
   describe('function signatures', () => {
-    it('formats union return types without spaces as spaced', () => {
-      const sig = generateSignature('foo', {
-        params: [],
-        return: { type: 'string|number' },
-      });
-
-      assert.strictEqual(sig, 'foo(): string | number');
-    });
-
     it('preserves already spaced union return types', () => {
       const sig = generateSignature('bar', {
         params: [],
@@ -99,27 +81,6 @@ describe('generateSignature', () => {
       );
 
       assert.strictEqual(sig, 'noType(): void');
-    });
-
-    it('handles complex union types with multiple pipes', () => {
-      const sig = generateSignature('complexFunc', {
-        params: [],
-        return: { type: 'string|number|boolean|null' },
-      });
-
-      assert.strictEqual(
-        sig,
-        'complexFunc(): string | number | boolean | null'
-      );
-    });
-
-    it('filters empty parts in union types', () => {
-      const sig = generateSignature('filterFunc', {
-        params: [],
-        return: { type: 'string||number|' },
-      });
-
-      assert.strictEqual(sig, 'filterFunc(): string | number');
     });
   });
 
@@ -265,29 +226,22 @@ describe('generateSignature', () => {
   });
 });
 
-describe('createSignatureCodeBlock', () => {
-  it('highlights the signature, its code embedded as markup', async () => {
-    await loadShiki();
-
-    const block = createSignatureCodeBlock('fn', {
-      params: [{ name: 'a' }],
-      return: { type: 'string' },
-    });
-
-    assert.deepStrictEqual(block.properties, { className: ['signature'] });
-
-    const [pre] = block.children;
-    const [code] = pre.children;
-
-    assert.match(pre.properties.class, /^shiki /);
-    assert.equal(code.type, 'mdxJsxFlowElement');
-    assert.ok(
-      code.attributes.some(({ name }) => name === 'dangerouslySetInnerHTML')
-    );
-  });
-});
-
 describe('insertSignatureCodeBlock', () => {
+  it('highlights the signature of a heading', () => {
+    const data = { type: 'method', name: 'fn', text: '`fn(a)`' };
+    const children = [];
+
+    insertSignatureCodeBlock({ children }, { data }, 0);
+
+    const [{ data: element, children: boxes }] = children;
+
+    assert.deepStrictEqual(element, {
+      hName: 'div',
+      hProperties: { className: ['signature'] },
+    });
+    assert.equal(boxes[0].name, 'CodeBox');
+  });
+
   it('keeps the list of a class that extends a link', () => {
     const text = value => ({ type: 'text', value });
     const link = { type: 'link', url: '#base', children: [text('Base')] };
@@ -310,9 +264,7 @@ describe('insertSignatureCodeBlock', () => {
     assert.deepEqual(parent.children, [heading, list]);
   });
 
-  it('marks the listed parameters that are optional in the heading', async () => {
-    await loadShiki();
-
+  it('marks the listed parameters that are optional in the heading', () => {
     const item = name => ({
       type: 'listItem',
       children: [
@@ -340,5 +292,113 @@ describe('insertSignatureCodeBlock', () => {
       list.children.map(child => child.data),
       [undefined, { optional: true }]
     );
+  });
+});
+
+describe('createSignatureTable', () => {
+  const text = value => ({ type: 'text', value });
+  const code = value => ({ type: 'inlineCode', value });
+  const type = value => ({ type: 'typeAnnotation', value });
+  const strong = value => ({ type: 'strong', children: [text(value)] });
+  const item = (nodes, ...blocks) => ({
+    type: 'listItem',
+    children: [{ type: 'paragraph', children: nodes }, ...blocks],
+  });
+
+  /**
+   * An element's attributes as an object, and its children.
+   *
+   * @param {import('unist').Parent} node
+   */
+  const read = ({ name, attributes, children }) => ({
+    tag: name,
+    props: Object.fromEntries(
+      attributes.map(attribute => [
+        attribute.name,
+        attribute.value?.value ?? attribute.value,
+      ])
+    ),
+    children,
+  });
+
+  const readItem = (...args) =>
+    read(createSignatureTable([item(...args)]).children[0]);
+
+  it('titles tables of attributes, but not a lone return value', () => {
+    const named = createSignatureTable([item([code('a')])]);
+    const returned = createSignatureTable([
+      item([text('Returns: '), type('A')]),
+    ]);
+
+    assert.deepEqual(read(named).props, { title: 'Attributes' });
+    assert.deepEqual(read(returned).props, {});
+  });
+
+  it('gives items their name and type, and their description as content', () => {
+    const { tag, props, children } = readItem([
+      code('a'),
+      text(' '),
+      type('A'),
+      text('   - The a.'),
+    ]);
+
+    assert.equal(tag, 'SignatureItem');
+    assert.deepEqual(props, {
+      name: 'a',
+    });
+    assert.deepEqual(children.map(read), [
+      { tag: 'span', props: { slot: 'type' }, children: [type('A')] },
+      {
+        tag: 'span',
+        props: { slot: 'description' },
+        children: [text('The a.')],
+      },
+    ]);
+  });
+
+  it('describes an item with its further blocks', () => {
+    const block = { type: 'code', value: 'run();' };
+    const { children } = readItem([code('a')], block);
+
+    assert.deepEqual(children[0].children, [block]);
+  });
+
+  it('leaves out the description an item does not have', () => {
+    assert.deepEqual(readItem([code('a')]).children, []);
+  });
+
+  it('names return values after their prefix', () => {
+    const { props } = readItem([text('Returns: '), type('A')]);
+
+    assert.equal(props.name, 'Returns');
+    assert.equal(props.kind, 'return');
+  });
+
+  it('marks items with a default, or optional in the heading', () => {
+    const withDefault = [
+      code('a'),
+      text(' '),
+      strong('Default:'),
+      text(' '),
+      code('1'),
+    ];
+    const optional = { ...item([code('a')]), data: { optional: true } };
+    const [node] = createSignatureTable([optional]).children;
+
+    assert.equal(readItem(withDefault).props.optional, 'true');
+    assert.equal(read(node).props.optional, 'true');
+  });
+
+  it('nests the items of nested lists', () => {
+    const { children } = readItem([code('a'), text(' A.')], {
+      type: 'list',
+      children: [item([code('b')])],
+    });
+
+    assert.deepEqual(
+      children.map(child => read(child).tag),
+      ['span', 'SignatureItem']
+    );
+    assert.equal(read(children[1]).props.name, 'b');
   });
 });

@@ -1,9 +1,3 @@
-// Grabs a method's name
-export const NAME_EXPRESSION = /^['`"]?([^'`": {]+)['`"]?\s*:?\s*/;
-
-// Checks if there's a leading hyphen
-export const LEADING_HYPHEN = /^-\s*/;
-
 // The separators between a parameter's type and its description
 export const TRIMMABLE_PADDING_REGEX = /^[\s:-]+/;
 

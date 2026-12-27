@@ -4,9 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
-
-import { createHighlighter, getHighlighter } from '../highlighter.mjs';
+import { createHighlighter } from '../highlighter.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'doc-kit-shiki-'));
 
@@ -70,8 +68,8 @@ describe('createHighlighter', () => {
     assert.equal(highlighter.resolveLanguage('oxcconf'), 'oxcconf');
     assert.equal(highlighter.resolveLanguage('json-conf'), 'json-conf');
     assert.equal(
-      highlighter.highlightToHtml('[section]', 'conf'),
-      highlighter.highlightToHtml('[section]', 'ini')
+      highlighter.highlightBlock('[section]', 'conf').html,
+      highlighter.highlightBlock('[section]', 'ini').html
     );
 
     // A theme without a name is named after its scheme
@@ -81,9 +79,33 @@ describe('createHighlighter', () => {
     ]);
 
     assert.match(
-      highlighter.highlightToHtml('minify on', 'oxcconf'),
+      highlighter.highlightBlock('minify on', 'oxcconf').html,
       /class="line tagged"/
     );
+  });
+
+  it('lets transformers change the <pre> and <code>', async () => {
+    const highlighter = await createHighlighter({
+      transformers: [
+        writeModule(
+          'elements.mjs',
+          `export default {
+            enforce: 'post',
+            pre(node) {
+              node.properties = { ...node.properties, id: 'a' };
+            },
+            code(node) {
+              node.properties.id = 'b';
+            },
+          };`
+        ),
+      ],
+    });
+
+    const { properties, html } = highlighter.highlightBlock('a < b', 'text');
+
+    assert.equal(properties.id, 'a');
+    assert.equal(html, '<span class="line"><span>a &lt; b</span></span>');
   });
 
   for (const [scheme, theme] of [
@@ -97,7 +119,7 @@ describe('createHighlighter', () => {
 
       assert.deepStrictEqual(highlighter.shiki.getLoadedThemes(), [theme]);
 
-      const html = highlighter.highlightToHtml('const on = 1', 'ts');
+      const { html } = highlighter.highlightBlock('const on = 1', 'ts');
 
       assert.match(html, /style="color:#/);
       assert.doesNotMatch(html, /--shiki-/);
@@ -193,7 +215,7 @@ describe('createHighlighter', () => {
 
     assert.equal(highlighter.resolveLanguage('js'), 'javascript');
     assert.match(
-      highlighter.highlightToHtml('minify on', 'js'),
+      highlighter.highlightBlock('minify on', 'js').html,
       /--shiki-dark/
     );
     assert.ok(!highlighter.shiki.getLoadedLanguages().includes('typescript'));
@@ -225,7 +247,7 @@ describe('createHighlighter', () => {
     });
 
     assert.match(
-      highlighter.highlightToHtml('const on = 1', 'oxcscript'),
+      highlighter.highlightBlock('const on = 1', 'oxcscript').html,
       /--shiki-dark/
     );
   });
@@ -251,32 +273,5 @@ describe('createHighlighter', () => {
 
     assert.equal(await createHighlighter({ langs: [grammar] }), highlighter);
     assert.notEqual(await createHighlighter(), highlighter);
-  });
-});
-
-describe('getHighlighter', () => {
-  const shiki = import.meta.resolve('../rehype.mjs');
-
-  it('gives the highlighter of the Shiki plugin of a pipeline', async () => {
-    await loadMarkdownPlugins(
-      { name: 'highlighting', markdown: { rehypePlugins: [shiki] } },
-      { rehypePlugins: [[shiki, { langAlias: { conf: 'ini' } }]] }
-    );
-
-    assert.equal(
-      getHighlighter('highlighting'),
-      await createHighlighter({ langAlias: { conf: 'ini' } })
-    );
-  });
-
-  it('throws for a pipeline not highlighting code', async () => {
-    await loadMarkdownPlugins({
-      name: 'plain',
-      markdown: { rehypePlugins: ['...'] },
-    });
-
-    assert.throws(() => getHighlighter('plain'), {
-      message: 'The Markdown pipeline of "plain" does not highlight code',
-    });
   });
 });

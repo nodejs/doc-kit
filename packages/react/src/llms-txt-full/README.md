@@ -24,8 +24,6 @@ This writes `out/llms.txt` and `out/llms-full.txt`.
   [templates](https://doc-kit.nodejs.org/configuration#generator-options).
   It's set apart from `llms-txt.pageURL`, which has the same default.
   **Default:** `'{baseURL}{path}.md'`.
-- `markdown` {Object} Its own remark plugins. See
-  [Markdown plugins](https://doc-kit.nodejs.org/configuration#markdown-plugins).
 
 It also reads the
 [global options](https://doc-kit.nodejs.org/configuration#global-options).

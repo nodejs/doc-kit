@@ -3,20 +3,15 @@ import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { pathToFileURL } from 'node:url';
 
-import { loadGenerator } from '#generators/loader.mjs';
 import { createIncrementalStore } from '#incremental/index.mjs';
-import { setConfig } from '#utils/configuration/index.mjs';
-import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
+import getConfig, { setConfig } from '#utils/configuration/index.mjs';
 
 import { STABILITY_INDEX_URL } from '../constants.mjs';
 import { generate, processChunk } from '../generate.mjs';
+import ast from '../index.mjs';
 
-const ast = await loadGenerator(import.meta.resolve('../index.mjs'));
-
-// Files are parsed with the pipeline of `ast`
-await loadMarkdownPlugins(ast);
+await setConfig({ target: ['ast'], input: ['*.md'] });
 
 let dir;
 
@@ -228,39 +223,46 @@ describe('processChunk', () => {
     });
   });
 
-  describe('remark plugins', () => {
-    before(async () => {
-      // Records the file it runs on, and the headings of its document
-      await writeFile(
-        join(dir, 'recorder.mjs'),
-        `export default () => (tree, file) => {
-          const headings = tree.children.filter(node => node.type === 'heading');
+  describe('with a parser of its own', () => {
+    // Records what it was given, on the tree
+    const parser = `export default async (source, { mdx, path }) => ({
+      type: 'root',
+      children: [
+        {
+          type: 'paragraph',
+          position: {
+            start: { line: 1, column: 1, offset: 0 },
+            end: { line: 1, column: source.length + 1, offset: source.length },
+          },
+          children: [{ type: 'text', value: source }],
+        },
+      ],
+      data: { mdx, path },
+    });`;
 
-          tree.data = { recorded: file.path + ':' + headings.length };
-        };`
-      );
-
-      await loadMarkdownPlugins(ast, {
-        remarkPlugins: [pathToFileURL(join(dir, 'recorder.mjs')).href],
-      });
+    before(() => {
+      getConfig('ast').parser =
+        `data:text/javascript,${encodeURIComponent(parser)}`;
     });
 
-    after(() => loadMarkdownPlugins(ast));
+    after(() => {
+      delete getConfig('ast').parser;
+    });
 
-    it('run on each whole document, knowing its file', async () => {
-      const tuple = await file('plugged.md', '# A\n\n## B\n\n## C\n');
+    it('parses each document with it, and finds types in its tree', async () => {
+      const tuple = await file('custom.md', 'A {string}');
 
       const { tree } = await process(tuple);
 
-      assert.strictEqual(tree.data.recorded, `${tuple[0]}:3`);
+      assert.deepStrictEqual(tree.data, { mdx: false, path: tuple[0] });
+      assert.strictEqual(tree.children[0].children[1].type, 'typeAnnotation');
     });
 
-    it('run on MDX documents too', async () => {
-      const tuple = await file('plugged.mdx', '# A\n\n<B />\n');
+    it('leaves the expressions of MDX as they are', async () => {
+      const { tree } = await process(await file('custom.mdx', 'A {string}'));
 
-      const { tree } = await process(tuple);
-
-      assert.strictEqual(tree.data.recorded, `${tuple[0]}:1`);
+      assert.strictEqual(tree.data.mdx, true);
+      assert.strictEqual(tree.children[0].children.length, 1);
     });
   });
 

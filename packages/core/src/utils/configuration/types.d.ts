@@ -1,3 +1,4 @@
+import type { Root } from 'mdast';
 import type { SemVer } from 'semver';
 
 import type { ReleaseEntry } from '#parsers/types';
@@ -70,39 +71,35 @@ export type GlobalConfiguration = {
   // Git ref (i.e. HEAD)
   ref: string;
 
-  // Markdown plugins added to the pipeline of each generator processing
-  // Markdown. A generator's own `markdown` adds to them, rather than
-  // replacing them.
-  markdown: MarkdownConfiguration;
+  // How `ast` parses Markdown, and `jsx-ast` renders it: options for satteri, or
+  // the module default-exporting a `Parser`. Modules are package names, or paths
+  // relative to the file declaring them
+  parser?: string | ParserOptions;
 };
 
-// A plugin's module specifier (a package name, or a path relative to the file
-// declaring it), alone or with its options
-export type PluginEntry = string | [specifier: string, options?: unknown];
+export type ParserOptions = {
+  // The syntax to support, see https://satteri.bruits.org/docs/features/
+  features?: Record<string, unknown>;
 
-// The plugins of a Markdown pipeline
-export type PluginLists<Entry> = {
-  // remark plugins, run on Markdown syntax trees
-  remarkPlugins: Array<Entry>;
+  // Modules default-exporting satteri plugins, for the Markdown of documents
+  mdastPlugins?: Array<string>;
 
-  // rehype plugins, run on HTML syntax trees
-  rehypePlugins: Array<Entry>;
-
-  // recma plugins, run on JavaScript syntax trees
-  recmaPlugins: Array<Entry>;
+  // The same, for the HTML of pages
+  hastPlugins?: Array<string>;
 };
 
-export type MarkdownConfiguration = PluginLists<PluginEntry> & {
-  // The remark plugin parsing Markdown documents
-  parser?: PluginEntry;
-};
+// Parses a document into an mdast tree. Its nodes need their positions in the
+// source, and Markdown that has types is parsed twice.
+export type Parser = (
+  source: string,
+  options?: {
+    // Whether the document is MDX
+    mdx?: boolean;
 
-// A generator's Markdown pipeline, whose lists take the configured plugins in
-// place of `'...'`, and the parser, its own by default, in place of `'parser'`
-export type MarkdownPipeline = Partial<
-  PluginLists<PluginEntry | '...' | 'parser'>
-> &
-  Pick<MarkdownConfiguration, 'parser'>;
+    // The path of its file
+    path?: string;
+  }
+) => Root | Promise<Root>;
 
 // The options of the `generate` command, as the command line gives them:
 // what createRunConfiguration() merges over the configuration file

@@ -3,7 +3,6 @@ import { GITHUB_BLOB_URL } from '@doc-kit/core/utils/configuration/constants.mjs
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 import { parseInline } from '@doc-kit/core/utils/inline.mjs';
-import { getProcessor } from '@doc-kit/core/utils/markdown/processor.mjs';
 import { annotateOverloads } from '@doc-kit/core/utils/overloads.mjs';
 import {
   isHeading,
@@ -13,7 +12,6 @@ import {
 } from '@doc-kit/core/utils/queries/utils.mjs';
 import { removeStabilityPrefix } from '@doc-kit/core/utils/stability.mjs';
 import { transformNodesToString } from '@doc-kit/core/utils/unist.mjs';
-import { h as createElement } from 'hastscript';
 import { slice } from 'mdast-util-slice-markdown';
 import { u as createTree } from 'unist-builder';
 import { SKIP, visit } from 'unist-util-visit';
@@ -30,10 +28,11 @@ import {
   WORDS_PER_MINUTE,
   CJK_CHARACTERS,
 } from '../constants.mjs';
-import { createJSXElement } from './ast.mjs';
+import { createElement, createJSXElement } from './ast.mjs';
 import { extractHeadings, extractTextContent } from './buildBarProps.mjs';
+import { compilePage } from './compile.mjs';
 import { getFullName } from './hast.mjs';
-import { renderAsJSX } from './render.mjs';
+import { loadHighlighter } from './highlight.mjs';
 import {
   insertSignatureCodeBlock,
   createSignatureTable,
@@ -72,7 +71,7 @@ export const gatherChangeEntries = entry => {
       label: `${label}: ${enforceArray(entry[field]).join(', ')}`,
     }));
 
-  // Explicit changes, whose markdown descriptions are rendered as JSX
+  // Explicit changes, whose descriptions are Markdown
   const explicitChanges = (entry.changes || []).map(change => {
     const url = change['pr-url'];
     const nodes = parseInline(change.description, Boolean(url));
@@ -81,9 +80,7 @@ export const gatherChangeEntries = entry => {
       versions: enforceArray(change.version),
       // The plain text backs the change's `aria-label` and React key
       label: transformNodesToString(nodes).trim(),
-      // `content` takes a ReactNode, so inline code, emphasis and links are
-      // displayed as markup instead of as their markdown source
-      content: renderAsJSX(nodes),
+      children: nodes,
       url,
     };
   });
@@ -103,8 +100,8 @@ const createChangeElement = entry => {
   }
 
   return createJSXElement(JSX_IMPORTS.ChangeHistory.name, {
-    changes,
     className: 'change-history',
+    children: changes.map(change => createJSXElement('li', change)),
   });
 };
 
@@ -116,7 +113,7 @@ export const createSourceLink = sourceLink => {
   const config = getConfig('jsx-ast');
 
   return sourceLink && config.repository
-    ? createElement('span', [
+    ? createElement('span', {}, [
         INTERNATIONALIZABLE.sourceCode,
         createElement(
           'a',
@@ -312,18 +309,19 @@ export const processEntry = entry => {
       // of being silently swallowed by the signature table.
       const { typed, rest } = splitTypedItems(node);
 
-      if (rest.length === 0) {
-        parent.children[idx] = createSignatureTable(node);
+      if (typed.length === 0) {
         return;
       }
 
-      const replacements = [];
-      if (typed.length > 0) {
-        replacements.push(createSignatureTable({ ...node, children: typed }));
-      }
-      replacements.push({ ...node, children: rest });
+      parent.children.splice(
+        idx,
+        1,
+        createSignatureTable(typed),
+        ...(rest.length > 0 ? [{ ...node, children: rest }] : [])
+      );
 
-      parent.children.splice(idx, 1, ...replacements);
+      // The table took the content of the list, which isn't part of the page
+      return [SKIP, idx + 1];
     });
   }
 
@@ -331,8 +329,8 @@ export const processEntry = entry => {
 };
 
 /**
- * Builds a page's content: every entry processed and wrapped in one JSX
- * fragment, plus the table of contents and reading time the layout needs.
+ * Builds a page's content: every entry processed, in one tree, plus the table
+ * of contents and reading time the layout needs.
  *
  * The layout itself (`<Layout>`) is not part of the content. The `html`
  * generator wraps each page in it, which lets a page be assembled from other
@@ -353,12 +351,10 @@ const createDocumentContent = async entries => {
     readingTime: showReadingTime
       ? estimateReadingTime(extractTextContent(entries))
       : undefined,
-    root: createTree('root', [
-      createJSXElement(null, {
-        inline: false,
-        children: entries.map(processEntry),
-      }),
-    ]),
+    root: createTree(
+      'root',
+      entries.flatMap(entry => processEntry(entry).children)
+    ),
   };
 };
 
@@ -367,22 +363,25 @@ const createDocumentContent = async entries => {
  * @property {import('@doc-kit/core/generators/metadata/types').MetadataEntry} data - The page's head entry
  * @property {Array<ReturnType<typeof extractHeadings>[number]>} headings - The table of contents
  * @property {string | undefined} readingTime - Set when `showReadingTime` is on
- * @property {import('estree-jsx').JSXFragment} content - The processed entries, as one JSX fragment
+ * @property {string} content - The processed entries, compiled (see `compilePage`)
  *
- * Transforms API metadata entries into a page's JSX content
+ * Transforms API metadata entries into a page's content
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} metadataEntries - API documentation metadata entries
  * @param {import('@doc-kit/core/generators/metadata/types').MetadataEntry} head - Main API metadata entry with version information
  * @returns {Promise<PageContent>}
  */
 const buildContent = async (metadataEntries, head) => {
+  await loadHighlighter();
+
   const { headings, readingTime, root } =
     await createDocumentContent(metadataEntries);
 
-  // Run remark processor to transform AST (parse markdown, plugins, etc.)
-  const ast = await getProcessor('jsx-ast').run(root);
-
-  // The fragment is the expression in the Program's first body node
-  return { data: head, headings, readingTime, content: ast.body[0].expression };
+  return {
+    data: head,
+    headings,
+    readingTime,
+    content: await compilePage(root),
+  };
 };
 
 export default buildContent;

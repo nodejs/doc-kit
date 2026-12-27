@@ -2,8 +2,9 @@ import { u as createTree } from 'unist-builder';
 
 import {
   extractListItem,
+  parseListItem,
   removeDefault,
-} from '#utils/signature/extractListItem.mjs';
+} from '#utils/signature/listItem.mjs';
 import parseSignature from '#utils/signature/parseSignature.mjs';
 
 import {
@@ -29,7 +30,7 @@ const EMPTY_ITEM = {
 /**
  * The Markdown of a list item's description
  *
- * @param {import('#utils/signature/extractListItem.mjs').ExtractedListItem} item
+ * @param {import('#utils/signature/listItem.mjs').ExtractedListItem} item
  * @param {boolean} [mdx] Whether the item comes from an MDX document
  * @returns {string}
  */
@@ -60,7 +61,7 @@ const toDefault = value =>
  * Builds a parameter from its list item and, for a callable, its declaration
  * in the heading.
  *
- * @param {import('#utils/signature/extractListItem.mjs').ExtractedListItem} item
+ * @param {import('#utils/signature/listItem.mjs').ExtractedListItem} item
  * @param {import('#utils/signature/types').Parameter} [declared] The heading's declaration
  * @param {boolean} [mdx] Whether the item comes from an MDX document
  * @returns {import('../types').Parameter}
@@ -83,37 +84,9 @@ export const toParameter = (item, declared = {}, mdx) => {
 };
 
 /**
- * The name `parseSignature` finds an item by. It calls the `Returns` item
- * `return`.
- *
- * @param {import('#utils/signature/extractListItem.mjs').ExtractedListItem} item
- */
-const toMarkdownName = ({ name, prefix }) => {
-  if (!prefix) {
-    return name;
-  }
-
-  return prefix === 'Returns' ? 'return' : prefix.toLowerCase();
-};
-
-/**
- * Wraps an extracted item the way `parseSignature` matches parameters
- * (by name, with the nested items as `options`)
- *
- * @param {import('#utils/signature/extractListItem.mjs').ExtractedListItem} item
- */
-const toMarkdownParameter = item => ({
-  name: toMarkdownName(item),
-  options: item.items.map(nested =>
-    toMarkdownParameter(extractListItem(nested))
-  ),
-  item,
-});
-
-/**
  * Builds a return value from its `Returns:` item.
  *
- * @param {import('#utils/signature/extractListItem.mjs').ExtractedListItem} item
+ * @param {import('#utils/signature/listItem.mjs').ExtractedListItem} item
  * @param {boolean} [mdx] Whether the item comes from an MDX document
  * @returns {import('../types').Return}
  */
@@ -131,10 +104,7 @@ const toReturn = (item, mdx) => ({
  * @returns {import('../types').Signature}
  */
 export const buildSignature = (heading, items, mdx) => {
-  const signature = parseSignature(
-    heading.data.text,
-    items.map(item => toMarkdownParameter(extractListItem(item)))
-  );
+  const signature = parseSignature(heading.data.text, items.map(parseListItem));
 
   return {
     parameters: signature.params.map(declared =>

@@ -199,6 +199,11 @@ export const findTypes = (source, tree) => {
   let brace = source.indexOf('{');
 
   visit(tree, INLINE_CONTAINERS, node => {
+    // Nodes that plugins add have none
+    if (!node.position) {
+      return SKIP;
+    }
+
     const { start, end } = node.position;
 
     if (brace !== -1 && brace < start.offset) {

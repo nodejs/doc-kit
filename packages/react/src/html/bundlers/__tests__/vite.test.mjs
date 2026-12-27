@@ -10,7 +10,6 @@ import getConfig, {
 
 import {
   buildServer,
-  compile,
   createVirtualModulesPlugin,
   createViteConfig,
 } from '../vite.mjs';
@@ -173,23 +172,7 @@ describe('Vite configuration', () => {
   });
 });
 
-describe('Vite page compilation', () => {
-  it('compiles JSX to the runtime bindings a page program imports', async () => {
-    const code = await compile(
-      [
-        'import { h as _jsx, Fragment as _Fragment, Layout } from "file:///library.mjs";',
-        'export const content = () => <><h1 id="x">Hi</h1></>;',
-        'export default () => <Layout metadata={{ api: "fs" }}>{content()}</Layout>;',
-      ].join('\n'),
-      'fs.jsx'
-    );
-
-    assert.match(code, /_jsx\(_Fragment, null, .*_jsx\("h1", \{/s);
-    assert.match(code, /_jsx\(Layout, \{/);
-    // Nothing else is pulled in: the runtime is the program's own import
-    assert.doesNotMatch(code, /jsx-runtime/);
-  });
-
+describe('Vite library build', () => {
   it('builds an importable library module from a virtual entry', async t => {
     const outDir = await mkdtemp(join(tmpdir(), 'doc-kit-vite-library-test-'));
     t.after(() => rm(outDir, { recursive: true, force: true }));

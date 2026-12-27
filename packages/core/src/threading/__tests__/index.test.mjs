@@ -11,10 +11,6 @@ const reporterSpecifier = fileURLToPath(
   import.meta.resolve('./fixtures/log-level-reporter.mjs')
 );
 
-const pluginsReporterSpecifier = fileURLToPath(
-  import.meta.resolve('./fixtures/markdown-plugins-reporter.mjs')
-);
-
 /**
  * Runs a function with the logger temporarily set to the given level.
  *
@@ -79,35 +75,6 @@ describe('createWorkerPool', () => {
       });
 
       strictEqual(levelInWorker, LogLevel.info);
-    } finally {
-      await pool.destroy();
-    }
-  });
-
-  it('should load the Markdown pipeline of the generator in the worker', async () => {
-    const pool = createWorkerPool(1);
-
-    try {
-      const [plugins] = await pool.run({
-        generatorSpecifier: pluginsReporterSpecifier,
-        input: [null],
-        extra: {},
-        configuration: {
-          'markdown-plugins-reporter': {
-            markdown: {
-              rehypePlugins: [
-                [
-                  import.meta.resolve('./fixtures/rehype-plugin.mjs'),
-                  { configured: true },
-                ],
-              ],
-            },
-          },
-        },
-      });
-
-      // The configured plugin is the one its pipeline has, which it configures
-      deepStrictEqual(plugins, ['rehypeFixture {"configured":true}']);
     } finally {
       await pool.destroy();
     }

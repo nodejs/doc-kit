@@ -240,6 +240,31 @@ describe('section-pages generate', () => {
     );
   });
 
+  it("gives each chunk page the module's footnotes, once", async () => {
+    const input = createModule();
+    const footnote = {
+      type: 'footnoteDefinition',
+      identifier: 'a',
+      children: [],
+    };
+
+    input[0].content.children.push(footnote);
+
+    const output = await run(input);
+    const pages = Object.groupBy(
+      output.filter(({ chunk }) => chunk),
+      ({ api }) => api
+    );
+
+    for (const [api, entries] of Object.entries(pages)) {
+      const footnotes = entries
+        .flatMap(({ content }) => content.children)
+        .filter(({ type }) => type === 'footnoteDefinition');
+
+      assert.deepEqual(footnotes, [footnote], api);
+    }
+  });
+
   it('never splits excluded modules', async () => {
     getConfig('section-pages').exclude = ['fs'];
 

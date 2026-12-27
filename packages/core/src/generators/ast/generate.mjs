@@ -4,10 +4,11 @@ import { relative, sep } from 'node:path/posix';
 import { parse as parseYaml } from 'yaml';
 
 import { DISABLED_SECTION } from '#incremental/constants.mjs';
+import { parseWithTypes } from '#plugins/type-annotations/utils.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 import { withExt } from '#utils/file.mjs';
 import { findFiles, globParent } from '#utils/glob.mjs';
-import { getProcessor } from '#utils/markdown/processor.mjs';
+import { loadParser } from '#utils/markdown/parse.mjs';
 import { QUERIES } from '#utils/queries/constants.mjs';
 import { linkStabilityPrefixes } from '#utils/stability.mjs';
 
@@ -48,6 +49,8 @@ const isMdxFile = (path, content) => {
  * @type {import('./types').Generator['processChunk']}
  */
 export async function processChunk(filePaths) {
+  const parse = await loadParser(getConfig('ast').parser);
+
   const results = [];
 
   for (const [path, parent] of filePaths) {
@@ -57,8 +60,6 @@ export async function processChunk(filePaths) {
 
     // The path is the relative path minus the extension
     const relativePath = sep + withExt(relative(parent, path));
-
-    const processor = getProcessor('ast', { mdx });
 
     let tree;
 
@@ -71,7 +72,7 @@ export async function processChunk(filePaths) {
         block.replace(/[^\n]/g, '')
       );
 
-      tree = processor.parse(source);
+      tree = await parse(source, { mdx, path });
 
       if (frontmatter) {
         tree.children.unshift({
@@ -85,12 +86,13 @@ export async function processChunk(filePaths) {
         (_, yaml) => `<!-- YAML\n${yaml}\n-->`
       );
 
-      tree = processor.parse(value);
+      // In MDX, `{...}` is an expression rather than a type
+      tree = await parseWithTypes(value, source =>
+        parse(source, { mdx, path })
+      );
     }
 
     linkStabilityPrefixes(tree, STABILITY_INDEX_URL);
-
-    tree = await processor.run(tree, { path });
 
     results.push({ tree, path: relativePath, mdx });
   }

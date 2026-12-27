@@ -33,19 +33,18 @@ export type HeadConfig = {
 export type ResolvedWebConfiguration = Configuration & GlobalConfiguration;
 
 // A page assembled from other pages' content: `parts` lists the `api`s whose
-// compiled programs it imports, in order. They come before it in the input.
+// content it has, in order. They come before it in the input.
 export type ComposedPage = Omit<PageCode, 'content' | 'readingTime'> & {
   parts: Array<string>;
 };
 
-// What the generator turns into a page program.
+// What the generator renders.
 export type Page = PageCode | ComposedPage;
 
-// A compiled page program, ready for a worker to import and render, with the
-// data the layout is rendered with.
+// A page for a worker to render, with the data its layout takes.
 export type PageTask = Pick<PageCode, 'data' | 'headings' | 'readingTime'> & {
-  // `file:` URL of the compiled module.
-  moduleURL: string;
+  // The files its code is in: one, or that of each of its parts.
+  files: Array<string>;
 };
 
 // The client assets every page loads, as paths relative to the output root.
@@ -63,8 +62,7 @@ export type ClientAssets = {
 };
 
 export type ServerBundleOptions = {
-  // The component library's source: re-exports of every component, the JSX
-  // runtime (`h`, `Fragment`) and `renderToStringAsync`.
+  // The component library's source.
   entry: string;
   // In-memory modules that the bundler must make available to the entry.
   virtualImports: Record<string, string>;
@@ -84,15 +82,19 @@ export type ClientBundleOptions = {
 
 export type WebBundler = {
   // Bundles the component library for Node and returns the `file:` URL of the
-  // built module. Page programs import from it.
+  // built module, which renders the pages.
   buildServer(options: ServerBundleOptions): Promise<string>;
-  // Turns one page program — a module using JSX — into plain JavaScript Node
-  // can import. JSX must compile to calls of the `_jsx` and `_Fragment`
-  // bindings the program imports (the classic runtime; see `JSX_PRAGMA`).
-  compile(code: string, fileName: string): Promise<string>;
   // Bundles the client entry into `config.output` and returns the assets every
   // page must load.
   buildClient(options: ClientBundleOptions): Promise<ClientAssets>;
+};
+
+// What every page is rendered with.
+export type RenderOptions = {
+  template: string;
+  assets: ClientAssets;
+  // `file:` URL of the component library.
+  libraryURL: string;
 };
 
 export type Configuration = {
@@ -130,5 +132,5 @@ export type Generator = GeneratorMetadata<
     AsyncIterable<Array<PageCode | { manifest: Array<MetadataEntry> }>>,
     Promise<void>
   >,
-  ProcessChunk<PageTask, string, { template: string; assets: ClientAssets }>
+  ProcessChunk<PageTask, string, RenderOptions>
 >;

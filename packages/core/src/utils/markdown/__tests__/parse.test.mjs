@@ -1,91 +1,57 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { loadGenerator } from '#generators/loader.mjs';
-import { setConfig } from '#utils/configuration/index.mjs';
+import { loadParser, parseDocument } from '../parse.mjs';
 
-import { loadMarkdownPlugins } from '../plugins.mjs';
-import { getProcessor } from '../processor.mjs';
+describe('parseDocument', () => {
+  it('parses GFM', () => {
+    const { children } = parseDocument('| a |\n| - |');
 
-const ast = await loadGenerator('@doc-kit/core/ast');
-
-// A plugin that turns indented code off, through a micromark extension
-const EXTENDING_PLUGIN = `data:text/javascript,
-  export default function () {
-    const extension = { disable: { null: ['codeIndented'] } };
-
-    (this.data().micromarkExtensions ??= []).push(extension);
-  }
-`;
-
-/**
- * Parses Markdown as `ast` does, with a configuration.
- *
- * @param {string} source
- * @param {Partial<import('#utils/configuration/types').MarkdownConfiguration>} [markdown]
- */
-const parse = async (source, markdown) => {
-  await setConfig({ target: ['ast'] });
-  await loadMarkdownPlugins(ast, markdown);
-
-  return getProcessor('ast').parse(source);
-};
-
-/**
- * Drops what only one of the parsers sets.
- */
-const comparable = tree =>
-  JSON.parse(
-    JSON.stringify(tree, (key, value) =>
-      key === 'position' || key === 'data' || value === null ? undefined : value
-    )
-  );
-
-/**
- * Asserts that Markdown parses into the same tree with both parsers.
- *
- * @param {string} source
- */
-const assertMatchesMicromark = async source => {
-  const tree = await parse(source);
-  const expected = await parse(source, { parser: 'remark-parse' });
-
-  assert.deepEqual(comparable(tree), comparable(expected));
-};
-
-describe('remarkSatteri', () => {
-  it('parses Markdown as micromark does', async () => {
-    await assertMatchesMicromark(
-      '# `a` _b_\n\n* c\n  * [d](e.md)\n\n> f\n\n```js\ng\n```'
-    );
+    assert.equal(children[0].type, 'table');
   });
 
-  it('parses GFM as micromark does', async () => {
-    await assertMatchesMicromark(
-      '| a |\n| - |\n| b\\|c |\n\n~~d~~[^1] https://nodejs.org\n\n[^1]: e'
-    );
+  it('parses MDX', () => {
+    const { children } = parseDocument('<A />', { mdx: true });
+
+    assert.equal(children[0].type, 'mdxJsxFlowElement');
   });
 
-  it('parses HTML, comments, and types as micromark does', async () => {
-    await assertMatchesMicromark(
-      '<!-- YAML\nadded: v1.0.0\n-->\n\nA <b>c</b> {Array<d>}'
-    );
-  });
-
-  it('parses with satteri alongside other remark plugins', async () => {
-    const tree = await parse('    not code', {
-      remarkPlugins: [EXTENDING_PLUGIN],
+  it('leaves the frontmatter to `ast`', () => {
+    const { children } = parseDocument('---\na: b\n---', {
+      features: { frontmatter: true },
     });
 
-    assert.equal(tree.children[0].type, 'code');
+    assert.notEqual(children[0].type, 'yaml');
+  });
+});
+
+describe('loadParser', () => {
+  it('loads a module', async () => {
+    const parse = await loadParser(
+      'data:text/javascript,export default () => 1'
+    );
+
+    assert.equal(parse(), 1);
   });
 
-  it('leaves syntax extensions to a micromark parser', async () => {
-    const tree = await parse('    not code', {
-      parser: 'remark-parse',
-      remarkPlugins: [EXTENDING_PLUGIN],
+  it('gives satteri its options', async () => {
+    const plugin =
+      '{ name: "a", inlineMath: (node, context) => context.replaceNode(node, { type: "text", value: context.fileURL.pathname + node.value }) }';
+
+    const parse = await loadParser({
+      features: { math: true },
+      mdastPlugins: [`data:text/javascript,export default ${plugin}`],
     });
 
-    assert.equal(tree.children[0].type, 'paragraph');
+    const { children } = parse('$b$', { path: '/a.md' });
+
+    assert.equal(children[0].children[0].value, '/a.mdb');
+  });
+
+  it('rejects a module that exports no function', async () => {
+    await assert.rejects(loadParser('data:text/javascript,export default 1'), {
+      name: 'TypeError',
+      message: /must default-export a function$/,
+    });
   });
 });

@@ -58,7 +58,7 @@ The shared stages are documented with the rest of the
 [generators](./generators.md#pipeline-stages).
 
 Besides `name`, `dependsOn` and `generate`, a generator can declare default
-options, a function to run in worker threads, and a Markdown pipeline. The
+options, and a function to run in worker threads. The
 rest of this guide covers them one at a time.
 
 ## Configuration
@@ -147,7 +147,7 @@ the stages most generators read from:
 | `@doc-kit/core/metadata`           | The [API entries](./generators/metadata.md), one per heading. Most generators use this. |
 | `@doc-kit/core/ast`                | The [Markdown files](./generators/ast.md), each parsed as `{ tree, path, mdx }`.        |
 | `@doc-kit/core/ast-js`             | The [`.js` files](./generators/ast-js.md) among the inputs, each parsed to ESTree.      |
-| `@doc-kit/generator-react/jsx-ast` | The [pages](./generators/jsx-ast.md), each with its content compiled to JSX code.       |
+| `@doc-kit/generator-react/jsx-ast` | The [pages](./generators/jsx-ast.md), each with its content compiled to JavaScript.     |
 
 To read from a generator of your own, point `dependsOn` at its module with
 `import.meta.resolve('./other.mjs')`, since a relative path resolves from the
@@ -460,96 +460,53 @@ itself.
   [incremental builds](#incremental-builds) don't detect what was edited in
   place.
 
-## Markdown pipelines
+## Working with Markdown
 
-A generator processing Markdown declares its [unified](https://unifiedjs.com/)
-pipeline as `markdown`, and gets a processor for it with `getProcessor(name)`:
+`metadata` entries and `ast` documents hold
+[mdast](https://github.com/syntax-tree/mdast) trees. Types, such as `{string}`,
+are `typeAnnotation` nodes with the type as their `value`.
 
-```mjs displayName="entries-html.mjs"
+`stringify(tree[, mdx])` turns a tree back into Markdown. Pass `true` as `mdx`
+for MDX documents:
+
+```mjs displayName="entries-markdown.mjs"
 import { join } from 'node:path';
 
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { writeFile } from '@doc-kit/core/utils/file.mjs';
-import { getProcessor } from '@doc-kit/core/utils/markdown/processor.mjs';
+import { stringify } from '@doc-kit/core/utils/markdown/stringify.mjs';
 
 export default {
-  name: 'entries-html',
-  description: 'Renders every API entry to HTML',
+  name: 'entries-markdown',
+  description: 'Writes every API entry to one Markdown file',
   dependsOn: '@doc-kit/core/metadata',
 
-  markdown: {
-    remarkPlugins: ['...'],
-    rehypePlugins: [
-      ['remark-rehype', { allowDangerousHtml: true }],
-      '...',
-      '@doc-kit/core/plugins/shiki/rehype.mjs',
-      ['rehype-stringify', { allowDangerousHtml: true }],
-    ],
-  },
-
   async generate(entries) {
-    const { output } = getConfig('entries-html');
-    const processor = getProcessor('entries-html');
+    const { output } = getConfig('entries-markdown');
+    const markdown = entries.map(({ content, mdx }) => stringify(content, mdx));
 
-    const html = await Promise.all(
-      entries.map(async ({ content }) =>
-        processor.stringify(await processor.run(content))
-      )
-    );
-
-    await writeFile(join(output, 'entries.html'), html.join('\n'));
+    await writeFile(join(output, 'entries.md'), markdown.join('\n\n'));
   },
 };
 ```
 
-Plugins are listed as in the
-[`markdown` option](./configuration.md#markdown-plugins), and resolve from the
-generator's module: paths relative to it, and packages it can import (this one
-needs `remark-rehype` and `rehype-stringify` installed).
-
-- The lists run in order, on one processor: remark plugins on the Markdown
-  tree, rehype plugins on HTML, and recma plugins on JavaScript. So a rehype
-  list starts with `remark-rehype`, and a recma list with `rehype-recma`.
-- `'...'` marks where a list takes the configured plugins, from `global` and
-  from the generator's own section. A list without one takes none, and doc-kit
-  warns about plugins configured for it. A generator rendering Markdown (one
-  with rehype or recma plugins) only takes the remark plugins of its own
-  section, as the global ones already ran when `ast` parsed the files.
-- Each thread imports the generator, and its pipeline with it, so the options
-  in `markdown` can be anything, functions included. `getProcessor()` works
-  in `generate` and in `processChunk` alike.
-- A plugin's module default-exports the plugin, a list of plugins, or a
-  preset. A plugin that needs asynchronous setup exports an async
-  `load(options)` returning the plugin instead.
-
-`getProcessor(name[, options])` takes these options:
-
-- `mdx` {boolean} Whether the processor parses MDX. Plugins can check it with
-  `this.data('mdx')`. **Default:** `false`.
-- `configured` {boolean} Whether it runs the configured plugins, rather than
-  only the generator's own. **Default:** `true`.
-
 ### Highlighting code
 
-The Shiki plugin, `@doc-kit/core/plugins/shiki/rehype.mjs`, highlights code
-blocks in every language Shiki bundles; its options are described in
-[Code highlighting](./configuration.md#code-highlighting). To highlight other
-code the way the pipeline does, `getHighlighter(name)` returns the highlighter
-of a generator's Shiki plugin, and throws when its pipeline has none:
+`createHighlighter([options])` resolves to a highlighter. It takes the options in
+[Code highlighting](./configuration.md#code-highlighting):
 
 ```mjs displayName="entries-html.mjs"
-import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
+import { createHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
 
 // In `generate` or `processChunk`
-const highlighter = getHighlighter('entries-html');
+const highlighter = await createHighlighter();
 
-const html = highlighter.highlightToHtml('const answer = 42;', 'js');
+const { html } = highlighter.highlightBlock('const answer = 42;', 'js');
 ```
 
-- `highlightToHtml` {Function} `highlightToHtml(code, lang[, meta])` returns
-  the inner HTML of the highlighted `<code>` element.
-- `highlightToHast` {Function} `highlightToHast(code, lang[, meta])` returns
-  the highlighted code as a HAST tree.
+- `highlightBlock` {Function} `highlightBlock(code, lang[, meta])` returns the
+  inner HTML of the highlighted `<code>` element as `html`, and the properties
+  of the `<pre>` around it as `properties`.
 - `resolveLanguage` {Function} `resolveLanguage(lang)` returns the language
   to highlight `lang` as, which may not be `lang` (`typescript` for `mjs`), or
   `'text'` when Shiki doesn't know it. It registers a

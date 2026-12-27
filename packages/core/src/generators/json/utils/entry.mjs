@@ -4,7 +4,7 @@ import {
   isStronglyTypedList,
   splitTypedItems,
 } from '#utils/queries/utils.mjs';
-import { extractListItem } from '#utils/signature/extractListItem.mjs';
+import { extractListItem } from '#utils/signature/listItem.mjs';
 
 import { KINDS_WITH_TYPED_LIST } from '../constants.mjs';
 import { toChanges, toNumbers, toStability, toVersions } from './lifecycle.mjs';

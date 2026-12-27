@@ -139,5 +139,5 @@ npx @doc-kit/cli generate --log-level debug
 
 Everything the `generate` flags set can also live in a
 [configuration file](./configuration.md), along with what they don't cover,
-such as generator options, Markdown plugins, and presets. Flags win over the
+such as generator options and presets. Flags win over the
 file; see [Precedence](./configuration.md#precedence).

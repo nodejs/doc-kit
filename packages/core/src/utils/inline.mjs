@@ -1,36 +1,10 @@
-import rehypeStringify from 'rehype-stringify';
-import remarkRehype from 'remark-rehype';
-import { unified } from 'unified';
+import { hastToHtml, markdownToHast, markdownToMdast } from 'satteri';
 import { u as createTree } from 'unist-builder';
+import { remove } from 'unist-util-remove';
 import { SKIP, visit } from 'unist-util-visit';
 
 import { INLINE_FEATURES } from './markdown/constants.mjs';
-import { markdownToMdast } from './markdown/parse.mjs';
-import { lazy } from './misc.mjs';
-
-/**
- * Renders a `root` as just its children, since content placed directly on one
- * is otherwise rendered with a line break between each node, which surfaces as
- * stray whitespace.
- *
- * @param {import('mdast-util-to-hast').State} state
- * @param {import('unist').Parent} node
- */
-const inlineRoot = (state, node) => ({
-  type: 'root',
-  children: state.all(node),
-});
-
-/**
- * Retrieves an instance of Remark configured to render inline nodes as an HTML
- * string. Raw HTML is dropped rather than passed through, since the result is
- * inserted into the page as-is.
- */
-const getInlineRenderer = lazy(() =>
-  unified()
-    .use(remarkRehype, { handlers: { root: inlineRoot } })
-    .use(rehypeStringify)
-);
+import { replaceTree } from './markdown/parse.mjs';
 
 /**
  * Parses a single line of markdown (a change description, a summary, ...) into
@@ -63,13 +37,24 @@ export const parseInline = (markdown, dropLinks = false) => {
 
 /**
  * Renders inline nodes as an HTML string, for the places that hand rendered
- * markup to a component through a data channel rather than as an AST.
+ * markup to a component through a data channel rather than as an AST. Raw HTML
+ * is dropped, since the result is inserted into the page as-is.
  *
  * @param {Array<import('mdast').PhrasingContent>} nodes - The nodes to render.
  * @returns {string} The rendered HTML.
  */
 export const renderAsHTML = nodes => {
-  const renderer = getInlineRenderer();
+  // In a paragraph, as satteri adds newlines between the children of a root
+  const tree = createTree('root', [createTree('paragraph', nodes)]);
 
-  return renderer.stringify(renderer.runSync(createTree('root', nodes)));
+  const { children } = markdownToHast('', {
+    features: INLINE_FEATURES,
+    mdastPlugins: [replaceTree(tree)],
+  });
+
+  const [paragraph] = children;
+
+  remove(paragraph, 'raw');
+
+  return hastToHtml(paragraph.children);
 };
