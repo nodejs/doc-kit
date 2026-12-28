@@ -44,32 +44,23 @@ describe('Vite virtual modules', () => {
 });
 
 describe('Vite configuration', () => {
-  it('resolves Preact from the generator package', () => {
-    const config = createViteConfig({
+  it('resolves Preact and its subpaths from the generator package', () => {
+    const { plugins } = createViteConfig({
       sources: new Map(),
       input: {},
       server: false,
       outDir: output,
       config: getConfig('html'),
     });
+    const { resolveId } = plugins.find(
+      ({ name }) => name === 'doc-kit:resolve-preact'
+    );
 
-        for (const specifier of [
-      'preact',
-      'preact/hooks',
-      'preact/jsx-runtime',
-      'preact/jsx-dev-runtime',
-      'preact/compat',
-    ]) {
-      const alias = config.resolve.alias.find(
-        ({ find }) => find instanceof RegExp && find.test(specifier)
-      );
-
-      assert.ok(alias, `Missing alias for ${specifier}`);
-      assert.strictEqual(
-        alias.replacement,
-        fileURLToPath(import.meta.resolve(specifier))
-      );
+    for (const id of ['preact', 'preact/hooks', 'preact/compat/client']) {
+      assert.strictEqual(resolveId(id), fileURLToPath(import.meta.resolve(id)));
     }
+
+    assert.strictEqual(resolveId('preact-render-to-string'), undefined);
   });
 
   it('uses the generated client entry and configured output', () => {

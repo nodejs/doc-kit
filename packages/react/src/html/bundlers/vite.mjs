@@ -42,6 +42,19 @@ const resolveFromPackage = specifier =>
   fileURLToPath(import.meta.resolve(specifier));
 
 /**
+ * Resolves `preact` and all of its subpaths from this package, so that another
+ * Preact version hoisted to the project root is never mixed in.
+ *
+ * @returns {import('vite').Plugin}
+ */
+const preactResolverPlugin = {
+  name: 'doc-kit:resolve-preact',
+  enforce: 'pre',
+  resolveId: id =>
+    /^preact(\/|$)/.test(id) ? resolveFromPackage(id) : undefined,
+};
+
+/**
  * Resolves relative theme aliases against Vite's configured project root.
  *
  * @param {Record<string, string>} aliases
@@ -159,7 +172,11 @@ export const createViteConfig = ({
 
     // Virtual entries must resolve before user plugins, while user plugins can
     // still transform every module.
-    plugins: [createVirtualModulesPlugin(sources), ...(vite.plugins ?? [])],
+    plugins: [
+      createVirtualModulesPlugin(sources),
+      preactResolverPlugin,
+      ...(vite.plugins ?? []),
+    ],
 
     resolve: mergeConfig(
       { resolve: vite.resolve },
@@ -168,59 +185,22 @@ export const createViteConfig = ({
           conditions: ['rolldown', ...conditions],
           dedupe: ['preact'],
 
-          alias: [
-            {
-              find: /^preact$/,
-              replacement: resolveFromPackage('preact'),
-            },
-            {
-              find: /^preact\/hooks$/,
-              replacement: resolveFromPackage('preact/hooks'),
-            },
-            {
-              find: /^preact\/jsx-runtime$/,
-              replacement: resolveFromPackage('preact/jsx-runtime'),
-            },
-            {
-              find: /^preact\/jsx-dev-runtime$/,
-              replacement: resolveFromPackage('preact/jsx-dev-runtime'),
-            },
-            {
-              find: /^preact\/compat$/,
-              replacement: resolveFromPackage('preact/compat'),
-            },
-            {
-              find: 'react/jsx-runtime',
-              replacement: resolveFromPackage('preact/compat/jsx-runtime'),
-            },
-            {
-              find: 'react/jsx-dev-runtime',
-              replacement: resolveFromPackage('preact/compat/jsx-dev-runtime'),
-            },
-            {
-              find: 'react-dom/client',
-              replacement: resolveFromPackage('preact/compat/client'),
-            },
-            {
-              find: 'react-dom/server',
-              replacement: resolveFromPackage('preact/compat/server'),
-            },
-            {
-              find: 'react-dom/test-utils',
-              replacement: resolveFromPackage('preact/compat/test-utils'),
-            },
-            {
-              find: 'react-dom',
-              replacement: resolveFromPackage('preact/compat'),
-            },
-            {
-              find: 'react',
-              replacement: resolveFromPackage('preact/compat'),
-            },
-            ...Object.entries(resolveThemeAliases(webConfig.imports, root)).map(
-              ([find, replacement]) => ({ find, replacement })
+          alias: {
+            'react/jsx-runtime': resolveFromPackage(
+              'preact/compat/jsx-runtime'
             ),
-          ],
+            'react/jsx-dev-runtime': resolveFromPackage(
+              'preact/compat/jsx-dev-runtime'
+            ),
+            'react-dom/client': resolveFromPackage('preact/compat/client'),
+            'react-dom/server': resolveFromPackage('preact/compat/server'),
+            'react-dom/test-utils': resolveFromPackage(
+              'preact/compat/test-utils'
+            ),
+            'react-dom': resolveFromPackage('preact/compat'),
+            react: resolveFromPackage('preact/compat'),
+            ...resolveThemeAliases(webConfig.imports, root),
+          },
         },
       }
     ).resolve,
