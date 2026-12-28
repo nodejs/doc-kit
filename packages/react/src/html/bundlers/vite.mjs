@@ -166,8 +166,6 @@ export const createViteConfig = ({
       {
         resolve: {
           conditions: ['rolldown', ...conditions],
-          dedupe: ['preact'],
-
           alias: {
             'react/jsx-runtime': resolveFromPackage(
               'preact/compat/jsx-runtime'
@@ -182,6 +180,10 @@ export const createViteConfig = ({
             ),
             'react-dom': resolveFromPackage('preact/compat'),
             react: resolveFromPackage('preact/compat'),
+            // Separated into two aliases due to how preact
+            // defines this export
+            'preact/jsx-dev-runtime': resolveFromPackage('preact/jsx-runtime'),
+            preact: dirname(resolveFromPackage('preact/package.json')),
             ...resolveThemeAliases(webConfig.imports, root),
           },
         },
