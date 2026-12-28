@@ -1,37 +1,16 @@
 import BaseCodeBox from '@node-core/ui-components/Common/BaseCodeBox';
 
-import { languageDisplayNameMap } from '#theme/config';
-
 import withIsland from '../islands/withIsland.jsx';
 
-/**
- * Get the display name of a language
- * @param {string} language - The language ID
- */
-export const getLanguageDisplayName = language => {
-  const entry = Array.from(languageDisplayNameMap.entries()).find(([aliases]) =>
-    aliases.includes(language.toLowerCase())
-  );
-
-  return entry?.[1] ?? language.toLowerCase();
-};
-
-/** @param {import('react').PropsWithChildren<{ className: string }>} props */
-const CodeBox = ({ className, ...props }) => {
-  const matches = className?.match(/language-(?<language>\S+)/);
-
-  const language = matches?.groups?.language ?? '';
-
-  return (
-    <BaseCodeBox
-      language={getLanguageDisplayName(language)}
-      className={className}
-      copyButtonLabel="Copy to clipboard"
-      copiedButtonLabel="Copied to clipboard!"
-      {...props}
-    />
-  );
-};
+/** @param {import('react').ComponentProps<typeof BaseCodeBox>} props */
+const CodeBox = ({ language = '', ...props }) => (
+  <BaseCodeBox
+    language={language}
+    copyButtonLabel="Copy to clipboard"
+    copiedButtonLabel="Copied to clipboard!"
+    {...props}
+  />
+);
 
 // The only interactive part is the copy button; the highlighted code itself is
 // static markup, so it stays in the server output and is never re-rendered.

@@ -1,10 +1,11 @@
+import { LANGUAGE_PREFIX } from '@doc-kit/core/plugins/highlight/constants.mjs';
 import { createTypeAnnotationHandler } from '@doc-kit/core/plugins/type-annotations/highlighter.mjs';
 import { memoize } from '@doc-kit/core/utils/misc.mjs';
 import { toHtml } from 'hast-util-to-html';
 import { SKIP, visit } from 'unist-util-visit';
 
 import { createJSXElement } from '../utils/ast.mjs';
-import { getClassNames } from '../utils/hast.mjs';
+import { getLanguageDisplayName } from '../utils/language.mjs';
 
 // Highlighted code is static: an island adopts it without rendering it again.
 // So it reaches the page as the markup it renders to, rather than each of its
@@ -12,12 +13,13 @@ import { getClassNames } from '../utils/hast.mjs';
 // only to be rendered back into that same markup.
 
 /**
- * Whether an element is code Shiki highlighted: the `<pre>` of a block, or
- * the `<code>` of a type.
+ * Whether an element is highlighted code: the `<pre>` of a block, or the
+ * `<code>` of a type.
  *
  * @param {import('hast').Element} element
  */
-const isHighlighted = element => getClassNames(element).includes('shiki');
+const isHighlighted = element =>
+  element.properties.className?.includes('highlights') ?? false;
 
 /**
  * The attributes and the markup of the `<code>` of highlighted code.
@@ -25,20 +27,13 @@ const isHighlighted = element => getClassNames(element).includes('shiki');
  * @param {import('hast').Element} code - The `<code>`
  * @returns {{ attributes: Record<string, unknown>, html: string }}
  */
-const toMarkup = code => {
-  const classNames = getClassNames(code);
-
-  // JSX takes the class names as one `className`, which comes first, as
-  // `class` did
-  const attributes = {
-    className: classNames.length > 0 ? classNames.join(' ') : undefined,
+const toMarkup = code => ({
+  attributes: {
     ...code.properties,
-  };
-
-  delete attributes.class;
-
-  return { attributes, html: toHtml(code.children) };
-};
+    className: code.properties.className?.join(' '),
+  },
+  html: toHtml(code.children),
+});
 
 /**
  * A JSX `<code>` holding highlighted markup as it is.
@@ -54,7 +49,8 @@ const createCodeElement = ({ attributes, html }, inline = false) =>
   });
 
 /**
- * Embeds the code blocks of a tree that Shiki highlighted.
+ * Embeds the highlighted code blocks of a tree, and labels them with their
+ * language.
  *
  * @template {import('hast').Root} T
  * @param {T} tree
@@ -67,6 +63,15 @@ export const embedHighlightedBlocks = tree => {
     if (node.tagName === 'pre' && code?.tagName === 'code') {
       if (isHighlighted(node)) {
         node.children[0] = createCodeElement(toMarkup(code));
+
+        const language = node.properties.className
+          .find(name => name.startsWith(LANGUAGE_PREFIX))
+          ?.slice(LANGUAGE_PREFIX.length);
+
+        // The code box shows it
+        if (language) {
+          node.properties.language ??= getLanguageDisplayName(language);
+        }
       }
 
       return SKIP;
@@ -83,7 +88,7 @@ export const embedHighlightedBlocks = tree => {
  * Every highlighted type is kept, by highlighter: the same few hundred types
  * are highlighted thousands of times, `{string}` alone on most pages.
  *
- * @param {() => import('@doc-kit/core/plugins/shiki/highlighter.mjs').SyntaxHighlighter} getHighlighter - Gives the highlighter, once a type is highlighted
+ * @param {() => import('@doc-kit/core/plugins/highlight/highlighter.mjs').SyntaxHighlighter} getHighlighter - Gives the highlighter, once a type is highlighted
  * @returns {(state: import('mdast-util-to-hast').State, node: import('mdast').Node) => import('hast').ElementContent}
  */
 export const embedHighlightedTypes = getHighlighter => {
@@ -115,7 +120,7 @@ export const embedHighlightedTypes = getHighlighter => {
 };
 
 /**
- * Embeds the code blocks that Shiki highlighted.
+ * Embeds the highlighted code blocks.
  *
  * @type {import('unified').Plugin<[], import('hast').Root>}
  */

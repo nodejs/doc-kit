@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
+import { createHighlighter } from '@doc-kit/core/plugins/highlight/highlighter.mjs';
+import githubDark from '@pierre/highlights/themes/github-dark';
 import { toString } from 'hast-util-to-string';
 import rehypeRaw from 'rehype-raw';
 import { unified } from 'unified';
@@ -65,14 +66,13 @@ describe('rehypeStaticMarkup', () => {
   const embed = rehypeStaticMarkup();
 
   it("embeds a highlighted block's code as the markup it renders to", () => {
-    const tree = highlighter.highlightToHast('const a = 1;', 'js');
-    const [pre] = tree.children;
+    const pre = highlighter.highlightToHast('const a = 1;', 'js');
 
-    embed(tree);
+    embed({ type: 'root', children: [pre] });
 
     // The <pre> stays as it is, for the code box to render
     assert.equal(pre.tagName, 'pre');
-    assert.match(pre.properties.class, /^shiki /);
+    assert.deepStrictEqual(pre.properties.className, ['highlights']);
 
     const [code] = pre.children;
 
@@ -81,9 +81,18 @@ describe('rehypeStaticMarkup', () => {
     assert.equal(code.children.length, 0);
     assert.match(
       innerHTML(code),
-      /^<span class="line"><span style="color:#[0-9A-F]+;--shiki-dark:#[0-9A-F]+">const<\/span>/i
+      /^<span class="line"><span style="color: light-dark\(#[0-9A-F]+, #[0-9A-F]+\)">const ?<\/span>/i
     );
     assert.equal(textContent(innerHTML(code)), 'const a = 1;');
+  });
+
+  it('labels a block with the display name of its language', () => {
+    const pre = highlighter.highlightToHast('const a = 1;', 'js');
+
+    pre.properties.className.push('language-js');
+    embed({ type: 'root', children: [pre] });
+
+    assert.equal(pre.properties.language, 'JavaScript');
   });
 
   it('leaves code that was not highlighted as it is', () => {
@@ -121,7 +130,7 @@ describe('embedHighlightedTypes', () => {
 
     assert.equal(element.type, 'mdxJsxTextElement');
     assert.equal(element.name, 'code');
-    assert.match(attribute(element, 'className'), /^shiki .* type$/);
+    assert.match(attribute(element, 'className'), /^highlights type$/);
 
     const html = innerHTML(element);
 
@@ -133,25 +142,16 @@ describe('embedHighlightedTypes', () => {
   it('highlights the same type once for each highlighter', async () => {
     let calls = 0;
 
-    // The highlighter, counting what its Shiki instance highlights
     const counting = {
-      resolveLanguage: highlighter.resolveLanguage,
-      get shiki() {
-        const { shiki } = highlighter;
+      highlightToHast: (...args) => {
+        calls++;
 
-        return {
-          ...shiki,
-          codeToHast: (...args) => {
-            calls++;
-
-            return shiki.codeToHast(...args);
-          },
-        };
+        return highlighter.highlightToHast(...args);
       },
     };
 
     const themed = await createHighlighter({
-      themes: { light: 'github-light', dark: 'github-dark' },
+      themes: { dark: githubDark },
     });
 
     let current = counting;

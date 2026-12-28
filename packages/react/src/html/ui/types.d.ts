@@ -32,7 +32,6 @@ declare module '#theme/config' {
   export const editURL: string;
   export const pages: Array<[string, string]>;
   export const chunks: Record<string, ChunkGroup>;
-  export const languageDisplayNameMap: Map<string[], string>;
   export const remoteConfigUrl: string;
   export const server: boolean;
 }

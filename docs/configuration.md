@@ -318,50 +318,43 @@ notes.
 
 ### Code highlighting
 
-`jsx-ast` highlights code with the `@doc-kit/core/plugins/shiki/rehype.mjs`
-plugin, which runs [Shiki](https://shiki.style/) with every language Shiki
-bundles, loading each one the first time code uses it. Code in a language it
-doesn't know is shown as plain text.
+`jsx-ast` highlights code with the
+`@doc-kit/core/plugins/highlight/rehype.mjs` plugin, which runs
+[Highlights](https://diffs.com/docs#highlights) with every language it bundles.
+Code in a language it doesn't know is shown as plain text, as is all code on
+big-endian platforms.
 
 To configure it, list it with options in `jsx-ast.markdown.rehypePlugins`.
 Since `jsx-ast` already has the plugin, your options merge into it rather
-than adding a second highlighter. With pnpm, add `@doc-kit/core` to your
-dependencies so that your configuration file can resolve it.
+than adding a second highlighter. With pnpm, add `@doc-kit/core`, and
+`@pierre/highlights` if you import from it, to your dependencies so that your
+configuration file can resolve them.
 
-- `langs` {Array} More languages: grammars, or modules default-exporting a
-  grammar or a list of them.
-- `langAlias` {Object} More names for languages, such as `{ conf: 'ini' }`. An
-  alias leads to the language it names, or on to the one that language is an
-  alias of. By default, JavaScript (`javascript`, `js`, `mjs`, `cjs`) is
-  highlighted with TypeScript's grammar, and C++ (`cpp`, `c++`) with C's, as
-  every grammar takes its own memory on each thread. Aliases take precedence:
-  `{ cpp: 'cpp', 'c++': 'cpp' }` highlights C++ with its own grammar, and a
-  grammar in `langs` for one of these languages needs an alias to it.
-- `themes` {Object} The themes code is shown in. **Default:**
-  `github-light-default` and a higher-contrast `nord`. If you set only
-  one, code is always shown in it.
-  - `light` {string|Object} The light theme: the name of a theme Shiki
-    bundles, a module default-exporting a theme, or a theme.
-  - `dark` {string|Object} The dark theme, in the same forms.
-- `transformers` {Array} Modules default-exporting
-  [Shiki transformers](https://shiki.style/guide/transformers), or lists of
-  them. They see the language code is highlighted as (`options.lang`), such as
-  `typescript` for `mjs`.
-
-The modules in these options are paths relative to the working directory, or
-URLs, such as the ones `import.meta.resolve()` returns:
+- `langs` {Array} More languages: lexers built with `@pierre/wat-tools`, or
+  ones Highlights bundles, under other names.
+- `themes` {Object} The themes code is shown in: ones Highlights bundles, or
+  others in the format of
+  [Zed's themes](https://zed.dev/docs/extensions/themes). **Default:**
+  GitHub Light Default and a higher-contrast Nord. If you set only one, code
+  is always shown in it.
+  - `light` {Object} The light theme.
+  - `dark` {Object} The dark theme.
 
 ```mjs displayName="doc-kit.config.mjs"
+import ini from '@pierre/highlights/langs/ini';
+import githubDark from '@pierre/highlights/themes/github-dark';
+import githubLight from '@pierre/highlights/themes/github-light';
+
 export default {
   'jsx-ast': {
     markdown: {
       rehypePlugins: [
         [
-          '@doc-kit/core/plugins/shiki/rehype.mjs',
+          '@doc-kit/core/plugins/highlight/rehype.mjs',
           {
-            langAlias: { conf: 'ini' },
-            themes: { light: 'github-light', dark: 'github-dark' },
-            transformers: [import.meta.resolve('./shiki-transformers.mjs')],
+            // Highlight `conf` code blocks as INI
+            langs: [{ ...ini, aliases: { conf: ini.aliases.ini } }],
+            themes: { light: githubLight, dark: githubDark },
           },
         ],
       ],

@@ -482,7 +482,7 @@ export default {
     rehypePlugins: [
       ['remark-rehype', { allowDangerousHtml: true }],
       '...',
-      '@doc-kit/core/plugins/shiki/rehype.mjs',
+      '@doc-kit/core/plugins/highlight/rehype.mjs',
       ['rehype-stringify', { allowDangerousHtml: true }],
     ],
   },
@@ -531,14 +531,15 @@ needs `remark-rehype` and `rehype-stringify` installed).
 
 ### Highlighting code
 
-The Shiki plugin, `@doc-kit/core/plugins/shiki/rehype.mjs`, highlights code
-blocks in every language Shiki bundles; its options are described in
+The highlighting plugin, `@doc-kit/core/plugins/highlight/rehype.mjs`,
+highlights code blocks in every language Highlights bundles; its options are
+described in
 [Code highlighting](./configuration.md#code-highlighting). To highlight other
 code the way the pipeline does, `getHighlighter(name)` returns the highlighter
-of a generator's Shiki plugin, and throws when its pipeline has none:
+of a generator's highlighting plugin, and throws when its pipeline has none:
 
 ```mjs displayName="entries-html.mjs"
-import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
+import { getHighlighter } from '@doc-kit/core/plugins/highlight/highlighter.mjs';
 
 // In `generate` or `processChunk`
 const highlighter = getHighlighter('entries-html');
@@ -546,17 +547,13 @@ const highlighter = getHighlighter('entries-html');
 const html = highlighter.highlightToHtml('const answer = 42;', 'js');
 ```
 
-- `highlightToHtml` {Function} `highlightToHtml(code, lang[, meta])` returns
-  the inner HTML of the highlighted `<code>` element.
-- `highlightToHast` {Function} `highlightToHast(code, lang[, meta])` returns
-  the highlighted code as a HAST tree.
+- `highlightToHtml` {Function} `highlightToHtml(code, lang)` returns the inner
+  HTML of the highlighted `<code>` element.
+- `highlightToHast` {Function} `highlightToHast(code, lang[, links])`
+  returns the highlighted `<pre>` element. `links` are the links in the code:
+  `{ start, end, href }` objects, with offsets in it.
 - `resolveLanguage` {Function} `resolveLanguage(lang)` returns the language
-  to highlight `lang` as, which may not be `lang` (`typescript` for `mjs`), or
-  `'text'` when Shiki doesn't know it. It registers a
-  bundled language the first time, so pass a language through it before using
-  `shiki` directly.
-- `shiki` {Object} The Shiki instance.
-- `langs` {Array} The languages it highlights.
+  to highlight `lang` as, or `'text'` when it isn't a known one.
 
 ## Typing a generator
 

@@ -1,4 +1,4 @@
-import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
+import { getHighlighter } from '@doc-kit/core/plugins/highlight/highlighter.mjs';
 
 import { AST_NODE_TYPES } from './constants.mjs';
 import { generate, processChunk } from './generate.mjs';
@@ -52,7 +52,7 @@ export default {
       './plugins/raw.mjs',
       // The configured rehype plugins run before code blocks are highlighted
       '...',
-      '@doc-kit/core/plugins/shiki/rehype.mjs',
+      '@doc-kit/core/plugins/highlight/rehype.mjs',
       // Highlighted code reaches the pages as the markup it renders to
       './plugins/static-markup.mjs',
       './plugins/transformer.mjs',

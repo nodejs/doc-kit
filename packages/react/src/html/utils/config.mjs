@@ -1,4 +1,3 @@
-import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 import {
@@ -136,24 +135,6 @@ export function buildDocumentationIndex(input) {
 }
 
 /**
- * Pre-compute Shiki language display name map entries.
- *
- * @returns {Array<[string[], string]>}
- */
-export function buildLanguageDisplayNameMap() {
-  const { langs } = getHighlighter('jsx-ast');
-
-  return [
-    ...new Map(
-      langs.map(({ name, aliases = [], displayName }) => [
-        name,
-        [[...aliases, name], displayName],
-      ])
-    ).values(),
-  ];
-}
-
-/**
  * Generates the JavaScript source code for the `#theme/config` virtual module.
  *
  * This module exposes web configuration and pre-computed build-time data as
@@ -212,23 +193,16 @@ export default function createConfigSource(input, server = false) {
     server,
   };
 
-  const lines = Object.entries(exports).map(
-    ([k, v]) => `export const ${k} = ${JSON.stringify(v)};`
-  );
-
-  lines.push(
-    `export const languageDisplayNameMap = new Map(${JSON.stringify(buildLanguageDisplayNameMap())});`
-  );
-
-  return lines.join('\n');
+  return Object.entries(exports)
+    .map(([k, v]) => `export const ${k} = ${JSON.stringify(v)};`)
+    .join('\n');
 }
 
 /**
  * Creates the virtual imports for one bundle target.
  *
- * Only the thread bundling the site needs this module: it loads Shiki (see
- * `buildLanguageDisplayNameMap`) and a Markdown processor of its own, which
- * the threads rendering pages have no use for.
+ * Only the thread bundling the site needs this module: it loads a Markdown
+ * processor of its own, which the threads rendering pages have no use for.
  *
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} datas - Per-page metadata
  * @param {Record<string, string>} virtualImports

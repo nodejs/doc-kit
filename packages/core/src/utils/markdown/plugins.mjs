@@ -214,7 +214,7 @@ export const loadMarkdownPlugins = async (generator, markdown = {}) => {
   const configured = {};
   const own = {};
 
-  // The lists import at once, so a slow plugin (Shiki) doesn't hold the rest
+  // The lists import at once, so a slow plugin doesn't hold the rest
   const loading = PLUGIN_LISTS.map(async list => {
     const entries = pipeline[list]?.map(entry =>
       entry === CONFIGURED_PARSER ? (markdown.parser ?? pipeline.parser) : entry

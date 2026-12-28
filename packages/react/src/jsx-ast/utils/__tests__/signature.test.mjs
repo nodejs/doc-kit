@@ -10,14 +10,14 @@ import {
 } from '../signature.mjs';
 
 /**
- * Loads the Shiki plugin of `jsx-ast`, which highlights signatures.
+ * Loads the highlighting plugin of `jsx-ast`, which highlights signatures.
  */
-const loadShiki = () =>
+const loadHighlighter = () =>
   loadMarkdownPlugins({
     name: 'jsx-ast',
     markdown: {
       rehypePlugins: [
-        import.meta.resolve('@doc-kit/core/plugins/shiki/rehype.mjs'),
+        import.meta.resolve('@doc-kit/core/plugins/highlight/rehype.mjs'),
       ],
     },
   });
@@ -267,7 +267,7 @@ describe('generateSignature', () => {
 
 describe('createSignatureCodeBlock', () => {
   it('highlights the signature, its code embedded as markup', async () => {
-    await loadShiki();
+    await loadHighlighter();
 
     const block = createSignatureCodeBlock('fn', {
       params: [{ name: 'a' }],
@@ -279,7 +279,7 @@ describe('createSignatureCodeBlock', () => {
     const [pre] = block.children;
     const [code] = pre.children;
 
-    assert.match(pre.properties.class, /^shiki /);
+    assert.deepStrictEqual(pre.properties.className, ['highlights']);
     assert.equal(code.type, 'mdxJsxFlowElement');
     assert.ok(
       code.attributes.some(({ name }) => name === 'dangerouslySetInnerHTML')
@@ -311,7 +311,7 @@ describe('insertSignatureCodeBlock', () => {
   });
 
   it('marks the listed parameters that are optional in the heading', async () => {
-    await loadShiki();
+    await loadHighlighter();
 
     const item = name => ({
       type: 'listItem',

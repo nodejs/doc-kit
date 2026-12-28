@@ -1,5 +1,4 @@
 @import '@node-core/ui-components/styles/index.css';
-@import '@node-core/rehype-shiki/index.css';
 
 /* Fonts (core faces are preloaded; auxiliary subsets load on demand) */
 @font-face {
@@ -231,7 +230,7 @@ main {
       text-decoration: underline dotted;
 
       span {
-        /* Override Shiki's inline light color and rehype-shiki's !important dark color. */
+        /* Override the inline color. */
         color: inherit !important;
       }
 
@@ -240,4 +239,10 @@ main {
       }
     }
   }
+}
+
+/* Highlighted code follows `color-scheme` in its colors, but not in its fonts */
+[data-theme='dark'] span[style*='--hls-dark-font'] {
+  font-style: var(--hls-dark-font-style) !important;
+  font-weight: var(--hls-dark-font-weight) !important;
 }

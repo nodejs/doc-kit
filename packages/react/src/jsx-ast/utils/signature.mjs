@@ -1,4 +1,4 @@
-import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
+import { getHighlighter } from '@doc-kit/core/plugins/highlight/highlighter.mjs';
 import { isStronglyTypedList } from '@doc-kit/core/utils/queries/utils.mjs';
 import { parseListItem } from '@doc-kit/core/utils/signature/parseList.mjs';
 import parseSignature from '@doc-kit/core/utils/signature/parseSignature.mjs';
@@ -59,7 +59,7 @@ export const generateSignature = (
 };
 
 /**
- * Creates a syntax-highlighted code block for a signature using rehype-shiki.
+ * Creates a syntax-highlighted code block for a signature.
  *
  * @param {string} functionName - The function name to display.
  * @param {import('@doc-kit/core/utils/signature/types').MethodSignature} signature - Signature object with parameter and return type info.
