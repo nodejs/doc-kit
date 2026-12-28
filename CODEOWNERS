@@ -1,1 +1,3 @@
 * @nodejs/doc-kit
+CODEOWNERS @nodejs/web-admins
+.github/workflows @nodejs/web-infra
