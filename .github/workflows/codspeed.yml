@@ -9,16 +9,17 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Runs on main are the baselines pull requests compare against
+  # Every commit on main gets its run, as those are the baselines pull requests
+  # compare against
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  # A pull request runs the targets its changes can affect, and CodSpeed
-  # reports the others from the base's run
+  # Only the targets the changes can affect run, and CodSpeed reports the
+  # others from the baseline
   plan:
     name: Plan
     runs-on: ubuntu-latest
@@ -30,29 +31,28 @@ jobs:
         with:
           use-version-file: true
           pnpm: true
-          # A pull request's merge commit and its base
+          # The commit, and the one before it or the pull request's base
           fetch-depth: 2
 
       - name: Find affected targets
         id: affected
         env:
-          SINCE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+          SINCE: ${{ github.event_name != 'workflow_dispatch' && 'HEAD^1' || '' }}
         run: echo "targets=$(node bench/affected.mjs $SINCE)" >> "$GITHUB_OUTPUT"
 
+  # Walltime includes the system calls that CPU simulation leaves out. The
+  # targets and modes share a job, as it runs on CodSpeed's bare-metal machines,
+  # which are billed by the minute: less setup is worth slightly more noise.
   benchmarks:
-    name: ${{ matrix.target }} (${{ matrix.mode }})
+    name: Benchmarks
     needs: plan
     if: needs.plan.outputs.targets != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Results are only comparable between runs on the same machine
+    runs-on: codspeed-macro-x64-ryzen-9950x-ubuntu-24-04
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write # Uploads results to CodSpeed
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ${{ fromJSON(needs.plan.outputs.targets) }}
-        mode: [simulation, memory]
     steps:
       - name: Setup environment
         uses: nodejs/web-team/actions/setup-environment@4c0b18db11a8357664683d70ef1f27af08ecc766
@@ -60,10 +60,8 @@ jobs:
           use-version-file: true
           pnpm: true
 
-      # Valgrind can't reserve the address space V8 guards WebAssembly memory
-      # with, so bounds are checked inline instead
       - name: Run benchmarks
         uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
         with:
-          mode: ${{ matrix.mode }}
-          run: node --disable-wasm-trap-handler bench/generate.bench.mjs ${{ matrix.target }}
+          mode: walltime,memory
+          run: node bench/generate.bench.mjs ${{ join(fromJSON(needs.plan.outputs.targets), ' ') }}
