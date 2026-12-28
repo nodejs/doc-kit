@@ -180,9 +180,9 @@ export const createViteConfig = ({
             ),
             'react-dom': resolveFromPackage('preact/compat'),
             react: resolveFromPackage('preact/compat'),
-            // `preact/jsx-dev-runtime` has no directory of its own
+            // Separated into two aliases due to how preact
+            // defines this export
             'preact/jsx-dev-runtime': resolveFromPackage('preact/jsx-runtime'),
-            // The package directory, so that `preact/*` subpaths resolve too
             preact: dirname(resolveFromPackage('preact/package.json')),
             ...resolveThemeAliases(webConfig.imports, root),
           },
