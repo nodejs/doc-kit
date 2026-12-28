@@ -59,7 +59,7 @@ updates:
       remark:
         patterns:
           - 'remark-*'
-          - 'shiki'
+          - '@pierre/highlights'
       rehype:
         patterns:
           - 'rehype-*'

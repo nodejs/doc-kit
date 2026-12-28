@@ -353,7 +353,7 @@ replace that part; the aliases you leave out keep their defaults.
 | `#theme/Sidebar`    | `SideBar`: the page links and the version selector                        | `metadata`                                            |
 | `#theme/Metabar`    | `MetaBar`: the table of contents, reading time, and "Edit this page" link | `metadata`, `headings`, `readingTime`                 |
 | `#theme/Footer`     | `NoOp`: nothing                                                           | none                                                  |
-| `#theme/CodeBox`    | `CodeBox`: a code block, with its copy button                             | `className`, `style`, `children`                      |
+| `#theme/CodeBox`    | `CodeBox`: a code block, with its copy button                             | `className`, `style`, `language`, `children`          |
 | `#theme/CodeTabs`   | `CodeTabs`: consecutive code blocks, as tabs                              | `languages`, `displayNames`, `defaultTab`, `children` |
 
 ```js displayName="doc-kit.config.mjs"
@@ -490,16 +490,15 @@ the bundle:
 import { project, repository, editURL } from '#theme/config';
 ```
 
-| Export                   | Value                                                                                                                                               |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                | The documented version as a semver object: `version.version` is `'22.11.0'`, `version.major` is `22`.                                               |
-| `versions`               | The version selector's entries, `{ url, label, major }`, with `{path}` left in `url`.                                                               |
-| `editURL`                | `editURL` with everything but `{path}` filled in, or `undefined`.                                                                                   |
-| `pages`                  | `[name, path]` pairs for every module page, in the default sidebar's order.                                                                         |
-| `documentationIndex`     | What `<DocumentationIndex />` lists: `{ api, path, name, index, description }` for every module page but `index`. `index` is the stability, if any. |
-| `chunks`                 | Each split module's section pages, by the module's path: `{ label, items }`, nested by heading depth. Empty without section pages.                  |
-| `languageDisplayNameMap` | A `Map` from arrays of a language's names and aliases to its display name, for code block labels.                                                   |
-| `server`                 | `true` in the server build, `false` in the browser.                                                                                                 |
+| Export               | Value                                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`            | The documented version as a semver object: `version.version` is `'22.11.0'`, `version.major` is `22`.                                               |
+| `versions`           | The version selector's entries, `{ url, label, major }`, with `{path}` left in `url`.                                                               |
+| `editURL`            | `editURL` with everything but `{path}` filled in, or `undefined`.                                                                                   |
+| `pages`              | `[name, path]` pairs for every module page, in the default sidebar's order.                                                                         |
+| `documentationIndex` | What `<DocumentationIndex />` lists: `{ api, path, name, index, description }` for every module page but `index`. `index` is the stability, if any. |
+| `chunks`             | Each split module's section pages, by the module's path: `{ label, items }`, nested by heading depth. Empty without section pages.                  |
+| `server`             | `true` in the server build, `false` in the browser.                                                                                                 |
 
 Every other option of the `html` section is exported under its own name too,
 including the global options it inherits, such as `project`, `repository`,

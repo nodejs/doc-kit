@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { toHtml } from 'hast-util-to-html';
 import { toString } from 'hast-util-to-string';
 
-import { createHighlighter } from '#plugins/shiki/highlighter.mjs';
+import { createHighlighter } from '#plugins/highlight/highlighter.mjs';
 
 import { typeAnnotationToHast } from '../hast.mjs';
 import { createTypeAnnotationHandler } from '../highlighter.mjs';
@@ -68,7 +68,7 @@ describe('typeAnnotationToHast', () => {
 });
 
 describe('typeAnnotationToHighlightedHast', () => {
-  it('produces one inline <code> with shiki tokens and embedded links', () => {
+  it('produces one inline <code> with highlighted tokens and embedded links', () => {
     const node = makeNode('Promise<string>', {
       typescript: true,
       links: [{ start: 0, end: 7, text: 'Promise', href: 'mdn.io/promise' }],
@@ -77,8 +77,8 @@ describe('typeAnnotationToHighlightedHast', () => {
     const element = typeAnnotationToHighlightedHast(state, node);
 
     assert.equal(element.tagName, 'code');
-    assert.ok(element.properties.class.includes('type'));
-    assert.ok(element.properties.class.includes('shiki'));
+    assert.ok(element.properties.className.includes('type'));
+    assert.ok(element.properties.className.includes('highlights'));
 
     const html = toHtml(element);
 
@@ -100,7 +100,7 @@ describe('typeAnnotationToHighlightedHast', () => {
 
     const html = toHtml(typeAnnotationToHighlightedHast(state, node));
 
-    // Shiki tokenizes `vm`, `.`, `Module` separately; the whole range links
+    // `vm`, `.`, `Module` may be separate tokens; the whole range links
     const anchors = html.match(/href="vm.html#class-module"/g);
     assert.ok(anchors.length >= 1);
     assert.match(html.replace(/<[^>]+>/g, ''), /^vm\.Module$/);
@@ -122,11 +122,18 @@ describe('typeAnnotationToHighlightedHast', () => {
       makeNode(value, { links })
     );
 
-    assert.match(toHtml(asTypeScript), /<span style="color:/);
-    assert.doesNotMatch(toHtml(asDisplayName), /<span style="color:/);
+    // Plain text is all of one color
+    const getColors = element =>
+      new Set(toHtml(element).match(/light-dark\([^)]+\)/g));
+
+    assert.ok(getColors(asTypeScript).size > 1);
+    assert.equal(getColors(asDisplayName).size, 1);
 
     // Still one highlighted <code> with the whole name linked
-    assert.match(toHtml(asDisplayName), /^<code[^>]*class="[^"]*shiki[^"]*/);
+    assert.match(
+      toHtml(asDisplayName),
+      /^<code[^>]*class="[^"]*highlights[^"]*/
+    );
     assert.match(toHtml(asDisplayName), /<a href="http2.html#headers"/);
     assert.equal(toString(asDisplayName), value);
   });

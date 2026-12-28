@@ -20,9 +20,9 @@ const preserveCodeMeta = () => tree => {
 };
 
 /**
- * Restores fenced code metadata so the Shiki plugin can read displayName, and
- * gives code without a language the language `text`: the plugin leaves it out of
- * the tabs it makes of adjacent code blocks.
+ * Restores fenced code metadata so the highlighting plugin can read
+ * displayName, and gives code without a language the language `text`: the plugin
+ * leaves it out of the tabs it makes of adjacent code blocks.
  */
 const restoreCodeMeta = () => tree => {
   visit(tree, 'element', (node, _, parent) => {

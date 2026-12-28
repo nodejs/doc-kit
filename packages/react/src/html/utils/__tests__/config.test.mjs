@@ -1,38 +1,8 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { describe, it, mock } from 'node:test';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { describe, it } from 'node:test';
 
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
-import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
 import { SemVer } from 'semver';
-
-// The languages Shiki bundles, as `@doc-kit/core` imports them
-const core = createRequire(
-  fileURLToPath(import.meta.resolve('@doc-kit/core/package.json'))
-);
-
-// `mock.module` resolves its specifier as a module URL, so the path
-// `core.resolve` returns needs converting (an absolute one, on Windows)
-mock.module(pathToFileURL(core.resolve('shiki/langs')).href, {
-  exports: {
-    bundledLanguagesInfo: [
-      { id: 'javascript', name: 'JavaScript', aliases: ['js'] },
-      { id: 'typescript', name: 'TypeScript', aliases: ['ts'] },
-      { id: 'python', name: 'Python' },
-    ],
-  },
-});
-
-// The site's code is highlighted by the Shiki plugin of `jsx-ast`
-await loadMarkdownPlugins({
-  name: 'jsx-ast',
-  markdown: {
-    rehypePlugins: [
-      import.meta.resolve('@doc-kit/core/plugins/shiki/rehype.mjs'),
-    ],
-  },
-});
 
 const {
   default: createConfigSource,
@@ -40,7 +10,6 @@ const {
   buildPageList,
   buildChunkGroups,
   buildDocumentationIndex,
-  buildLanguageDisplayNameMap,
 } = await import('../config.mjs');
 
 const config = await setConfig({
@@ -51,9 +20,8 @@ const config = await setConfig({
   ],
 });
 
-// Loading the real `html` generator would pull in the full rendering stack
-// (which the `shiki/langs` mock above cannot satisfy), so its resolved
-// configuration is stubbed in directly.
+// Loading the real `html` generator would pull in the full rendering stack, so
+// its resolved configuration is stubbed in directly.
 config.html = {
   ...config.global,
   title: 'Node.js',
@@ -321,33 +289,5 @@ describe('createConfigSource', () => {
 
     assert.match(source, /export const pages = \[\["File System","\/fs"\]\];/);
     assert.match(source, /export const chunks = \{"\/fs":/);
-  });
-});
-
-describe('buildLanguageDisplayNameMap', () => {
-  it('returns entries suitable for constructing a Map', () => {
-    const result = buildLanguageDisplayNameMap();
-
-    // Should have one entry per unique language name
-    assert.equal(result.length, 3);
-
-    const map = new Map(result);
-
-    assert.equal(map.get('JavaScript'), undefined);
-    // Each entry is [[aliases..., name], displayName]
-    // Find the javascript entry
-    const jsEntry = result.find(([keys]) => keys.includes('javascript'));
-    assert.ok(jsEntry);
-    assert.deepStrictEqual(jsEntry[0], ['js', 'javascript']);
-    assert.equal(jsEntry[1], 'JavaScript');
-  });
-
-  it('handles languages without aliases', () => {
-    const result = buildLanguageDisplayNameMap();
-
-    const pyEntry = result.find(([keys]) => keys.includes('python'));
-    assert.ok(pyEntry);
-    assert.deepStrictEqual(pyEntry[0], ['python']);
-    assert.equal(pyEntry[1], 'Python');
   });
 });
