@@ -4,7 +4,7 @@ import logger from '#logger/index.mjs';
  * Test generator that reports the log level seen inside the worker, so the
  * propagation of the level across the thread boundary can be asserted.
  *
- * @type {GeneratorMetadata<unknown, number[]>}
+ * @type {GeneratorMetadata<Generate<unknown, unknown[]>>}
  */
 export default {
   name: 'log-level-reporter',

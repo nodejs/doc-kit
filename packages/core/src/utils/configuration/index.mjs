@@ -1,10 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { isMainThread } from 'node:worker_threads';
 
 import { cosmiconfig } from 'cosmiconfig';
-import { coerce } from 'semver';
 
 import {
   loadGenerators,
@@ -12,7 +9,6 @@ import {
 } from '#generators/loader.mjs';
 import logger from '#logger/index.mjs';
 import { parseChangelog, parseIndex } from '#parsers/markdown.mjs';
-import { DEFAULT_MAX_THREADS } from '#threading/constants.mjs';
 import { enforceArray } from '#utils/array.mjs';
 import { leftHandAssign } from '#utils/generators.mjs';
 import { resolveSpecifier } from '#utils/loaders.mjs';
@@ -22,82 +18,25 @@ import {
 } from '#utils/markdown/constants.mjs';
 import { resolveMarkdown } from '#utils/markdown/plugins.mjs';
 import { deepMerge } from '#utils/misc.mjs';
+import { InputError } from '#utils/validation.mjs';
 
-import { DEFAULT_CHUNK_SIZE, DEFAULT_OUTPUT_DIRECTORY } from './constants.mjs';
-
-const configExplorer = cosmiconfig('doc-kit');
-
-/**
- * The name of the project being documented, from the manifest in the working
- * directory. Generators use it for titles, logos, and templated text.
- *
- * @returns {string | undefined}
- */
-const detectProject = () => {
-  try {
-    return JSON.parse(readFileSync('package.json', 'utf8')).name;
-  } catch {
-    return undefined;
-  }
-};
+import { validateConfiguration, validateRun } from './validation.mjs';
 
 /**
- * Gets the default configuration for the loaded generators
- *
- * @param {Map<string, GeneratorMetadata>} generators - Loaded generators
- * @param {Partial<import('./types').Configuration>} config - The user configuration
- */
-export const getDefaultConfig = (generators, config) =>
-  [...generators.values()].reduce(
-    (acc, { name, defaultConfiguration = {} }) => {
-      acc[name] =
-        typeof defaultConfiguration === 'function'
-          ? defaultConfiguration(config)
-          : defaultConfiguration;
-
-      return acc;
-    },
-    /** @type {import('./types').Configuration} */ ({
-      global: {
-        project: detectProject() ?? 'API Docs',
-        version: process.version,
-        minify: false,
-        output: DEFAULT_OUTPUT_DIRECTORY,
-        ref: 'HEAD',
-        // Without release history there is nothing to build a version picker
-        // from, so generators render single-version output.
-        changelog: [],
-        pathsToCopy: ['assets', 'public', 'static'],
-        markdown: { remarkPlugins: [], rehypePlugins: [], recmaPlugins: [] },
-      },
-
-      // The number of wasm memory instances is severely limited on
-      // riscv64 with sv39. Running multiple generators that use wasm in
-      // parallel could cause failures to allocate new wasm instance.
-      // See also https://github.com/nodejs/node/pull/60591
-      threads:
-        process.arch === 'riscv64'
-          ? 1
-          : Math.min(availableParallelism(), DEFAULT_MAX_THREADS),
-      chunkSize: DEFAULT_CHUNK_SIZE,
-      experimentalIncremental: false,
-    })
-  );
-
-/**
- * Resolves the Markdown plugins of a configuration (in `global`, and each
- * generator's section) from the file declaring them.
+ * Validates a configuration, and resolves its Markdown plugins (in `global`,
+ * and each generator's section) from the file declaring them.
  *
  * @param {Partial<import('./types').Configuration>} config - The configuration
  * @param {string} filePath - The file declaring it
  * @returns {Partial<import('./types').Configuration>}
  */
-const resolveMarkdownPlugins = (config, filePath) =>
-  Object.fromEntries(
+const readConfig = (config, filePath) => {
+  validateConfiguration(config, `configuration in ${filePath}`);
+
+  return Object.fromEntries(
     Object.entries(config).map(([name, value]) => {
       if (value?.markdown) {
-        const label = `${name}.markdown`;
-        const markdown = resolveMarkdown(value.markdown, label, filePath);
+        const markdown = resolveMarkdown(value.markdown, filePath);
 
         return [name, { ...value, markdown }];
       }
@@ -105,6 +44,7 @@ const resolveMarkdownPlugins = (config, filePath) =>
       return [name, value];
     })
   );
+};
 
 /**
  * Loads an explicit configuration file or searches for one using cosmiconfig.
@@ -113,17 +53,20 @@ const resolveMarkdownPlugins = (config, filePath) =>
  * @returns {Promise<Partial<import('./types').Configuration>>} The loaded configuration object, or an empty object if none is found
  */
 export const loadConfigFile = async filePath => {
+  // Created here, as it reads the working directory's `package.json`
+  const explorer = cosmiconfig('doc-kit');
   const result = filePath
-    ? await configExplorer.load(filePath)
-    : await configExplorer.search();
+    ? await explorer.load(filePath)
+    : await explorer.search();
 
   if (!result) {
     return {};
   }
 
-  let { extends: presets, ...config } = result.config ?? {};
-
-  config = resolveMarkdownPlugins(config, result.filepath);
+  let { extends: presets, ...config } = readConfig(
+    result.config ?? {},
+    result.filepath
+  );
 
   for (const preset of enforceArray(presets ?? []).toReversed()) {
     const url = resolveSpecifier(preset, result.filepath);
@@ -131,7 +74,7 @@ export const loadConfigFile = async filePath => {
 
     // A preset's Markdown plugins resolve from the preset
     config = deepMerge(
-      resolveMarkdownPlugins(module.default ?? module, fileURLToPath(url)),
+      readConfig(module.default ?? module, fileURLToPath(url)),
       config
     );
   }
@@ -185,25 +128,11 @@ const configureMarkdown = (generator, markdown = {}, global) => {
 };
 
 /**
- * Transforms configuration values that need async processing or coercion.
- * Only processes values that haven't been transformed yet (strings for changelog/index, non-coerced versions).
+ * Loads the documents a section gives the path or URL of, in place.
  *
- * @param {import('./types').GlobalConfiguration} value
- * @returns {Promise<import('./types').GlobalConfiguration>}
+ * @param {import('./types').GlobalConfiguration} value - The section
  */
-const transformConfig = async value => {
-  // Only coerce if it's a string (not already coerced). Prerelease tags are
-  // kept, so an alpha's docs name the alpha (`27.0.0-alpha.0.3.0`).
-  if (value.version && typeof value.version === 'string') {
-    value.version = coerce(value.version, { includePrerelease: true });
-  }
-
-  for (const patterns of ['input', 'ignore']) {
-    if (value[patterns]) {
-      value[patterns] = enforceArray(value[patterns]);
-    }
-  }
-
+const loadDocuments = async value => {
   // Only parse if it's not already parsed
   if (value.changelog && !Array.isArray(value.changelog)) {
     value.changelog = await parseChangelog(value.changelog);
@@ -213,25 +142,6 @@ const transformConfig = async value => {
   if (value.index && !Array.isArray(value.index)) {
     value.index = await parseIndex(value.index);
   }
-
-  return value;
-};
-
-/**
- * Reads a whole number, which the command line gives as text, raised to 1
- * when lower
- *
- * @param {'threads' | 'chunkSize'} name - The option
- * @param {number | string} value - Its configured value
- */
-const toCount = (name, value) => {
-  const count = Number(value);
-
-  if (!Number.isInteger(count)) {
-    throw new Error(`\`${name}\` must be a whole number, got "${value}"`);
-  }
-
-  return Math.max(count, 1);
 };
 
 /**
@@ -268,8 +178,8 @@ export const createConfigFromCLIOptions = options => ({
  * @param {import('./types').Configuration} config - The merged configuration
  */
 export const assertRunnableOptions = config => {
-  if (!config.target || !config.global?.input) {
-    throw new Error(
+  if (!config.target?.length || !config.global?.input?.length) {
+    throw new InputError(
       'Both a `target` and an `input` must be provided, either via ' +
         '`--target`/`--input` or a configuration file. ' +
         'Run `doc-kit generate --help` for usage.'
@@ -289,8 +199,9 @@ export const createRunConfiguration = async options => {
   const config = await loadConfigFile(options.configFile);
   config.target &&= enforceArray(config.target);
 
-  // Resolve user configuration first so dynamic defaults can use it
   const cliConfig = createConfigFromCLIOptions(options);
+  validateConfiguration(cliConfig, 'options');
+
   const intermediate = deepMerge(config, cliConfig);
 
   // Resolve shorthand targets into import specifiers, then load the requested
@@ -298,14 +209,12 @@ export const createRunConfiguration = async options => {
   intermediate.target &&= intermediate.target.map(resolveGeneratorSpecifier);
   const generators = await loadGenerators(intermediate.target ?? []);
 
+  // Merged over what it was parsed from, as schemas can leave out the options
+  // they don't know, such as the global ones in a generator's section
   const merged = deepMerge(
-    getDefaultConfig(generators, intermediate),
-    intermediate
+    intermediate,
+    validateRun(intermediate, 'configuration', [...generators.values()])
   );
-
-  // These need to be coerced
-  merged.threads = toCount('threads', merged.threads);
-  merged.chunkSize = toCount('chunkSize', merged.chunkSize);
 
   if (process.arch === 'riscv64' && merged.threads > 1) {
     logger.warn(
@@ -315,16 +224,14 @@ export const createRunConfiguration = async options => {
     );
   }
 
-  // Transform global config if it wasn't already done
-  await transformConfig(merged.global);
+  await loadDocuments(merged.global);
 
   // Now assign to each generator config (they inherit from global)
   await Promise.all(
     [...generators.values()].map(async generator => {
       const value = merged[generator.name];
 
-      // Transform generator-specific overrides
-      await transformConfig(value);
+      await loadDocuments(value);
 
       // A generator's own Markdown plugins add to the global ones. Set even
       // when undefined, so the assignment below doesn't copy the global ones

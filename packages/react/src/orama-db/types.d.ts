@@ -10,7 +10,6 @@ export type OramaDocument = {
 };
 
 export type Generator = GeneratorMetadata<
-  {},
   Generate<Array<MetadataEntry>, Promise<RawData | undefined>>,
   ProcessChunk<Array<OramaDocument>, RawData | undefined>
 >;

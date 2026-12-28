@@ -4,7 +4,7 @@ import { getMarkdownPlugins } from '#utils/markdown/plugins.mjs';
  * Test generator that reports the rehype plugins of its Markdown pipeline as
  * loaded inside the worker, so their loading there can be asserted.
  *
- * @type {GeneratorMetadata<unknown, string[][]>}
+ * @type {GeneratorMetadata<Generate<unknown, unknown[]>>}
  */
 export default {
   name: 'markdown-plugins-reporter',

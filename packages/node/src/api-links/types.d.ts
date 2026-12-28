@@ -5,9 +5,6 @@ export interface ProgramExports {
 }
 
 export type Generator = GeneratorMetadata<
-  {
-    sourceURL: string;
-  },
   Generate<
     Array<import('@doc-kit/core/generators/ast-js/types').JsProgram>,
     Promise<Record<string, string>>

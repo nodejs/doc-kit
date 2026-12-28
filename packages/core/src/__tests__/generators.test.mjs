@@ -31,7 +31,6 @@ const syntheticGenerators = {
   // Root streaming generator (no dependency)
   ast: {
     name: 'ast',
-    hasParallelProcessor: true,
     generate: async () => {
       record('ast');
       return streamOf([{ ast: true }]);
@@ -41,7 +40,6 @@ const syntheticGenerators = {
   metadata: {
     name: 'metadata',
     dependsOn: 'ast',
-    hasParallelProcessor: true,
     generate: async input => {
       record('metadata');
       return streamOf([{ meta: input.length }]);
@@ -68,7 +66,6 @@ const syntheticGenerators = {
   'gen-c': {
     name: 'gen-c',
     dependsOn: 'metadata',
-    hasParallelProcessor: true,
     generate: async () => {
       record('gen-c');
       return streamOf([{ c: true }]);
@@ -113,7 +110,6 @@ const syntheticGenerators = {
   // read the first
   'gated-source': {
     name: 'gated-source',
-    hasParallelProcessor: true,
     generate: async () =>
       (async function* () {
         yield [1];
@@ -136,7 +132,6 @@ const syntheticGenerators = {
   // A source that fails before yielding anything, read as a stream
   'failing-source': {
     name: 'failing-source',
-    hasParallelProcessor: true,
     generate: async () => {
       throw new Error('source failed');
     },
@@ -152,7 +147,6 @@ const syntheticGenerators = {
   // A source of two chunks, and a reader that tells which it got
   'two-chunks': {
     name: 'two-chunks',
-    hasParallelProcessor: true,
     generate: async () =>
       (async function* () {
         yield [1];

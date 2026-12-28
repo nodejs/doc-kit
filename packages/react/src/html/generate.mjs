@@ -9,6 +9,7 @@ import { hashDirectory } from '@doc-kit/core/incremental/hash.mjs';
 import logger from '@doc-kit/core/logger/index.mjs';
 import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
+import { InputError } from '@doc-kit/core/utils/validation.mjs';
 
 import { resolveBundler } from './bundlers/index.mjs';
 import { copyStaticAssets } from './utils/copying.mjs';
@@ -43,6 +44,10 @@ export async function generate(
   { incremental = DISABLED_SECTION } = {}
 ) {
   const config = getConfig('html');
+
+  if (config.useAbsoluteURLs && !config.baseURL) {
+    throw new InputError('`useAbsoluteURLs` needs a `baseURL`');
+  }
 
   const template = await readFile(config.templatePath, 'utf8');
 

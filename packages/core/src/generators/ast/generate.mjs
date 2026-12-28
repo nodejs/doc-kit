@@ -3,6 +3,7 @@ import { relative, sep } from 'node:path/posix';
 
 import { parse as parseYaml } from 'yaml';
 
+import { validateFiles } from '#generators/validation.mjs';
 import { DISABLED_SECTION } from '#incremental/constants.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 import { withExt } from '#utils/file.mjs';
@@ -122,6 +123,11 @@ export async function* generate(
       }
     }
   }
+
+  validateFiles(
+    [...files.keys()],
+    `Markdown input "${config.input.join(', ')}"`
+  );
 
   yield* incremental.reuse([...files.values()], stale => worker.stream(stale), {
     /** @param {[string, string]} file */

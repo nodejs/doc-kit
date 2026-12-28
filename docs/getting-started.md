@@ -36,7 +36,7 @@ it.
 Create `doc-kit.config.mjs` next to your `package.json`:
 
 ```mjs displayName="doc-kit.config.mjs"
-/** @type {import('@doc-kit/core/utils/configuration/types').Configuration} */
+/** @type {import('@doc-kit/core/utils/configuration/types').UserConfiguration} */
 export default {
   target: ['html', 'orama-db'],
 
@@ -85,7 +85,7 @@ configuration that points at a logo component and a stylesheet:
 ```js displayName="doc-kit.config.mjs"
 import { join } from 'node:path';
 
-/** @type {import('@doc-kit/core/utils/configuration/types').Configuration} */
+/** @type {import('@doc-kit/core/utils/configuration/types').UserConfiguration} */
 export default {
   // target and global as above
 

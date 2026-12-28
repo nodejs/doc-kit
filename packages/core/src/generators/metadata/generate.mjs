@@ -1,6 +1,7 @@
 import { DISABLED_SECTION } from '#incremental/constants.mjs';
 import getConfig from '#utils/configuration/index.mjs';
 import { loadFromURL } from '#utils/loaders.mjs';
+import { validateStringRecord } from '#utils/validation.mjs';
 
 /**
  * Process a chunk of API doc files in a worker thread.
@@ -30,7 +31,10 @@ export async function* generate(
   const { metadata: config } = getConfig();
 
   const typeMap = config.typeMap
-    ? JSON.parse(await loadFromURL(config.typeMap))
+    ? validateStringRecord(
+        JSON.parse(await loadFromURL(config.typeMap)),
+        `type map "${config.typeMap}"`
+      )
     : {};
 
   await incremental.salt(() => [typeMap]);

@@ -1,3 +1,5 @@
+import { object, string } from '@doc-kit/core/utils/validation.mjs';
+
 import { generate } from './generate.mjs';
 
 /**
@@ -12,10 +14,10 @@ export default {
 
   dependsOn: '@doc-kit/core/metadata',
 
-  defaultConfiguration: {
-    indexURL: '{baseURL}/',
-    pageURL: '{baseURL}{path}.html',
-  },
+  configuration: object({
+    indexURL: string('{baseURL}/'),
+    pageURL: string('{baseURL}{path}.html'),
+  }),
 
   generate,
 };

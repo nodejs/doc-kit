@@ -78,6 +78,7 @@
     "unist-util-remove": "^4.0.0",
     "unist-util-select": "^6.0.0",
     "unist-util-visit": "^5.2.0",
+    "valibot": "^1.6.0",
     "yaml": "^2.9.1"
   },
   "optionalDependencies": {

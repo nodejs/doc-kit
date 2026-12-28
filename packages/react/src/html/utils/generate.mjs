@@ -13,8 +13,8 @@ import {
  * Normalizes a `components` config entry into the `JSXImportConfig` shape.
  * Accepts either the full descriptor or the `Tag: 'source'` string shorthand.
  *
- * @param {[string, import('../constants.mjs').JSXImportConfig | string]} entry
- * @returns {import('../constants.mjs').JSXImportConfig}
+ * @param {[string, import('../types').JSXImportConfig | string]} entry
+ * @returns {import('../types').JSXImportConfig}
  */
 const normalizeComponent = ([tag, value]) =>
   typeof value === 'string'
@@ -56,7 +56,7 @@ const createImportDeclaration = (importName, source, useDefault = true) => {
 /**
  * Creates an ES Module re-export statement as a string.
  *
- * @param {import('../constants.mjs').JSXImportConfig} component
+ * @param {import('../types').JSXImportConfig} component
  * @returns {string}
  */
 const createExportDeclaration = ({ name, source, isDefaultExport = true }) =>

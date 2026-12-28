@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 
+import { validateNonEmptyString } from '@doc-kit/core/utils/validation.mjs';
 import { slug } from 'github-slugger';
 import { KindRouter, PageKind, ReflectionKind } from 'typedoc';
 
@@ -133,7 +134,14 @@ export class DocKitRouter extends KindRouter {
     const url = this.getDefaultUrl(reflection);
     const adapt = this.application.options.getValue('docKitUrlAdapter');
 
-    return adapt ? adapt(url, reflection) : url;
+    if (!adapt) {
+      return url;
+    }
+
+    return validateNonEmptyString(
+      adapt(url, reflection),
+      `URL from \`docKitUrlAdapter\` for "${url}"`
+    );
   }
 
   /** @param {import('typedoc').Reflection} target */

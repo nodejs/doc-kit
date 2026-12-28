@@ -76,7 +76,7 @@ const createGenerator = () => {
     }
 
     const generator = generators.get(specifier);
-    const { name, generate, hasParallelProcessor, streamsInput } = generator;
+    const { name, generate, processChunk, streamsInput } = generator;
 
     const dependsOn = inputOf.get(specifier);
 
@@ -87,7 +87,7 @@ const createGenerator = () => {
 
     generatorsLogger.debug(`Scheduling "${name}"`, {
       dependsOn: dependsOn || 'none',
-      streaming: hasParallelProcessor,
+      parallel: Boolean(processChunk),
     });
 
     // Schedule the generator
@@ -106,7 +106,7 @@ const createGenerator = () => {
         await loadMarkdownPlugins(generator, configuration[name]?.markdown);
 
         // Create parallel worker for streaming generators
-        const worker = hasParallelProcessor
+        const worker = processChunk
           ? createParallelWorker(specifier, generator, pool, configuration)
           : Promise.resolve(null);
 

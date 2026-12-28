@@ -1,11 +1,9 @@
 import type { MetadataEntry } from '@doc-kit/core/generators/metadata/types';
+import type { InferOutput } from 'valibot';
 
-export type Configuration = {
-  // Headings deeper than this never start a chunk of their own
-  maxDepth: number;
-  // Modules (by `api` name) that are never split
-  exclude: Array<string>;
-};
+export type Configuration = InferOutput<
+  typeof import('./index.mjs').default.configuration
+>;
 
 /**
  * A group of consecutive metadata entries that become one chunk page, headed
@@ -23,7 +21,6 @@ export type Chunk = {
 };
 
 export type Generator = GeneratorMetadata<
-  Configuration,
   Generate<
     AsyncIterable<Array<MetadataEntry>>,
     AsyncGenerator<Array<MetadataEntry>>

@@ -1,4 +1,6 @@
-import llmsTxt from '../llms-txt/index.mjs';
+import { object, string } from '@doc-kit/core/utils/validation.mjs';
+
+import { PAGE_URL } from '../llms-txt/constants.mjs';
 import { generate, processChunk } from './generate.mjs';
 
 /**
@@ -15,9 +17,9 @@ export default {
 
   dependsOn: '@doc-kit/core/metadata',
 
-  defaultConfiguration: {
-    pageURL: llmsTxt.defaultConfiguration.pageURL,
-  },
+  configuration: object({
+    pageURL: string(PAGE_URL),
+  }),
 
   markdown: {
     // Pages are serialised back to Markdown, type annotations included
@@ -28,8 +30,6 @@ export default {
       '...',
     ],
   },
-
-  hasParallelProcessor: true,
 
   generate,
   processChunk,

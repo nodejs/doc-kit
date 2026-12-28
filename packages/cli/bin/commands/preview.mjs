@@ -1,7 +1,8 @@
-import { existsSync } from 'node:fs';
+import { statSync } from 'node:fs';
 
 import logger from '@doc-kit/core/logger/index.mjs';
 import { DEFAULT_OUTPUT_DIRECTORY } from '@doc-kit/core/utils/configuration/constants.mjs';
+import { InputError } from '@doc-kit/core/utils/validation.mjs';
 import { Command, Option } from 'commander';
 
 import { serve } from '../../src/serve.mjs';
@@ -32,11 +33,7 @@ const preview = new Command('preview')
     'Serve the generated docs locally, building first when any ' +
       '`generate` option besides `--output` is passed'
   )
-  .addOption(
-    new Option('--port <number>', 'Port to serve on')
-      .default(3000)
-      .argParser(Number)
-  )
+  .addOption(new Option('--port <number>', 'Port to serve on').default(3000))
   .addOption(
     new Option('--host <host>', 'Host to listen on').default('localhost')
   );
@@ -47,23 +44,19 @@ for (const option of generateOptions) {
 
 export default preview.action(
   errorWrap(async (opts, command) => {
-    if (!Number.isInteger(opts.port) || opts.port < 0 || opts.port > 65535) {
-      throw new Error(`Invalid port: ${opts.port}`);
-    }
-
     let output = opts.output ?? DEFAULT_OUTPUT_DIRECTORY;
 
     if (shouldBuild(command)) {
       output = await build(opts);
-    } else if (!existsSync(output)) {
-      throw new Error(
-        `Nothing to serve: \`${output}\` does not exist. Run ` +
+    } else if (!statSync(output, { throwIfNoEntry: false })?.isDirectory()) {
+      throw new InputError(
+        `Nothing to serve: \`${output}\` is not a directory. Run ` +
           '`doc-kit generate` first, or pass `generate` options (such as ' +
           '`--config-file`) to `doc-kit preview` to build before serving.'
       );
     }
 
-    const server = await serve(output, { host: opts.host, port: opts.port });
+    const server = await serve(output, opts);
 
     logger.info(
       `Serving ${output} at http://${opts.host}:${server.address().port}/ ` +

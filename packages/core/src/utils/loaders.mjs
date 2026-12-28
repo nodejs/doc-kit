@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import { dirname, extname, isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { InputError } from './validation.mjs';
+
 /**
  * Converts a URL or file path to a URL
  *
@@ -31,7 +33,7 @@ export const loadFromURL = async location => {
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error(`Could not download ${url}: ${response.status}`);
+    throw new InputError(`Could not download ${url}: ${response.status}`);
   }
 
   return response.text();

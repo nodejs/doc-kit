@@ -2,9 +2,11 @@ import { findAndReplace } from 'mdast-util-find-and-replace';
 import { SKIP } from 'unist-util-visit';
 
 import { DOC_MAN_BASE_URL } from '#generators/metadata/constants.mjs';
+import { enforceArray } from '#utils/array.mjs';
 import { QUERIES } from '#utils/queries/constants.mjs';
 import { transformNodesToString } from '#utils/unist.mjs';
 
+import { validateMetadata } from '../validation.mjs';
 import { parseMetadataComment } from './yaml.mjs';
 
 /**
@@ -102,11 +104,16 @@ export const visitStability = (node, metadata) => {
  * @param {Object} metadata The metadata object to update
  */
 export const visitYAML = (node, metadata) => {
-  const meta = parseMetadataComment(node.value);
+  // The frontmatter of an MDX page has no position
+  const line = node.position?.start.line ?? 1;
+  const meta = validateMetadata(
+    parseMetadataComment(node.value),
+    `metadata at ${metadata.path}:${line}`
+  );
 
   for (const [key, value] of Object.entries(meta)) {
     if (Array.isArray(metadata[key])) {
-      metadata[key].push(...value);
+      metadata[key].push(...enforceArray(value ?? []));
     } else {
       metadata[key] = value;
     }

@@ -1,4 +1,5 @@
 import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
+import { boolean, object, string } from '@doc-kit/core/utils/validation.mjs';
 
 import { AST_NODE_TYPES } from './constants.mjs';
 import { generate, processChunk } from './generate.mjs';
@@ -16,13 +17,11 @@ export default {
 
   dependsOn: '@doc-kit/core/metadata',
 
-  defaultConfiguration: {
-    ref: 'main',
-    generateNotFoundPage: true,
-    showReadingTime: false,
-  },
-
-  hasParallelProcessor: true,
+  configuration: object({
+    ref: string('main'),
+    generateNotFoundPage: boolean(true),
+    showReadingTime: boolean(false),
+  }),
 
   streamsInput: true,
 

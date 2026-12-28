@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { enforceArray } from '#utils/array.mjs';
 
 import { allGenerators } from './index.mjs';
+import { validateGenerator } from './validation.mjs';
 
 // The module each loaded generator comes from
 const generatorModules = new WeakMap();
@@ -39,31 +40,9 @@ export const resolveGeneratorSpecifier = target => {
 export const loadGenerator = async specifier => {
   const resolved = resolveGeneratorSpecifier(specifier);
 
-  /** @type {{ default?: GeneratorMetadata }} */
-  let module;
+  const { default: generator } = await import(resolved);
 
-  try {
-    module = await import(resolved);
-  } catch (error) {
-    if (error.code === 'ERR_MODULE_NOT_FOUND') {
-      throw new Error(
-        `Could not load generator "${specifier}" (resolved to "${resolved}"). ` +
-          'If it lives in a separate package, make sure that package is installed.',
-        { cause: error }
-      );
-    }
-
-    throw error;
-  }
-
-  const generator = module.default;
-
-  if (!generator?.name || typeof generator.generate !== 'function') {
-    throw new Error(
-      `"${specifier}" is not a generator: expected a default export ` +
-        'with a `name` and a `generate` function.'
-    );
-  }
+  validateGenerator(generator, `generator "${specifier}"`);
 
   generatorModules.set(generator, import.meta.resolve(resolved));
 

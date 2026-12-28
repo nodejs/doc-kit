@@ -55,14 +55,20 @@ describe('doc-kit', () => {
     const output = stdout + stderr;
 
     assert.equal(code, 1);
-    assert.match(output, /Nothing to serve: `missing` does not exist/);
+    assert.match(output, /Nothing to serve: `missing` is not a directory/);
   });
 
   it('rejects an invalid --port', async () => {
-    const { code, stdout, stderr } = await run('preview', '--port', 'abc');
+    const { code, stdout, stderr } = await run(
+      'preview',
+      '--output',
+      '.',
+      '--port',
+      'abc'
+    );
 
     assert.equal(code, 1);
-    assert.match(stdout + stderr, /Invalid port/);
+    assert.match(stdout + stderr, /port should be/);
   });
 
   // Windows has no signals to handle

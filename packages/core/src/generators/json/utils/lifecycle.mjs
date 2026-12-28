@@ -32,7 +32,7 @@ export const toChanges = changes =>
     versions: toVersions(change.version),
     prUrl: change['pr-url'] == null ? null : String(change['pr-url']),
     commit: change.commit == null ? null : String(change.commit),
-    description: String(change.description ?? '').trim(),
+    description: change.description.trim(),
   }));
 
 /**

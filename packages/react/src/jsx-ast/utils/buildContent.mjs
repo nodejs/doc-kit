@@ -246,7 +246,7 @@ const getLevelFromDeprecationType = typeText => {
  * @param {number} index - The index of the node in its parent's children array
  * @param {import('unist').Parent} parent - The parent node containing the heading
  */
-export const transformHeadingNode = async (entry, node, index, parent) => {
+export const transformHeadingNode = (entry, node, index, parent) => {
   // Replace heading node with our enhanced heading element
   parent.children[index] = createHeadingElement(
     node,

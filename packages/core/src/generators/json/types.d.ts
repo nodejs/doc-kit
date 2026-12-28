@@ -13,13 +13,7 @@ export interface Dependencies {
   sourceURL: string | null;
 }
 
-export interface Configuration {
-  /** Where the schema is published */
-  schemaURL: string;
-}
-
 export type Generator = GeneratorMetadata<
-  Configuration,
   Generate<Array<MetadataEntry>, AsyncGenerator<Array<Document>>>,
   ProcessChunk<
     { head: MetadataEntry; entries: Array<MetadataEntry> },

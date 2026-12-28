@@ -75,7 +75,7 @@ directly.
 ## A complete example
 
 ```mjs displayName="doc-kit.config.mjs"
-/** @type {import('@doc-kit/core/utils/configuration/types').Configuration} */
+/** @type {import('@doc-kit/core/utils/configuration/types').UserConfiguration} */
 export default {
   // The generators to run
   target: ['html', 'orama-db', 'sitemap'],

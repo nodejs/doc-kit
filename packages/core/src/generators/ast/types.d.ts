@@ -8,7 +8,6 @@ export type ParsedDocument = {
 };
 
 export type Generator = GeneratorMetadata<
-  {},
   Generate<undefined, AsyncGenerator<Array<ParsedDocument>>>,
   // Each item is a file and the directory its path is relative to
   ProcessChunk<[file: string, parent: string], Array<ParsedDocument>>

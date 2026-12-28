@@ -1,18 +1,11 @@
+import {
+  validateFunction,
+  validateStringRecord,
+} from '@doc-kit/core/utils/validation.mjs';
 import { ParameterType } from 'typedoc';
 
 import { DEFAULT_PAGE_LIST, DEFAULT_TYPE_MAP } from './constants.mjs';
 import { generate } from './generate.mjs';
-
-/**
- * Throws unless `docKitUrlAdapter` is a function, or unset.
- *
- * @param {unknown} value
- */
-const validateUrlAdapter = value => {
-  if (value !== undefined && typeof value !== 'function') {
-    throw new TypeError('[doc-kit] docKitUrlAdapter must be a function');
-  }
-};
 
 /**
  * The TypeDoc plugin: declares the `docKit*` options and a `doc-kit` output,
@@ -58,7 +51,12 @@ export const load = app => {
     name: 'docKitUrlAdapter',
     help: "[doc-kit] A function adapting each page's URL: given its default (`interfaces/Plugin`) and its reflection, it returns the URL to use.",
     type: ParameterType.Mixed,
-    validate: validateUrlAdapter,
+    /** @param {unknown} value */
+    validate: value => {
+      if (value !== undefined) {
+        validateFunction(value, 'docKitUrlAdapter');
+      }
+    },
   });
 
   app.options.addDeclaration({
@@ -66,6 +64,8 @@ export const load = app => {
     help: '[doc-kit] The name members are documented on, by type name. Defaults to the type name in camelCase.',
     type: ParameterType.Object,
     defaultValue: {},
+    /** @param {unknown} value */
+    validate: value => validateStringRecord(value, 'docKitReceivers'),
   });
 
   app.outputs.addOutput('doc-kit', (directory, project) =>
