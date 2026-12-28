@@ -15,10 +15,7 @@
     },
     "packages/react": {
       // Used by name in generators and stylesheets, and `react` is `preact`
-      "ignoreDependencies": [
-        "@fontsource.+",
-        "react",
-      ],
+      "ignoreDependencies": ["@fontsource.+", "react"],
     },
     "www": {
       "entry": ["doc-kit.config.mjs", "theme/**/*.{jsx,mjs}"],
