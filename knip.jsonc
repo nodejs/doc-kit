@@ -17,7 +17,6 @@
       // Used by name in generators and stylesheets, and `react` is `preact`
       "ignoreDependencies": [
         "@fontsource.+",
-        "@node-core/rehype-shiki",
         "react",
       ],
     },
