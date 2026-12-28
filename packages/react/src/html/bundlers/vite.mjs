@@ -50,8 +50,13 @@ const resolveFromPackage = specifier =>
 const preactResolverPlugin = {
   name: 'doc-kit:resolve-preact',
   enforce: 'pre',
-  resolveId: id =>
-    /^preact(\/|$)/.test(id) ? resolveFromPackage(id) : undefined,
+  resolveId(id) {
+    // Vite's resolver, unlike `import.meta.resolve`, honors the export
+    // conditions of the build in progress (client or server).
+    if (/^preact(\/|$)/.test(id)) {
+      return this.resolve(id, PACKAGE_ANCHOR, { skipSelf: true });
+    }
+  },
 };
 
 /**
@@ -183,8 +188,6 @@ export const createViteConfig = ({
       {
         resolve: {
           conditions: ['rolldown', ...conditions],
-          dedupe: ['preact'],
-
           alias: {
             'react/jsx-runtime': resolveFromPackage(
               'preact/compat/jsx-runtime'

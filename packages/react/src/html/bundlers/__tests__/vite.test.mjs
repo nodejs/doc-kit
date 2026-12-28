@@ -3,7 +3,6 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import {
   default as getConfig,
@@ -44,25 +43,6 @@ describe('Vite virtual modules', () => {
 });
 
 describe('Vite configuration', () => {
-  it('resolves Preact and its subpaths from the generator package', () => {
-    const { plugins } = createViteConfig({
-      sources: new Map(),
-      input: {},
-      server: false,
-      outDir: output,
-      config: getConfig('html'),
-    });
-    const { resolveId } = plugins.find(
-      ({ name }) => name === 'doc-kit:resolve-preact'
-    );
-
-    for (const id of ['preact', 'preact/hooks', 'preact/compat/client']) {
-      assert.strictEqual(resolveId(id), fileURLToPath(import.meta.resolve(id)));
-    }
-
-    assert.strictEqual(resolveId('preact-render-to-string'), undefined);
-  });
-
   it('uses the generated client entry and configured output', () => {
     const vite = {
       base: '/custom/',
