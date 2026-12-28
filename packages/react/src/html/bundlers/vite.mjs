@@ -41,24 +41,6 @@ const resolveFromPackage = specifier =>
   fileURLToPath(import.meta.resolve(specifier));
 
 /**
- * Resolves `preact` and all of its subpaths from this package, so that another
- * Preact version hoisted to the project root is never mixed in.
- *
- * @returns {import('vite').Plugin}
- */
-const preactResolverPlugin = {
-  name: 'doc-kit:resolve-preact',
-  enforce: 'pre',
-  resolveId(id) {
-    // Vite's resolver, unlike `import.meta.resolve`, honors the export
-    // conditions of the build in progress (client or server).
-    if (/^preact(\/|$)/.test(id)) {
-      return this.resolve(id, import.meta.filename, { skipSelf: true });
-    }
-  },
-};
-
-/**
  * Resolves relative theme aliases against Vite's configured project root.
  *
  * @param {Record<string, string>} aliases
@@ -177,11 +159,7 @@ export const createViteConfig = ({
 
     // Virtual entries must resolve before user plugins, while user plugins can
     // still transform every module.
-    plugins: [
-      createVirtualModulesPlugin(sources),
-      preactResolverPlugin,
-      ...(vite.plugins ?? []),
-    ],
+    plugins: [createVirtualModulesPlugin(sources), ...(vite.plugins ?? [])],
 
     resolve: mergeConfig(
       { resolve: vite.resolve },
@@ -202,6 +180,10 @@ export const createViteConfig = ({
             ),
             'react-dom': resolveFromPackage('preact/compat'),
             react: resolveFromPackage('preact/compat'),
+            // `preact/jsx-dev-runtime` has no directory of its own
+            'preact/jsx-dev-runtime': resolveFromPackage('preact/jsx-runtime'),
+            // The package directory, so that `preact/*` subpaths resolve too
+            preact: dirname(resolveFromPackage('preact/package.json')),
             ...resolveThemeAliases(webConfig.imports, root),
           },
         },
