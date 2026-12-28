@@ -1,7 +1,7 @@
 # CLI
 
-The `doc-kit` command builds your docs with `doc-kit generate` and serves
-them locally with `doc-kit preview`. It comes from the
+The `doc-kit` command builds your docs with `doc-kit generate`, and shows
+them as you write with `doc-kit dev`. It comes from the
 [`@doc-kit/cli`](./packages/cli.md) package; install it in your project as
 shown in [Getting started](./getting-started.md), then run it with `npx`:
 
@@ -77,52 +77,46 @@ npx @doc-kit/cli generate -t json -o dist/json --minify
 When something fails, doc-kit logs the error and exits with code 1, so a
 broken build also fails your CI job.
 
-## `doc-kit preview`
+## `doc-kit dev`
 
-Serves the output directory over HTTP at <http://localhost:3000>, so you can
-check a build in the browser the way a host would serve it:
+Serves your site at <http://localhost:3000> while you work on it, and updates
+the browser as you edit:
 
 ```bash
-npx @doc-kit/cli preview [options]
+npx @doc-kit/cli dev [options]
 ```
 
-What it serves depends on the options you pass:
+It reads your configuration file as `doc-kit generate` does, but doesn't write
+the site: pages are rendered when you open them. When a file can't be built, the
+browser shows why until you fix it.
 
-- **No `generate` options, or `-o, --output` alone:** it serves the output
-  directory (`./out`, or the one `--output` names) as it is, without reading
-  your configuration file, and stops with an error if the directory doesn't
-  exist.
-- **Any other `generate` option:** it builds first, exactly as
-  `doc-kit generate` would, then serves the directory that build wrote to. To
-  build from your configuration file alone, pass it with `--config-file`.
+It watches the working directory, along with the directories of your `input`. It
+leaves out `node_modules`, the output directory, logs, temporary files, and
+anything whose name starts with a dot, except for `.env` files. Editing a
+Markdown file only builds that file's pages again, and editing anything else,
+such as a component or a stylesheet, bundles the site again. Restart `dev`
+after changing the configuration, a local generator or parser, or the
+changelog, `index.md` or type map it names.
 
-It builds once and doesn't watch for changes, so run it again after editing.
-Directories serve their `index.html`, and paths that don't exist get the
-output's `404.html`, when it has one.
+`dev` only serves the [`html`](./generators/html.md) target, and those adding pages
+to it, such as `section-pages`. It skips the others, so the site has no search
+box, nor links to the pages' JSON.
 
-It takes these options, plus every option of
-[`doc-kit generate`](#doc-kit-generate):
+It takes these options, plus those of [`doc-kit generate`](#doc-kit-generate).
+`--output`, `--minify` and `--experimental-incremental` have no effect, as
+nothing is written:
 
 - `--port <n>` {number} Port to serve on; `0` picks a free one. **Default:**
   `3000`.
 - `--host <host>` {string} Host to listen on. **Default:** `'localhost'`.
 
 ```bash
-# Serve a directory that is already built
-npx @doc-kit/cli preview -o dist
-
-# Build with the configuration file, then serve its output directory
-npx @doc-kit/cli preview --config-file doc-kit.config.mjs
-
-# Build only the site, then serve it on another port
-npx @doc-kit/cli preview -t html --port 8080
+npx @doc-kit/cli dev -t html -i "docs/**/*.md"
 ```
 
 > [!WARNING]
-> The preview server is meant for local testing only. It is not a secure,
-> production-grade server: don't expose it to other machines, and don't use
-> it to deploy your documentation. To publish, see
-> [Publishing your docs](./publishing.md).
+> The dev server is for local use only: don't expose it to other machines. To
+> publish, see [Publishing your docs](./publishing.md).
 
 ## Global options
 

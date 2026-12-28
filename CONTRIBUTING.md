@@ -129,17 +129,14 @@ comparators](docs/contributing/comparators.md) — live under
 
    `-i` (input) and `-t` (target generator) are required, here or in a [configuration file](docs/configuration.md): without them the tool stops with an error saying so. `-o` (output directory) defaults to `./out`.
 
-3. **Preview the generated output**
+3. **View the generated output**
 
    ```bash
-   node packages/cli/bin/cli.mjs preview
+   pnpm exec serve out
    ```
 
-   `preview` serves the existing output directory (`./out` by default) at
-   `http://localhost:3000`. Passing any `generate` option but
-   `--output` makes it build first — for example, the command in step 2 with `generate` swapped for
-   `preview` rebuilds and then serves. It doesn't watch for changes, so run
-   it again after editing.
+   To see your changes as you edit the docs, swap `generate` for `dev` in
+   step 2, without `-o`.
 
 4. **Use debug logging**
 

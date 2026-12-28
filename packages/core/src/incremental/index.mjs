@@ -5,10 +5,11 @@ import { loadManifest, saveManifest } from './manifest.mjs';
 import { createSection } from './section.mjs';
 
 /**
- * @param {{ enabled: boolean }} options
+ * @param {{ enabled: boolean, directory?: string }} options - `directory` is
+ * where to keep the state, instead of in each generator's output directory
  * @returns {import('./types').IncrementalStore}
  */
-export const createIncrementalStore = ({ enabled }) => {
+export const createIncrementalStore = ({ enabled, directory }) => {
   /** @type {Map<string, { manifest: ReturnType<typeof loadManifest>, sections: Map<string, ReturnType<typeof createSection>> }>} */
   const directories = new Map();
 
@@ -19,7 +20,7 @@ export const createIncrementalStore = ({ enabled }) => {
         return DISABLED_SECTION;
       }
 
-      const output = resolve(config.output);
+      const output = resolve(directory ?? config.output);
 
       if (!directories.has(output)) {
         directories.set(output, {

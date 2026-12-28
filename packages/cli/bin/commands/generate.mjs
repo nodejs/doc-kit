@@ -11,23 +11,19 @@ import { errorWrap } from '../utils.mjs';
 const { runGenerators } = createGenerator();
 
 /**
- * Builds the docs, also for the `preview` command
+ * Builds the docs
  *
  * @param {import('@doc-kit/core/utils/configuration/types').CLIOptions} opts
- * @returns {Promise<string>} The directory the docs were written to
  */
-export const build = async opts => {
+const build = async opts => {
   const config = await setConfig(opts);
   assertRunnableOptions(config);
 
   await runGenerators({ ...config, discardResults: true });
-
-  return config.global.output;
 };
 
 /**
- * The `generate` options, also shared with the `preview` command, which
- * builds on demand when any of them but `--output` is passed
+ * The `generate` options, also shared with the `dev` command
  */
 export const generateOptions = [
   new Option('--config-file <path>', 'Config file'),

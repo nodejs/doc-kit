@@ -127,26 +127,26 @@ const createGenerator = () => {
   };
 
   /**
-   * Runs all requested generators with their dependencies.
+   * Runs generators that are already loaded, and what they read from.
    *
    * @param {import('./utils/configuration/types').Configuration} configuration - Runtime options
-   * @returns {Promise<unknown[] | undefined>} Results of all requested
-   * generators, or `undefined` with `discardResults`, which lets each go as
-   * soon as it is produced
+   * @param {object} pipeline
+   * @param {Map<string, GeneratorMetadata>} pipeline.generators - By resolved specifier
+   * @param {string[]} pipeline.targets - The generators to collect
+   * @param {Map<string, string | undefined>} pipeline.inputOf - Each generator's input generator
+   * @param {import('./incremental/types').IncrementalStore} pipeline.store
+   * @returns {Promise<unknown[] | undefined>} Results of the targets, or
+   * `undefined` with `discardResults`, which lets each go as soon as it is
+   * produced
    */
-  const runGenerators = async configuration => {
-    const { target, threads, discardResults } = configuration;
+  const runPipeline = async (
+    configuration,
+    { generators, targets, inputOf, store }
+  ) => {
+    const { threads, discardResults } = configuration;
 
     cache = createCache();
-
-    // Resolve shorthand names and load the full dependency closure up front,
-    // so scheduling below is fully synchronous.
-    const specifiers = target.map(resolveGeneratorSpecifier);
-    const generators = await loadGenerators(specifiers);
-
-    // Work out who reads from whom once generators declaring a `dependent`
-    // have been spliced in, and which generators the run finally collects.
-    const { targets, inputOf } = resolvePipeline(specifiers, generators);
+    incremental = store;
 
     generatorsLogger.debug(`Starting pipeline`, {
       generators: targets.join(', '),
@@ -159,10 +159,6 @@ const createGenerator = () => {
 
     // Create worker pool
     pool = createWorkerPool(threads);
-
-    incremental = createIncrementalStore({
-      enabled: configuration.experimentalIncremental,
-    });
 
     try {
       // Schedule all generators
@@ -187,7 +183,32 @@ const createGenerator = () => {
     }
   };
 
-  return { runGenerators };
+  /**
+   * Runs all requested generators with their dependencies.
+   *
+   * @param {import('./utils/configuration/types').Configuration} configuration - Runtime options
+   * @returns {ReturnType<typeof runPipeline>}
+   */
+  const runGenerators = async configuration => {
+    // Resolve shorthand names and load the full dependency closure up front,
+    // so scheduling is fully synchronous.
+    const specifiers = configuration.target.map(resolveGeneratorSpecifier);
+    const generators = await loadGenerators(specifiers);
+
+    return runPipeline(configuration, {
+      generators,
+
+      // Work out who reads from whom once generators declaring a `dependent`
+      // have been spliced in, and which generators the run finally collects.
+      ...resolvePipeline(specifiers, generators),
+
+      store: createIncrementalStore({
+        enabled: configuration.experimentalIncremental,
+      }),
+    });
+  };
+
+  return { runGenerators, runPipeline };
 };
 
 export default createGenerator;

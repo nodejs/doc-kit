@@ -151,5 +151,11 @@ declare global {
      * @returns Array of results for the processed items
      */
     processChunk?: P;
+
+    /**
+     * Creates what `doc-kit dev` gives this generator's input to, in place of
+     * `generate`, and serves.
+     */
+    dev?: import('../dev/types').CreateDevSite;
   };
 }

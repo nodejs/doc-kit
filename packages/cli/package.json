@@ -26,7 +26,6 @@
   ],
   "dependencies": {
     "@doc-kit/core": "workspace:*",
-    "commander": "^15.1.0",
-    "serve-static": "^2.2.1"
+    "commander": "^15.1.0"
   }
 }

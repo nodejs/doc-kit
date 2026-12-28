@@ -80,6 +80,18 @@ const build = async (output, items, { generator = html, ...options } = {}) => {
 };
 
 describe('createIncrementalStore', () => {
+  it('keeps the state in `directory`, when given, and not in the output', async t => {
+    const output = await createOutput(t);
+    const directory = await createOutput(t);
+
+    const store = createIncrementalStore({ enabled: true, directory });
+    await store.section(html, { output });
+    await store.save();
+
+    assert.deepEqual(await loadManifest(directory), { html: {} });
+    assert.deepEqual(await readdir(output), []);
+  });
+
   it('returns the disabled section when off or without an output', async t => {
     const output = await createOutput(t);
     const disabled = createIncrementalStore({ enabled: false });

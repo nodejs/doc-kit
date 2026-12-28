@@ -68,8 +68,11 @@ The time to build the Node.js API docs from scratch (cold) and again after editi
 
 ```bash
 npm install --save-dev @doc-kit/cli @doc-kit/generator-react
+# Write, with a page that updates as you edit
+npx @doc-kit/cli dev -t html -i "docs/**/*.md"
+
+# Build the site into `out/`
 npx @doc-kit/cli generate -t html -t orama-db -i "docs/**/*.md" -o out
-npx @doc-kit/cli preview
 ```
 
 Follow the [Getting started guide](https://doc-kit.nodejs.org/getting-started), or read the [documentation](https://doc-kit.nodejs.org).

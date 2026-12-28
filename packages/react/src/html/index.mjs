@@ -106,4 +106,13 @@ export default {
   hasParallelProcessor: true,
 
   processChunk,
+
+  /**
+   * @param {import('@doc-kit/core/dev/types').DevOptions} options
+   */
+  dev: async options => {
+    const { createSite } = await import('./dev.mjs');
+
+    return createSite(options);
+  },
 };

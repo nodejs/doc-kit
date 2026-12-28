@@ -253,9 +253,6 @@ importers:
       commander:
         specifier: ^15.1.0
         version: 15.1.0
-      serve-static:
-        specifier: ^2.2.1
-        version: 2.2.1(supports-color@10.2.2)
 
   packages/core:
     dependencies:
@@ -319,6 +316,9 @@ importers:
       semver:
         specifier: ^7.8.6
         version: 7.8.6
+      serve-static:
+        specifier: ^2.2.1
+        version: 2.2.1(supports-color@10.2.2)
       shiki:
         specifier: ^4.6.1
         version: 4.6.1

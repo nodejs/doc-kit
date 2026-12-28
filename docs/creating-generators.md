@@ -414,6 +414,26 @@ export default {
 - `metadata`'s chunks hold whole files, and a file is one module, so a chunk
   holds all the entries of each module in it.
 
+## Serving your output in development
+
+[`doc-kit dev`](./cli.md#doc-kit-dev) serves the first target with a `dev`
+function, and only runs it and what it depends on. The function is called once,
+with `{ directory }`, a directory for temporary files that is removed when
+doc-kit exits. It returns a promise of an object with:
+
+- `output` {string} The directory with the files to serve besides the pages, such
+  as scripts.
+- `update` {Function} Called on every build in place of `generate`, with the
+  same input. Returns a promise.
+- `invalidate` {Function} Called when a file that isn't a source file changes,
+  before the next build.
+- `render` {Function} Called with the path of a requested page, without its
+  leading slash. Returns a promise of its `{ status, html }`, or of `undefined`
+  when there is none.
+
+doc-kit watches the files, reloads the open pages after each build, and shows
+the errors that these functions throw in the browser.
+
 ## Declaring a dependent
 
 `dependsOn` pulls another generator's output in. The inverse, `dependent`,

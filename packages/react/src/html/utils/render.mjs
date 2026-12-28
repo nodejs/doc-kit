@@ -10,16 +10,21 @@ import { pageFileName, populatePage } from './processing.mjs';
 const renderLogger = logger.child('html');
 
 /**
- * Evaluates a page's code and renders it, naming the page if that fails.
+ * Evaluates a page's code, renders it, and places it in the template, naming
+ * the page if that fails.
  *
- * @param {import('../types').PageTask} task
- * @param {Record<string, any>} library - The component library
+ * @param {Pick<import('../types').PageTask, 'data' | 'headings' | 'readingTime'>} page
+ * @param {Array<string>} codes - Its code, or that of each of its parts
+ * @param {Omit<import('../types').RenderOptions, 'libraryURL'> & { library: Record<string, any> }} options
  * @returns {Promise<string>}
  */
-const renderTask = async (
-  { files, data, headings, readingTime },
-  { components, renderPage, ...runtime }
+export const renderDocument = async (
+  { data, headings, readingTime },
+  codes,
+  { library, template, assets }
 ) => {
+  const { components, renderPage, ...runtime } = library;
+
   // The metadata is the head without the node children
   const metadata = omitKeys(data, [
     'content',
@@ -31,18 +36,20 @@ const renderTask = async (
   try {
     const contents = [];
 
-    for (const file of files) {
+    for (const code of codes) {
       // eslint-disable-next-line typescript/no-implied-eval -- satteri's output, freed after use, unlike a module
-      const evaluate = new Function(await readFile(file, 'utf8'));
+      const evaluate = new Function(code);
 
       contents.push(evaluate(runtime).default);
     }
 
-    return await renderPage(contents, components, {
+    const dehydrated = await renderPage(contents, components, {
       metadata,
       headings,
       readingTime,
     });
+
+    return populatePage({ template, data, dehydrated, assets });
   } catch (error) {
     throw new Error(`Could not render "${data.api}": ${error.message}`, {
       cause: error,
@@ -74,12 +81,13 @@ export const processChunk = async (tasks, { template, assets, libraryURL }) => {
   const written = [];
 
   for (const task of tasks) {
-    const { data } = task;
+    const codes = await Promise.all(
+      task.files.map(file => readFile(file, 'utf8'))
+    );
 
-    let html = populatePage({
+    let html = await renderDocument(task, codes, {
+      library,
       template,
-      data,
-      dehydrated: await renderTask(task, library),
       assets,
     });
 
@@ -90,7 +98,7 @@ export const processChunk = async (tasks, { template, assets, libraryURL }) => {
       ({ code: html } = await minify(html));
     }
 
-    const fileName = pageFileName(data);
+    const fileName = pageFileName(task.data);
     const path = join(config.output, fileName);
 
     await mkdir(dirname(path), { recursive: true });
