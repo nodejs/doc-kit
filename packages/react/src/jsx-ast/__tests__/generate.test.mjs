@@ -3,22 +3,15 @@ import { describe, it } from 'node:test';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 
-import { loadGenerator } from '@doc-kit/core/generators/loader.mjs';
 import getConfig, {
   setConfig,
 } from '@doc-kit/core/utils/configuration/index.mjs';
-import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
 
 import { generate, processChunk } from '../generate.mjs';
 
 setFlagsFromString('--expose-gc');
 
 const gc = runInNewContext('gc');
-
-// Pages are rendered with the pipeline of `jsx-ast`
-await loadMarkdownPlugins(
-  await loadGenerator(import.meta.resolve('../index.mjs'))
-);
 
 const createEntry = (api, name, { stabilityIndex = '2' } = {}) => {
   const heading = {
@@ -78,7 +71,7 @@ const createWorker = seenItems => ({
 });
 
 describe('jsx-ast generate', () => {
-  it('returns the page content as a JSX fragment alongside its ToC', async () => {
+  it('returns the compiled page content alongside its ToC', async () => {
     await setConfig({ target: ['jsx-ast'] });
 
     const fs = createEntry('fs', 'File system');
@@ -86,9 +79,8 @@ describe('jsx-ast generate', () => {
 
     assert.equal(page.data.api, 'fs');
     assert.equal('sectionEntries' in page, false);
-    // The layout is the html generator's: only the content is serialized
-    assert.match(page.content, /^<>/);
-    assert.doesNotMatch(page.content, /<Layout/);
+    // The layout is the html generator's: only the content is compiled
+    assert.doesNotMatch(page.content, /\bLayout\b/);
     assert.match(page.content, /File system body/);
     assert.deepEqual(
       page.headings.map(({ value }) => value),

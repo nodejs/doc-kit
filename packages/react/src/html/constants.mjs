@@ -27,6 +27,10 @@ export const JSX_IMPORTS = {
     name: 'DocumentationIndex',
     source: resolve(import.meta.dirname, './ui/components/DocumentationIndex'),
   },
+  StaticMarkup: {
+    name: 'StaticMarkup',
+    source: resolve(import.meta.dirname, './ui/components/StaticMarkup'),
+  },
   MDXTooltip: {
     name: 'MDXTooltip',
     isDefaultExport: false,
@@ -44,7 +48,7 @@ export const JSX_IMPORTS = {
   },
   ChangeHistory: {
     name: 'ChangeHistory',
-    source: '@node-core/ui-components/Common/ChangeHistory',
+    source: resolve(import.meta.dirname, './ui/components/ChangeHistory'),
   },
   AlertBox: {
     name: 'AlertBox',
@@ -62,14 +66,24 @@ export const JSX_IMPORTS = {
     name: 'DataTag',
     source: '@node-core/ui-components/Common/DataTag',
   },
-  FunctionSignature: {
-    name: 'FunctionSignature',
-    source: '@node-core/ui-components/Containers/FunctionSignature',
+  Signature: {
+    name: 'Signature',
+    source: '@node-core/ui-components/Common/Signature',
+  },
+  SignatureItem: {
+    name: 'SignatureItem',
+    source: resolve(import.meta.dirname, './ui/components/SignatureItem'),
   },
   ArrowUpRightIcon: {
     name: 'ArrowUpRightIcon',
     source: '@heroicons/react/24/solid/ArrowUpRightIcon',
   },
+};
+
+// The components of plain elements, by tag
+export const ELEMENTS = {
+  blockquote: JSX_IMPORTS.Blockquote.name,
+  pre: JSX_IMPORTS.CodeBox.name,
 };
 
 /**
@@ -82,14 +96,6 @@ export const THEME_ISLANDS = {
   SearchBox: resolve(import.meta.dirname, './ui/components/SearchBox'),
   SideBar: '#theme/Sidebar',
 };
-
-/**
- * The bindings a page program imports from the component library for its JSX,
- * and which the bundler's `compile` must target (classic runtime): every
- * `<tag>` becomes a `_jsx(...)` call, every `<>` a `_Fragment`.
- */
-export const JSX_PRAGMA = '_jsx';
-export const JSX_PRAGMA_FRAG = '_Fragment';
 
 /**
  * Matches the target of a generator that writes a page's JSON.

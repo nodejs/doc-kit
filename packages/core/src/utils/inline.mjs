@@ -1,36 +1,15 @@
-import rehypeStringify from 'rehype-stringify';
-import remarkRehype from 'remark-rehype';
-import { unified } from 'unified';
+import { toHast } from 'mdast-util-to-hast';
+import { hastToHtml, markdownToMdast } from 'satteri';
 import { u as createTree } from 'unist-builder';
-import { SKIP, visit } from 'unist-util-visit';
 
-import { INLINE_FEATURES } from './markdown/constants.mjs';
-import { markdownToMdast } from './markdown/parse.mjs';
-import { lazy } from './misc.mjs';
-
-/**
- * Renders a `root` as just its children, since content placed directly on one
- * is otherwise rendered with a line break between each node, which surfaces as
- * stray whitespace.
- *
- * @param {import('mdast-util-to-hast').State} state
- * @param {import('unist').Parent} node
- */
-const inlineRoot = (state, node) => ({
-  type: 'root',
-  children: state.all(node),
-});
-
-/**
- * Retrieves an instance of Remark configured to render inline nodes as an HTML
- * string. Raw HTML is dropped rather than passed through, since the result is
- * inserted into the page as-is.
- */
-const getInlineRenderer = lazy(() =>
-  unified()
-    .use(remarkRehype, { handlers: { root: inlineRoot } })
-    .use(rehypeStringify)
-);
+// Replaces links with their text
+const DROP_LINKS = {
+  name: 'drop-links',
+  /**
+   * Replaces a link.
+   */
+  link: ({ children }) => [...children],
+};
 
 /**
  * Parses a single line of markdown (a change description, a summary, ...) into
@@ -42,15 +21,10 @@ const getInlineRenderer = lazy(() =>
  * @returns {Array<import('mdast').PhrasingContent>} The parsed nodes.
  */
 export const parseInline = (markdown, dropLinks = false) => {
-  const tree = markdownToMdast(markdown, { features: INLINE_FEATURES });
-
-  if (dropLinks) {
-    visit(tree, 'link', (node, index, parent) => {
-      parent.children.splice(index, 1, ...node.children);
-
-      return [SKIP, index];
-    });
-  }
+  const tree = markdownToMdast(markdown, {
+    features: { gfm: false, frontmatter: false },
+    mdastPlugins: dropLinks ? [DROP_LINKS] : [],
+  });
 
   const [first] = tree.children;
 
@@ -63,13 +37,11 @@ export const parseInline = (markdown, dropLinks = false) => {
 
 /**
  * Renders inline nodes as an HTML string, for the places that hand rendered
- * markup to a component through a data channel rather than as an AST.
+ * markup to a component through a data channel rather than as an AST. Raw HTML
+ * is dropped, since the result is inserted into the page as-is.
  *
  * @param {Array<import('mdast').PhrasingContent>} nodes - The nodes to render.
  * @returns {string} The rendered HTML.
  */
-export const renderAsHTML = nodes => {
-  const renderer = getInlineRenderer();
-
-  return renderer.stringify(renderer.runSync(createTree('root', nodes)));
-};
+export const renderAsHTML = nodes =>
+  hastToHtml(toHast(createTree('paragraph', nodes)).children);

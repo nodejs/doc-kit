@@ -3,8 +3,7 @@ import { describe, it } from 'node:test';
 
 import { u } from 'unist-builder';
 
-import { loadGenerator } from '#generators/loader.mjs';
-import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
+import { setConfig } from '#utils/configuration/index.mjs';
 
 import {
   toChanges,
@@ -13,10 +12,7 @@ import {
   toVersions,
 } from '../lifecycle.mjs';
 
-// Markdown is serialised with the pipeline of `json`
-await loadMarkdownPlugins(
-  await loadGenerator(import.meta.resolve('../../index.mjs'))
-);
+await setConfig({ target: ['json'] });
 
 describe('toVersions', () => {
   it('always yields an array of strings', () => {

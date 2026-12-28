@@ -4,7 +4,6 @@ import { DISABLED_SECTION } from '@doc-kit/core/incremental/constants.mjs';
 import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { groupNodesByModule } from '@doc-kit/core/utils/generators.mjs';
-import { jsx, toJs } from 'estree-util-to-js';
 
 import { getSortedHeadNodes } from './utils/getSortedHeadNodes.mjs';
 import { merge } from './utils/merge.mjs';
@@ -14,10 +13,10 @@ import { buildNotFoundPage } from './utils/synthetic/404.mjs';
  * Process a chunk of items in a worker thread.
  *
  * Each item is a `{ head, entries }` descriptor (one module, one chunk page, or
- * a synthetic page). The JSX AST is built AND serialized to a code string here,
- * inside the worker, so the heavy AST is dropped in the worker and never
- * crosses back to or accumulates on the main thread. Only the code string, the
- * table of contents and the page metadata are returned.
+ * a synthetic page). The page is compiled to a code string here, inside the
+ * worker, so its tree never crosses back to or accumulates on the main thread.
+ * Only the code string, the table of contents and the page metadata are
+ * returned.
  *
  * @type {import('./types').Generator['processChunk']}
  */
@@ -33,16 +32,14 @@ export async function processChunk(pages) {
     // the main thread they're the metadata other generators read too
     const { head, entries } = isMainThread ? structuredClone(page) : page;
 
-    const { content, ...built } = await buildContent(entries, head);
-
-    results.push({ ...built, content: toJs(content, { handlers: jsx }).value });
+    results.push(await buildContent(entries, head));
   }
 
   return results;
 }
 
 /**
- * Generates per-page JSX code from API metadata.
+ * Generates each page's code from API metadata.
  *
  * Pages are emitted as they are built, in the order they arrive, the synthetic
  * pages last. Once the input ends, `{ manifest }` lists every page's head in

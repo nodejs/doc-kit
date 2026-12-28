@@ -6,8 +6,7 @@ import { isSpecialLang } from 'shiki/core';
 import { bundledLanguagesInfo } from 'shiki/langs';
 import { bundledThemes } from 'shiki/themes';
 
-import { importFromURL } from '#utils/loaders.mjs';
-import { getMarkdownPlugins } from '#utils/markdown/plugins.mjs';
+import { importFromURL, importList } from '#utils/loaders.mjs';
 import { lazy } from '#utils/misc.mjs';
 
 import { DEFAULT_ALIASES, FALLBACK_LANGUAGE } from './constants.mjs';
@@ -21,13 +20,23 @@ const require = createRequire(import.meta.url);
  */
 
 /**
+ * The options of a highlighter. Its modules are paths relative to the working
+ * directory, or URLs.
+ *
+ * @typedef {Object} ShikiOptions
+ * @property {Array<string | import('shiki').LanguageRegistration>} [langs] - More languages: grammars, or modules default-exporting grammars
+ * @property {Record<string, string>} [langAlias] - Aliases of languages, e.g. `{ conf: 'ini' }`
+ * @property {{ light?: string | import('shiki').ThemeRegistration, dark?: string | import('shiki').ThemeRegistration }} [themes] - The light and dark themes, or only one of them, shown in both color schemes: names of themes Shiki bundles, modules default-exporting themes, or themes
+ * @property {Array<string>} [transformers] - Modules default-exporting Shiki transformers, or lists of them
+ */
+
+/**
  * A syntax highlighter, creating its Shiki instance on first use.
  *
  * @typedef {Object} SyntaxHighlighter
  * @property {import('shiki').HighlighterCore} shiki - The Shiki instance
  * @property {(languageId?: string) => string} resolveLanguage - Resolves the language code is highlighted as, falling back to plain text for unknown ones
- * @property {(code: string, lang: string, meta?: Record<string, unknown>) => string} highlightToHtml - Highlights code, returning the inner HTML of its `<code>` element
- * @property {(code: string, lang: string, meta?: Record<string, unknown>) => ReturnType<import('shiki').HighlighterCore['codeToHast']>} highlightToHast - Highlights code, returning a HAST tree
+ * @property {(code: string, lang: string, meta?: Record<string, unknown>) => import('hast').Root} highlightToHast - Highlights code, returning a hast tree
  * @property {Array<Language>} langs - The languages it highlights
  */
 
@@ -150,25 +159,6 @@ const withEmbeddedLanguages = langs => {
 };
 
 /**
- * Imports a list of options, each given as it is, or as a module (a path
- * relative to the working directory, or a URL) default-exporting it, or a list
- * of them.
- *
- * @template T
- * @param {Array<string | T>} options - The options
- * @returns {Promise<Array<T>>}
- */
-const importList = async options => {
-  const imports = options.map(option =>
-    typeof option === 'string' ? importFromURL(option) : option
-  );
-
-  const imported = await Promise.all(imports);
-
-  return imported.flat();
-};
-
-/**
  * Imports a theme: the name of one Shiki bundles, a module default-exporting
  * one, or the theme itself. Shiki tells themes apart by their name, so a theme
  * without one is named after its color scheme.
@@ -196,7 +186,7 @@ const importTheme = async (theme, scheme) => {
 /**
  * Imports the options of a highlighter, and creates it.
  *
- * @param {import('./rehype.mjs').ShikiOptions} options - The options
+ * @param {ShikiOptions} options - The options
  * @returns {Promise<SyntaxHighlighter>}
  */
 const importHighlighter = async ({
@@ -319,16 +309,19 @@ const importHighlighter = async ({
   };
 
   /**
-   * The options Shiki highlights code with.
+   * Highlights code, returning a hast tree.
    *
-   * @param {string} lang - The language of the code
-   * @param {Record<string, unknown>} meta - Its metadata
+   * @type {SyntaxHighlighter['highlightToHast']}
    */
-  const optionsFor = (lang, meta) => ({
-    lang: resolveLanguage(lang),
-    ...load().highlightOptions,
-    meta,
-  });
+  const highlightToHast = (code, lang, meta = {}) => {
+    const { shiki, highlightOptions } = load();
+
+    return shiki.codeToHast(code, {
+      lang: resolveLanguage(lang),
+      ...highlightOptions,
+      meta,
+    });
+  };
 
   return {
     langs: [...BUNDLED_LANGUAGES, ...importedLangs],
@@ -341,39 +334,15 @@ const importHighlighter = async ({
     },
 
     resolveLanguage,
-
-    /**
-     * Highlights code, returning the inner HTML of its `<code>` element.
-     *
-     * @param {string} code - The code
-     * @param {string} lang - Its language
-     * @param {Record<string, unknown>} [meta] - Its metadata
-     */
-    highlightToHtml: (code, lang, meta = {}) =>
-      load()
-        .shiki.codeToHtml(code, optionsFor(lang, meta))
-        // Shiki wraps the highlighted code in a <pre> and a <code>
-        .match(/<code>(.+?)<\/code>/s)[1],
-
-    /**
-     * Highlights code, returning a HAST tree.
-     *
-     * @param {string} code - The code
-     * @param {string} lang - Its language
-     * @param {Record<string, unknown>} [meta] - Its metadata
-     */
-    highlightToHast: (code, lang, meta = {}) =>
-      load().shiki.codeToHast(code, optionsFor(lang, meta)),
+    highlightToHast,
   };
 };
 
 /**
- * Creates a highlighter of every language Shiki bundles, with the given
- * options (see `./rehype.mjs`). Its Shiki instance is created on first use,
- * each bundled language is registered once code in it is highlighted, and the
- * same options give the same highlighter.
+ * Creates a highlighter of every language Shiki bundles. The same options give
+ * the same highlighter.
  *
- * @param {import('./rehype.mjs').ShikiOptions} [options] - The options
+ * @param {ShikiOptions} [options] - The options
  * @returns {Promise<SyntaxHighlighter>}
  */
 export const createHighlighter = (options = {}) => {
@@ -384,25 +353,4 @@ export const createHighlighter = (options = {}) => {
   }
 
   return highlighters.get(key);
-};
-
-/**
- * Gets the highlighter of the Shiki plugin of a generator's Markdown pipeline,
- * as loaded on the current thread, to highlight code as the pipeline does.
- *
- * @param {string} generator - The name of the generator
- * @returns {SyntaxHighlighter}
- */
-export const getHighlighter = generator => {
-  const shiki = getMarkdownPlugins(generator).rehypePlugins.find(
-    plugin => Array.isArray(plugin) && plugin[0].highlighter
-  );
-
-  if (!shiki) {
-    throw new Error(
-      `The Markdown pipeline of "${generator}" does not highlight code`
-    );
-  }
-
-  return shiki[0].highlighter;
 };

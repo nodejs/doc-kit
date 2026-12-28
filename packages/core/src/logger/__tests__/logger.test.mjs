@@ -221,6 +221,19 @@ describe('createLogger', () => {
     });
   });
 
+  it('logs the stacks of the causes of an error', t => {
+    const transport = t.mock.fn();
+    const cause = new Error('Cause');
+    const error = new Error('Error', { cause });
+
+    createLogger(transport).error(error);
+
+    strictEqual(
+      transport.mock.calls[0].arguments[0].metadata.stack,
+      `${error.stack}\nCaused by: ${cause.stack}`
+    );
+  });
+
   describe('setLogLevel', () => {
     it('should change log level at runtime using number', t => {
       const transport = t.mock.fn();

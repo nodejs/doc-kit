@@ -1,4 +1,4 @@
-import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
+import { createHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 import {
@@ -138,10 +138,10 @@ export function buildDocumentationIndex(input) {
 /**
  * Pre-compute Shiki language display name map entries.
  *
- * @returns {Array<[string[], string]>}
+ * @returns {Promise<Array<[string[], string]>>}
  */
-export function buildLanguageDisplayNameMap() {
-  const { langs } = getHighlighter('jsx-ast');
+export async function buildLanguageDisplayNameMap() {
+  const { langs } = await createHighlighter(getConfig('jsx-ast').shiki);
 
   return [
     ...new Map(
@@ -167,9 +167,9 @@ export function buildLanguageDisplayNameMap() {
  *
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} input - Per-page metadata
  * @param {boolean} [server=false] - Whether the module is for the server build.
- * @returns {string} JavaScript source code string with named exports
+ * @returns {Promise<string>} JavaScript source code string with named exports
  */
-export default function createConfigSource(input, server = false) {
+export default async function createConfigSource(input, server = false) {
   const { version: configVersion, ...config } = getConfig('html');
 
   // Only the real module pages are listed in the sidebar and the index;
@@ -217,7 +217,7 @@ export default function createConfigSource(input, server = false) {
   );
 
   lines.push(
-    `export const languageDisplayNameMap = new Map(${JSON.stringify(buildLanguageDisplayNameMap())});`
+    `export const languageDisplayNameMap = new Map(${JSON.stringify(await buildLanguageDisplayNameMap())});`
   );
 
   return lines.join('\n');
@@ -233,9 +233,9 @@ export default function createConfigSource(input, server = false) {
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} datas - Per-page metadata
  * @param {Record<string, string>} virtualImports
  * @param {boolean} server
- * @returns {Record<string, string>}
+ * @returns {Promise<Record<string, string>>}
  */
-export const createVirtualImports = (datas, virtualImports, server) => ({
+export const createVirtualImports = async (datas, virtualImports, server) => ({
   ...virtualImports,
-  '#theme/config': createConfigSource(datas, server),
+  '#theme/config': await createConfigSource(datas, server),
 });

@@ -3,6 +3,7 @@ import { basename, sep } from 'node:path/posix';
 import GitHubSlugger, { slug } from 'github-slugger';
 import { u as createTree } from 'unist-builder';
 import { remove } from 'unist-util-remove';
+import { removePosition } from 'unist-util-remove-position';
 import { select, selectAll } from 'unist-util-select';
 import { visit } from 'unist-util-visit';
 
@@ -154,7 +155,6 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
     // Remove processed YAML nodes from the content
     remove(subTree, [isYamlNode]);
 
-    // The remark plugins already ran on the whole document, in `ast`
     metadata.content = subTree;
 
     // Add to collection
@@ -165,9 +165,7 @@ export const parseApiDoc = ({ path, tree, mdx = false }, typeMap) => {
   // already ran): dropping it saves memory, and copying it to and from the
   // worker threads. An entry's heading and stability are nodes of its content
   for (const { content } of metadataCollection) {
-    visit(content, node => {
-      delete node.position;
-    });
+    removePosition(content, { force: true });
   }
 
   return metadataCollection;

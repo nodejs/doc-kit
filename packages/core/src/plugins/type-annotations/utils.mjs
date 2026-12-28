@@ -142,6 +142,11 @@ const annotateTypes = (tree, source, types) => {
   const ignore = node => isBareURL(node, source);
 
   visit(tree, INLINE_CONTAINERS, node => {
+    // Nodes that plugins add have none
+    if (!node.position) {
+      return SKIP;
+    }
+
     const { start, end } = node.position;
 
     // Any that an earlier node had, but not in its text
@@ -166,14 +171,14 @@ const annotateTypes = (tree, source, types) => {
  * Parses Markdown, turning its types into `typeAnnotation` nodes.
  *
  * @param {string} markdown
- * @param {(source: string) => import('mdast').Root} parse
- * @returns {import('mdast').Root}
+ * @param {(source: string) => import('mdast').Root | Promise<import('mdast').Root>} parse
+ * @returns {Promise<import('mdast').Root>}
  */
-export const parseWithTypes = (markdown, parse) => {
+export const parseWithTypes = async (markdown, parse) => {
   // Parsers drop it, and so would not count it in their offsets
   const source = markdown.replace(BYTE_ORDER_MARK, '');
 
-  const tree = parse(source);
+  const tree = await parse(source);
   const types = findTypes(source, tree);
 
   if (types.length === 0) {
@@ -181,14 +186,14 @@ export const parseWithTypes = (markdown, parse) => {
   }
 
   // Parsed again without the types, whose `{Array<*>}` was read as Markdown
-  const annotated = parse(maskTypes(source, types));
+  const annotated = await parse(maskTypes(source, types));
 
   if (annotateTypes(annotated, source, types)) {
     return annotated;
   }
 
-  // In rare cases one is not in a text, as micromark finds some bare URLs without
-  // telling where
+  // One may not be in a text with a parser that gives some nodes, such as bare
+  // URLs, no position
   visit(annotated, node => {
     for (const [key, value] of Object.entries(node)) {
       if (typeof value === 'string') {

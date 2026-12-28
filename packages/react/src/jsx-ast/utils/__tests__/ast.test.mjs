@@ -2,60 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { AST_NODE_TYPES } from '../../constants.mjs';
-import { toESTree, createJSXElement, createAttributeNode } from '../ast.mjs';
-
-describe('toESTree', () => {
-  it('preserves existing JSX fragment nodes', () => {
-    const fragment = { type: AST_NODE_TYPES.ESTREE.JSX_FRAGMENT };
-    assert.equal(toESTree(fragment), fragment);
-  });
-
-  it('handles undefined', () => {
-    const result = toESTree(undefined);
-    assert.equal(result.type, AST_NODE_TYPES.ESTREE.IDENTIFIER);
-    assert.equal(result.name, 'undefined');
-  });
-
-  it('handles null', () => {
-    const result = toESTree(null);
-    assert.equal(result.type, AST_NODE_TYPES.ESTREE.LITERAL);
-    assert.equal(result.value, null);
-  });
-
-  it('handles string values', () => {
-    const result = toESTree('test');
-    assert.equal(result.type, AST_NODE_TYPES.ESTREE.LITERAL);
-    assert.equal(result.value, 'test');
-  });
-
-  it('handles number values', () => {
-    const result = toESTree(42);
-    assert.equal(result.type, AST_NODE_TYPES.ESTREE.LITERAL);
-    assert.equal(result.value, 42);
-  });
-
-  it('handles boolean values', () => {
-    const result = toESTree(true);
-    assert.equal(result.type, AST_NODE_TYPES.ESTREE.LITERAL);
-    assert.equal(result.value, true);
-  });
-
-  it('handles arrays', () => {
-    const result = toESTree([1, 2]);
-    assert.equal(result.type, AST_NODE_TYPES.ESTREE.ARRAY_EXPRESSION);
-    assert.equal(result.elements.length, 2);
-    assert.equal(result.elements[0].value, 1);
-    assert.equal(result.elements[1].value, 2);
-  });
-
-  it('handles objects', () => {
-    const result = toESTree({ a: 1 });
-    assert.equal(result.type, AST_NODE_TYPES.ESTREE.OBJECT_EXPRESSION);
-    assert.equal(result.properties.length, 1);
-    assert.equal(result.properties[0].key.name, 'a');
-    assert.equal(result.properties[0].value.value, 1);
-  });
-});
+import { createAttributeNode, createJSXElement } from '../ast.mjs';
 
 describe('createJSXElement', () => {
   it('creates inline element by default', () => {
@@ -106,22 +53,13 @@ describe('createAttributeNode', () => {
     assert.equal(result.value, 'true');
   });
 
-  it('handles null values', () => {
-    const result = createAttributeNode('data', null);
-    assert.equal(result.value, null);
-  });
-
   it('handles object values', () => {
     const result = createAttributeNode('data', { a: 1 });
     assert.equal(
       result.value.type,
       AST_NODE_TYPES.MDX.JSX_ATTRIBUTE_EXPRESSION
     );
-    const { estree } = result.value.data;
-    assert.equal(
-      estree.body[0].expression.type,
-      AST_NODE_TYPES.ESTREE.OBJECT_EXPRESSION
-    );
+    assert.equal(result.value.value, '{"a":1}');
   });
 
   it('handles array values', () => {
@@ -130,10 +68,6 @@ describe('createAttributeNode', () => {
       result.value.type,
       AST_NODE_TYPES.MDX.JSX_ATTRIBUTE_EXPRESSION
     );
-    const { estree } = result.value.data;
-    assert.equal(
-      estree.body[0].expression.type,
-      AST_NODE_TYPES.ESTREE.ARRAY_EXPRESSION
-    );
+    assert.equal(result.value.value, '[1,2]');
   });
 });

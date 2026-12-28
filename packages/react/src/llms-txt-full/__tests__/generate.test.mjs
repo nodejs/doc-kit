@@ -1,19 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { loadGenerator } from '@doc-kit/core/generators/loader.mjs';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
-import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
 import { u } from 'unist-builder';
 
 import { generate, processChunk } from '../generate.mjs';
 
 const config = await setConfig({ target: ['llms-txt-full'] });
-
-// Pages are serialised with the pipeline of `llms-txt-full`
-await loadMarkdownPlugins(
-  await loadGenerator(import.meta.resolve('../index.mjs'))
-);
 
 const entry = (path, text, extra = {}) => ({
   path,
@@ -61,6 +54,15 @@ describe('llms-txt-full', () => {
     const [page] = await processChunk([[{ path: '/a', content }]]);
 
     assert.match(page, /\nReturns a \{Promise<string>\}\.\n$/);
+  });
+
+  it('escapes the syntax of the features that are on', async t => {
+    config['llms-txt-full'].parser = { features: { math: true } };
+    t.after(() => delete config['llms-txt-full'].parser);
+
+    const [page] = await processChunk([[entry('/a', '$5 and $6')]]);
+
+    assert.match(page, /\n\\\$5 and \\\$6\n$/);
   });
 
   it('serialises the JSX of MDX pages', async () => {

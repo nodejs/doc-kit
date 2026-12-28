@@ -8,13 +8,12 @@ import { fileURLToPath } from 'node:url';
 
 import Ajv from 'ajv';
 
-import { loadGenerator } from '#generators/loader.mjs';
 import { parseApiDoc } from '#generators/metadata/utils/parse.mjs';
 import { createIncrementalStore } from '#incremental/index.mjs';
+import { parseWithTypes } from '#plugins/type-annotations/utils.mjs';
 import { setConfig } from '#utils/configuration/index.mjs';
 import { findFiles } from '#utils/glob.mjs';
-import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
-import { getProcessor } from '#utils/markdown/processor.mjs';
+import { parseDocument } from '#utils/markdown/parse.mjs';
 import { linkStabilityPrefixes } from '#utils/stability.mjs';
 
 import { generate, processChunk } from '../generate.mjs';
@@ -22,15 +21,7 @@ import json from '../index.mjs';
 import schema from '../schema.json' with { type: 'json' };
 import { buildDocument } from '../utils/document.mjs';
 
-// The documents are parsed, split into entries, and serialised with the
-// pipelines of the generators doing so
-for (const generator of ['ast', 'metadata', 'json']) {
-  await loadMarkdownPlugins(
-    await loadGenerator(
-      import.meta.resolve(`#generators/${generator}/index.mjs`)
-    )
-  );
-}
+await setConfig({ target: ['json'] });
 
 const fixtures = new URL('./fixtures/', import.meta.url);
 
@@ -51,8 +42,7 @@ const validate = new Ajv({ allErrors: true, strict: true }).compile(schema);
  */
 const parseFixture = async name => {
   const source = await readFile(new URL(name, fixtures), 'utf8');
-  const processor = getProcessor('ast');
-  const tree = processor.runSync(processor.parse(source), source);
+  const tree = await parseWithTypes(source, parseDocument);
 
   // As the `ast` stage does
   linkStabilityPrefixes(tree, 'documentation.html#stability-index');

@@ -425,11 +425,11 @@ export default {
 };
 ```
 
-A page then uses them as tags, such as `<Hero title="Kittens" />`. Each page
-imports only the components it uses.
+A page then uses them as tags, such as `<Hero title="Kittens" />`. MDX's own
+`import` and `export` are ignored.
 
 These are built in and need no entry: `AlertBox`, `Badge`, `Blockquote`,
-`ChangeHistory`, `CodeBox`, `CodeTabs`, `DataTag`, `FunctionSignature`, the
+`ChangeHistory`, `CodeBox`, `CodeTabs`, `DataTag`, `Signature`, the
 `MDXTooltip` family, the `ArrowUpRightIcon` icon, and `DocumentationIndex`,
 which lists every page with its stability and description.
 
@@ -564,26 +564,19 @@ The `bundler` option takes a small adapter, so the site can be built with Vite
 
 ### Writing an adapter
 
-An adapter is an object with three methods. The generator calls `buildServer`
-and `buildClient` once each and `compile` once per page, then renders the pages
-from the compiled modules across the worker threads. Pages are compiled once both
-builds are done, and `compile` must leave the module's imports as they are.
+An adapter is an object with two methods, `buildServer` and `buildClient`. The
+generator calls each once, then renders the pages with the built library across
+the worker threads.
 
 - `buildServer(options)` {Function} Bundles the component library for Node.js
   and returns a promise of the `file:` URL of the built module.
-  - `entry` {string} The library's source: re-exports of every component a
-    page may render, Preact's `h` and `Fragment`, `renderToStringAsync`, and
-    `islands`, the names of the interactive components in it.
+  - `entry` {string} The library's source: every component a page may render,
+    and what renders it.
   - `virtualImports` {Object} In-memory modules to make available, by module
     ID, `#theme/config` included.
   - `outDir` {string} An empty temporary directory to write the library to,
     which the generator removes afterwards.
   - `config` {Object} The resolved `html` configuration.
-- `compile(code, fileName)` {Function} Turns one page module, written in JSX,
-  into plain JavaScript Node.js can import, and returns a promise of it.
-  Compile JSX with the classic runtime, to calls of the `_jsx` and `_Fragment`
-  bindings the module imports from the library, so the page and the library
-  share one Preact.
 - `buildClient(options)` {Function} Bundles the client entry into
   `config.output` and returns a promise of the assets every page loads:
   `{ scripts, preloads, stylesheets, fonts, emitted }`, as paths relative to
@@ -602,7 +595,7 @@ CSS modules, resolve the `config.imports` aliases, and serve the
 `true`; in the client build, `false`. Also:
 
 - Bundle the server library into one self-contained module, with no external
-  dependencies: the page modules import it from a temporary directory.
+  dependencies: it is imported from a temporary directory.
 - Put the client's CSS in stylesheets that every page loads up front, rather
   than splitting it per chunk. Islands hydrate after the page is on screen, so
   CSS that arrives with their chunks would style it late.
@@ -618,11 +611,6 @@ export const createWebpackBundler = webpackOptions => ({
     // Run webpack's Node.js target on `entry`, serving `virtualImports` and
     // the `config.imports` aliases, write one self-contained module under
     // `outDir`, and return its `file:` URL.
-  },
-
-  async compile(code, fileName) {
-    // Transform the JSX (classic runtime, pragma `_jsx`, fragment pragma
-    // `_Fragment`) and return the module's source.
   },
 
   async buildClient({ entry, virtualImports, config }) {

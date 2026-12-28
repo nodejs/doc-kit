@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { u } from 'unist-builder';
 
-import { extractListItem, removeDefault } from '../extractListItem.mjs';
+import { extractListItem, parseListItem, removeDefault } from '../listItem.mjs';
 
 const code = value => u('inlineCode', value);
 const text = value => u('text', value);
@@ -154,5 +154,50 @@ describe('removeDefault', () => {
     ];
 
     assert.deepEqual(removeDefault(nodes), [text('Before')]);
+  });
+});
+
+describe('parseListItem', () => {
+  it('gives the name, type and default of an item, and those nested in it', () => {
+    const options = {
+      type: 'list',
+      children: [item([code('b'), text(' B.')])],
+    };
+    const marker = { type: 'strong', children: [text('Default:')] };
+    const node = item(
+      [
+        code('a'),
+        text(' '),
+        type('Object'),
+        text(' '),
+        marker,
+        text(' '),
+        code('{}'),
+      ],
+      options
+    );
+
+    const { options: nested, item: parts, ...parameter } = parseListItem(node);
+
+    assert.deepEqual(parameter, { name: 'a', type: 'Object', default: '`{}`' });
+    assert.deepEqual(
+      nested.map(({ name }) => name),
+      ['b']
+    );
+    assert.equal(parts.name, 'a');
+  });
+
+  it('names items after their prefix', () => {
+    const names = ['Returns: ', 'Extends: ', 'Type: '].map(
+      prefix => parseListItem(item([text(prefix), type('A')])).name
+    );
+
+    assert.deepEqual(names, ['return', 'extends', 'type']);
+  });
+
+  it('does not mistake a prose annotation for the type', () => {
+    const node = item([code('a'), text(' see also '), type('string')]);
+
+    assert.equal(parseListItem(node).type, undefined);
   });
 });

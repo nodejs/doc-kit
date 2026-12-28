@@ -72,3 +72,22 @@ export const importFromURL = async url => {
 
   return imported.default ?? imported;
 };
+
+/**
+ * Imports a list of options, each given as it is, or as a module (a path
+ * relative to the working directory, or a URL) default-exporting it, or a list
+ * of them.
+ *
+ * @template T
+ * @param {Array<string | T>} [options] - The options
+ * @returns {Promise<Array<T>>}
+ */
+export const importList = async (options = []) => {
+  const imports = options.map(option =>
+    typeof option === 'string' ? importFromURL(option) : option
+  );
+
+  const imported = await Promise.all(imports);
+
+  return imported.flat();
+};

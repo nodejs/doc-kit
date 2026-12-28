@@ -15,19 +15,18 @@ import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 import { collectAsyncGenerator } from '@doc-kit/core/caching.mjs';
-import { loadGenerator } from '@doc-kit/core/generators/loader.mjs';
 import { createIncrementalStore } from '@doc-kit/core/incremental/index.mjs';
 import { loadManifest } from '@doc-kit/core/incremental/manifest.mjs';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
 import { once } from '@doc-kit/core/utils/generators.mjs';
-import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
-import { jsx, toJs } from 'estree-util-to-js';
+import { parseDocument } from '@doc-kit/core/utils/markdown/parse.mjs';
 
 import buildContent from '../../jsx-ast/utils/buildContent.mjs';
+import { compilePage } from '../../jsx-ast/utils/compile.mjs';
 import { buildNotFoundPage } from '../../jsx-ast/utils/synthetic/404.mjs';
 import { createSyntheticHead } from '../../jsx-ast/utils/synthetic/synthetic.mjs';
 import { generate as sectionPages } from '../../section-pages/generate.mjs';
-import { compile, createViteBundler } from '../bundlers/vite.mjs';
+import { createViteBundler } from '../bundlers/vite.mjs';
 import { FONTS } from '../constants.mjs';
 import { generate as generatePages } from '../generate.mjs';
 import htmlGenerator from '../index.mjs';
@@ -48,24 +47,10 @@ const createComposedPage = pages => ({
 // With one thread, the pages arrive as one batch
 const generate = pages => generatePages([pages]);
 
-// Pages are rendered with the pipeline of `jsx-ast`
-await loadMarkdownPlugins(
-  await loadGenerator(import.meta.resolve('../../jsx-ast/index.mjs'))
-);
+await setConfig({ target: ['jsx-ast'] });
 
 const buildPages = async entries =>
-  Promise.all(entries.map(entry => buildContent([entry], entry))).then(
-    contents => contents.map(toPage)
-  );
-
-/**
- * Converts a page's JSX AST into the `{ data, headings, readingTime, content }`
- * shape `html` consumes, mirroring the conversion the jsx-ast worker performs.
- */
-const toPage = ({ content, ...page }) => ({
-  ...page,
-  content: toJs(content, { handlers: jsx }).value,
-});
+  Promise.all(entries.map(entry => buildContent([entry], entry)));
 
 const createEntry = (
   api,
@@ -117,12 +102,11 @@ const createTestConfiguration = async (t, target = ['html']) => {
 
 const createPage = async (api, text) => {
   const entry = createEntry(api, text);
-  const page = await buildContent([entry], entry);
 
-  return toPage(page);
+  return buildContent([entry], entry);
 };
 
-// The Vite adapter, recording what it compiles and bundles
+// The Vite adapter, recording what it bundles
 const createRecordingBundler = (calls, { bundled } = {}) => {
   const vite = createViteBundler();
 
@@ -131,12 +115,6 @@ const createRecordingBundler = (calls, { bundled } = {}) => {
       calls.push('server');
 
       return vite.buildServer(options);
-    },
-
-    compile(code, fileName) {
-      calls.push(fileName);
-
-      return vite.compile(code, fileName);
     },
 
     async buildClient(options) {
@@ -185,7 +163,7 @@ describe('web generate', () => {
       buildContent(notFoundPage.entries, notFoundPage.head),
     ]);
 
-    await generate(contents.map(toPage));
+    await generate(contents);
 
     const [fsHTML, notFoundHTML] = await Promise.all([
       readFile(join(output, 'api/fs.html'), 'utf8'),
@@ -242,11 +220,13 @@ describe('web generate', () => {
     });
 
     await generate([
-      toPage(await buildContent([intro], intro)),
+      await buildContent([intro], intro),
       {
         data: createEntry('index', 'Index'),
         headings: [],
-        content: '<><DocumentationIndex /></>',
+        content: await compilePage(
+          parseDocument('<DocumentationIndex />', { mdx: true })
+        ),
       },
     ]);
 
@@ -276,6 +256,22 @@ describe('web generate', () => {
     }
   });
 
+  it('names the page that fails to render', async t => {
+    await createTestConfiguration(t);
+
+    const page = {
+      ...(await createPage('fs', 'File system')),
+      content: await compilePage(parseDocument('{missing}', { mdx: true })),
+    };
+
+    await assert.rejects(generate([page]), ({ message, cause }) => {
+      assert.equal(message, 'Could not render "fs": missing is not defined');
+      assert.ok(cause instanceof ReferenceError);
+
+      return true;
+    });
+  });
+
   it("assembles a composed page from its parts' content", async t => {
     const { output } = await createTestConfiguration(t);
 
@@ -285,11 +281,7 @@ describe('web generate', () => {
       createEntry('index', 'Index'),
     ];
 
-    const contents = await Promise.all(
-      entries.map(entry => buildContent([entry], entry))
-    );
-
-    const [zlib, fs, index] = contents.map(toPage);
+    const [zlib, fs, index] = await buildPages(entries);
 
     await generate([zlib, fs, index, createComposedPage([fs, zlib])]);
 
@@ -319,11 +311,7 @@ describe('web generate', () => {
       return entry;
     });
 
-    const contents = await Promise.all(
-      entries.map(entry => buildContent([entry], entry))
-    );
-
-    const pages = contents.map(toPage);
+    const pages = await buildPages(entries);
 
     await generate([...pages, createComposedPage(pages)]);
 
@@ -387,7 +375,7 @@ describe('web generate', () => {
       [...pages.values()].map(group => buildContent(group, group[0]))
     );
 
-    await generate(contents.map(toPage));
+    await generate(contents);
 
     const [fsHTML, readFileHTML] = await Promise.all([
       readFile(join(output, 'fs.html'), 'utf8'),
@@ -434,7 +422,7 @@ describe('web generate', () => {
     };
 
     const fs = createEntry('fs', 'File system');
-    await generate([toPage(await buildContent([fs], fs))]);
+    await generate([await buildContent([fs], fs)]);
     const html = await readFile(join(output, 'fs.html'), 'utf8');
 
     assert.match(html, /Custom project docs/);
@@ -452,7 +440,7 @@ describe('web generate', () => {
 
     const notFoundPage = buildNotFoundPage();
     const content = await buildContent(notFoundPage.entries, notFoundPage.head);
-    await generate([toPage(content)]);
+    await generate([content]);
     const html = await readFile(join(output, '404.html'), 'utf8');
 
     assert.match(html, /src="https:\/\/example\.com\/docs\/assets\//);
@@ -475,7 +463,7 @@ describe('web generate', () => {
     });
 
     const fs = createEntry('fs', 'File system');
-    await generate([toPage(await buildContent([fs], fs))]);
+    await generate([await buildContent([fs], fs)]);
 
     const assets = await readdir(join(output, 'assets'));
     const client = assets.find(file => /^client-.*\.js$/.test(file));
@@ -492,43 +480,31 @@ describe('web generate', () => {
       async buildServer({ entry, virtualImports, outDir, config: received }) {
         calls.push('server');
         assert.strictEqual(received, config.html);
-        assert.match(
-          entry,
-          /export \{ default as Layout \} from "#theme\/Layout";/
-        );
-        assert.match(entry, /export \{ h, Fragment \} from "preact";/);
+        assert.match(entry, /^import Layout from "#theme\/Layout";/m);
+        assert.match(entry, /^export const components = \{ Layout, /m);
+        assert.match(entry, /jsx, jsxs \} from "preact\/jsx-runtime";/);
         assert.match(virtualImports['#theme/config'], /export const pages/);
         assert.match(
           virtualImports['#theme/config'],
           /export const server = true;/
         );
 
-        // A stand-in library: the page renders to a fixed fragment
+        // A stand-in library, which renders the page to a fixed fragment
         const library = join(outDir, 'library.mjs');
         await writeFile(
           library,
           [
-            'export const h = (type, props, ...children) => ({ type, props, children });',
+            'export const jsx = type => type;',
+            'export const jsxs = jsx;',
             'export const Fragment = "Fragment";',
-            'export const Layout = "Layout";',
+            'export const components = { StaticMarkup: "StaticMarkup" };',
             'export const islands = new Set(["Banner"]);',
-            'export const renderToStringAsync = async ({ props }) =>',
-            '  `<article data-custom-ssr>${props.metadata.api}:${props.headings.length}</article>`;',
+            'export const renderPage = async ([content], components, props) =>',
+            '  `<article data-custom-ssr>${content({ components })}:${props.metadata.api}:${props.headings.length}</article>`;',
           ].join('\n')
         );
 
         return pathToFileURL(library).href;
-      },
-
-      compile(code, fileName) {
-        calls.push('compile');
-        assert.match(fileName, /^fs\.jsx$/);
-        assert.match(code, /export const content = \(\) => <>/);
-        // The program is code only: the layout props arrive at render time
-        assert.doesNotMatch(code, /"api":/);
-        assert.match(code, /export default props =>/);
-
-        return compile(code, fileName);
       },
 
       async buildClient({ entry, virtualImports, config: received }) {
@@ -550,10 +526,10 @@ describe('web generate', () => {
     };
 
     const fs = createEntry('fs', 'File system');
-    await generate([toPage(await buildContent([fs], fs))]);
+    await generate([await buildContent([fs], fs)]);
     const html = await readFile(join(output, 'fs.html'), 'utf8');
 
-    assert.match(html, /<article data-custom-ssr>fs:1<\/article>/);
+    assert.match(html, /<article data-custom-ssr>StaticMarkup:fs:1<\/article>/);
     assert.match(
       html,
       /<script type="module" crossorigin src="\.\/custom\/index\.js">/
@@ -569,7 +545,7 @@ describe('web generate', () => {
       html,
       /<link rel="stylesheet" crossorigin href="\.\/custom\/index\.css" \/>/
     );
-    assert.deepStrictEqual(calls, ['server', 'client', 'compile']);
+    assert.deepStrictEqual(calls, ['server', 'client']);
   });
 
   describe('with the manifest', () => {
@@ -590,7 +566,7 @@ describe('web generate', () => {
     });
 
     it(
-      'bundles once the manifest arrives, then compiles each page as it arrives',
+      'bundles once the manifest arrives, then renders each page as it arrives',
       // The input waits for the bundles
       { timeout: 10_000 },
       async t => {
@@ -600,6 +576,16 @@ describe('web generate', () => {
 
         config.threads = 2;
         config.html.bundler = createRecordingBundler(calls, { bundled });
+
+        const worker = {
+          async *stream(batches, extra) {
+            for await (const tasks of batches) {
+              calls.push(...tasks.map(({ data }) => data.api));
+
+              yield await processChunk(tasks, extra);
+            }
+          },
+        };
 
         async function* input() {
           yield [zlib];
@@ -611,14 +597,14 @@ describe('web generate', () => {
           yield [index];
         }
 
-        await generatePages(input());
+        await generatePages(input(), worker);
 
         assert.deepStrictEqual(calls, [
           'server',
           'client',
-          'zlib.jsx',
-          'fs.jsx',
-          'index.jsx',
+          'zlib',
+          'fs',
+          'index',
         ]);
       }
     );
@@ -850,7 +836,7 @@ describe('web generate', () => {
       );
     });
 
-    it('compiles what a composed page imports, however deep', async t => {
+    it('renders the parts of a composed page, however deep', async t => {
       const { output } = await createTestConfiguration(t);
 
       const parts = await buildPages([createEntry('fs', 'File system')]);
@@ -921,7 +907,7 @@ describe('web generate', () => {
 
         return Promise.all(
           [...groups.values()].map(group => buildContent(group, group[0]))
-        ).then(contents => contents.map(toPage));
+        );
       };
 
       await build(await toPages([...fs, zlib]), output);

@@ -1,7 +1,8 @@
 import { u as createTree } from 'unist-builder';
 import { visit } from 'unist-util-visit';
 
-import { getProcessor } from '#utils/markdown/processor.mjs';
+import getConfig from '#utils/configuration/index.mjs';
+import { stringify } from '#utils/markdown/stringify.mjs';
 
 import { DISPLAY_NAME } from '../constants.mjs';
 
@@ -12,15 +13,8 @@ import { DISPLAY_NAME } from '../constants.mjs';
  * @param {boolean} [mdx] Whether the nodes come from an MDX document
  * @returns {string}
  */
-export const blocksToMarkdown = (nodes, mdx = false) => {
-  if (nodes.length === 0) {
-    return '';
-  }
-
-  const processor = getProcessor('json', { mdx });
-
-  return processor.stringify(createTree('root', nodes)).trim();
-};
+export const blocksToMarkdown = (nodes, mdx = false) =>
+  stringify(createTree('root', nodes), mdx, getConfig('json').parser?.features);
 
 /**
  * Collects the fenced code blocks of a body

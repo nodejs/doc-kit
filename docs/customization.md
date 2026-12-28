@@ -326,14 +326,12 @@ for it to give that page a layout of its own.
 > layout for other kinds of pages can use another element with
 > `role="main"`, as above.
 
-## Markdown plugins
+## Markdown and code
 
-The pages' Markdown is rendered by the `jsx-ast` generator, which takes your
-own [unified](https://unifiedjs.com/) plugins: remark plugins for the Markdown,
-rehype plugins for the HTML, and recma plugins for the JavaScript it compiles
-to. This site uses a rehype plugin to inline its diagrams as SVG, so they
-follow the color scheme. See
-[Markdown plugins](./configuration.md#markdown-plugins).
+To change your documents before they're rendered, or to support more syntax,
+configure the [Markdown parser](./configuration.md#markdown-parser). For the themes
+and languages of code, see
+[Code highlighting](./configuration.md#code-highlighting).
 
 ## The bundler
 
@@ -359,8 +357,7 @@ uses most of this page:
 - A stylesheet that swaps the typeface for Inter and keeps doc-kit's neutral
   palette, and a template that preloads Inter instead of Open Sans.
 - A `#theme/site` virtual module with doc-kit's version, for the footer.
-- A rehype plugin that inlines the diagrams, and `pathsToCopy` for its public
-  files, fonts and JSON schemas.
+- `pathsToCopy` for its diagrams, public files, fonts and JSON schemas.
 
 When your site looks right, [Publishing your docs](./publishing.md) covers
 putting it online.

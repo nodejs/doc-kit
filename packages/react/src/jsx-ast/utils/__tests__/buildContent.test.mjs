@@ -1,21 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { loadGenerator } from '@doc-kit/core/generators/loader.mjs';
+import { parseWithTypes } from '@doc-kit/core/plugins/type-annotations/utils.mjs';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
-import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
+import { parseDocument } from '@doc-kit/core/utils/markdown/parse.mjs';
 
-import {
+import buildContent, {
   createSourceLink,
   gatherChangeEntries,
   processEntry,
   transformHeadingNode,
 } from '../buildContent.mjs';
+import { loadHighlighter } from '../highlight.mjs';
 
-// Pages are rendered with the pipeline of `jsx-ast`
-await loadMarkdownPlugins(
-  await loadGenerator(import.meta.resolve('../../index.mjs'))
-);
+await setConfig({ target: ['jsx-ast'] });
+await loadHighlighter();
 
 const heading = {
   type: 'heading',
@@ -34,27 +33,13 @@ const makeParent = typeText => ({
   ],
 });
 
-/**
- * Collects the tag names of every JSX element within a JSX AST node.
- *
- * @param {import('estree-jsx').JSXFragment} node
- */
-const jsxElementNames = node =>
-  (node.children ?? []).flatMap(child =>
-    child.type === 'JSXElement'
-      ? [child.openingElement.name.name, ...jsxElementNames(child)]
-      : jsxElementNames(child)
-  );
-
-await setConfig({});
-
 describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
-  it('maps documentation/compilation to info', async () => {
+  it('maps documentation/compilation to info', () => {
     const entry = { api: 'deprecations' };
     const parent = makeParent('Documentation');
     const node = parent.children[0];
 
-    await transformHeadingNode(entry, node, 0, parent);
+    transformHeadingNode(entry, node, 0, parent);
 
     const alert = parent.children[1];
     const levelAttr = alert.attributes.find(a => a.name === 'level');
@@ -63,12 +48,12 @@ describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
     assert.equal(levelAttr.value, 'info');
   });
 
-  it('maps runtime/application to warning', async () => {
+  it('maps runtime/application to warning', () => {
     const entry = { api: 'deprecations' };
     const parent = makeParent('Runtime');
     const node = parent.children[0];
 
-    await transformHeadingNode(entry, node, 0, parent);
+    transformHeadingNode(entry, node, 0, parent);
 
     const alert = parent.children[1];
     const levelAttr = alert.attributes.find(a => a.name === 'level');
@@ -77,12 +62,12 @@ describe('transformHeadingNode (deprecation Type -> AlertBox level)', () => {
     assert.equal(levelAttr.value, 'warning');
   });
 
-  it('falls back to danger for unknown types', async () => {
+  it('falls back to danger for unknown types', () => {
     const entry = { api: 'deprecations' };
     const parent = makeParent('SomeOtherThing');
     const node = parent.children[0];
 
-    await transformHeadingNode(entry, node, 0, parent);
+    transformHeadingNode(entry, node, 0, parent);
 
     const alert = parent.children[1];
     const levelAttr = alert.attributes.find(a => a.name === 'level');
@@ -135,18 +120,17 @@ describe('gatherChangeEntries', () => {
     assert.deepEqual(result[0].versions, ['v25.0.0']);
   });
 
-  it('renders the markdown description as JSX content', () => {
+  it('parses the Markdown description', () => {
     const [change] = gatherChangeEntries({
       changes: [
-        {
-          version: 'v25.0.0',
-          description: 'Add `modifyPrototype` option.',
-        },
+        { version: 'v25.0.0', description: 'Add `modifyPrototype` option.' },
       ],
     });
 
-    assert.equal(change.content.type, 'JSXFragment');
-    assert.deepEqual(jsxElementNames(change.content), ['code']);
+    assert.deepEqual(
+      change.children.map(({ type }) => type),
+      ['text', 'inlineCode', 'text']
+    );
   });
 
   it('unwraps description links when the change links to its pull request', () => {
@@ -166,8 +150,11 @@ describe('gatherChangeEntries', () => {
       changes: [{ version: 'v1.0.0', description }],
     });
 
-    assert.deepEqual(jsxElementNames(linked.content), []);
-    assert.deepEqual(jsxElementNames(unlinked.content), ['a']);
+    const hasLink = ({ children }) =>
+      children.some(({ type }) => type === 'link');
+
+    assert.equal(hasLink(linked), false);
+    assert.equal(hasLink(unlinked), true);
     assert.equal(linked.label, 'Superseded by DEP0111.');
   });
 
@@ -240,5 +227,68 @@ describe('createSourceLink', () => {
     config.repository = undefined;
 
     assert.equal(createSourceLink('lib/fs.js'), null);
+  });
+});
+
+describe('buildContent', () => {
+  const build = async (source, data = {}, options = {}) => {
+    const { 'jsx-ast': config } = await setConfig({ target: ['jsx-ast'] });
+
+    Object.assign(config, { repository: 'nodejs/node', ...options });
+
+    const content = await parseWithTypes(source, parseDocument);
+    const [title] = content.children;
+
+    title.data = { type: 'misc', slug: 'a', text: 'A', name: 'A', ...data };
+
+    const entry = {
+      api: 'a',
+      path: '/a',
+      heading: title,
+      content,
+      added: 'v1.0.0',
+      source_link: 'lib/a.js',
+    };
+
+    return buildContent([entry], entry);
+  };
+
+  it('puts the history and source of an entry by its heading', async () => {
+    const { content } = await build('# A\n\nb');
+
+    assert.match(content, /<h1 id=\\?"a\\?">|id: "a"/);
+    assert.match(content, /ChangeHistory, \{/);
+    assert.match(content, /Added in: v1\.0\.0/);
+    assert.match(content, /nodejs\/node\/blob\/[^"]*lib\/a\.js/);
+  });
+
+  it('tags the headings of methods, and shows their signature', async () => {
+    const { content } = await build('# `a.b(c)`\n\n- `c` {string} The c', {
+      type: 'method',
+      name: 'b',
+      text: '`a.b(c)`',
+    });
+
+    assert.match(content, /DataTag, \{\s*kind: "method"/);
+    assert.match(content, /CodeBox, \{/);
+    assert.match(content, /SignatureItem, \{/);
+  });
+
+  it('names constructors after their class', async () => {
+    const { content } = await build('# `new A()`', {
+      type: 'ctor',
+      name: 'A',
+      text: '`new A()`',
+    });
+
+    assert.match(content, /A Constructor/);
+  });
+
+  it('estimates the reading time only when it is shown', async () => {
+    const shown = await build('# A\n\nb', {}, { showReadingTime: true });
+    const hidden = await build('# A\n\nb', {}, { showReadingTime: false });
+
+    assert.equal(shown.readingTime, '1 min read');
+    assert.equal(hidden.readingTime, undefined);
   });
 });

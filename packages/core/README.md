@@ -128,8 +128,9 @@ streaming and dependents.
 | `@doc-kit/core/<name>`                        | Each generator and stage above (`json`, `metadata`, …) as the default export, for a generator's `dependsOn`  |
 | `@doc-kit/core/utils/configuration/index.mjs` | `setConfig(options)`, and `getConfig(name)`, the default export: a generator's options, merged with `global` |
 | `@doc-kit/core/utils/file.mjs`                | `writeFile()` and `writeJSON()`, which create missing directories                                            |
-| `@doc-kit/core/utils/markdown/processor.mjs`  | `getProcessor(name)`: the unified processor of a generator's `markdown`                                      |
-| `@doc-kit/core/plugins/shiki/highlighter.mjs` | `getHighlighter(name)`: the code highlighter of a generator's `markdown`                                     |
+| `@doc-kit/core/utils/markdown/parse.mjs`      | `parseDocument()`, the default parser of Markdown and MDX                                                    |
+| `@doc-kit/core/utils/markdown/stringify.mjs`  | `stringify()`, which writes a syntax tree back as Markdown                                                   |
+| `@doc-kit/core/plugins/shiki/highlighter.mjs` | `createHighlighter()`, which highlights code with Shiki                                                      |
 | `@doc-kit/core/logger/index.mjs`              | The logger, with `logger.child(name)` for one of your own                                                    |
 | `@doc-kit/core/generators/types`              | The generator types, such as `GeneratorMetadata` and `ParallelWorker`, declared as globals                   |
 

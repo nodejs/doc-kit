@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 import { writeFile } from '@doc-kit/core/utils/file.mjs';
-import { getProcessor } from '@doc-kit/core/utils/markdown/processor.mjs';
+import { stringify } from '@doc-kit/core/utils/markdown/stringify.mjs';
 
 /**
  * Builds the Markdown of a chunk of pages in a worker thread, each preceded by
@@ -17,11 +17,10 @@ export async function processChunk(pages) {
   return pages.map(entries => {
     const [{ path, mdx }] = entries;
 
-    const processor = getProcessor('llms-txt-full', { mdx });
     const url = populate(config.pageURL, { ...config, path });
 
     const markdown = entries
-      .map(({ content }) => processor.stringify(content).trim())
+      .map(({ content }) => stringify(content, mdx, config.parser?.features))
       .filter(Boolean)
       .join('\n\n');
 

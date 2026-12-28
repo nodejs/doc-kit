@@ -62,9 +62,10 @@ const rehome = (entry, shift, urls) => {
  * @param {import('./types').Chunk} chunk
  * @param {number} index - The chunk's position within the module
  * @param {Map<string, string>} anchors - Where each of the module's anchors lives
+ * @param {Array<import('mdast').FootnoteDefinition>} footnotes - The module's
  * @returns {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>}
  */
-const buildChunkEntries = (module, chunk, index, anchors) => {
+const buildChunkEntries = (module, chunk, index, anchors, footnotes) => {
   const { name, path } = chunk;
   const api = `${module.api}-${name}`;
   const shift = chunk.depth - 1;
@@ -81,6 +82,11 @@ const buildChunkEntries = (module, chunk, index, anchors) => {
 
   return chunk.entries.map((original, position) => {
     const entry = structuredClone(original);
+
+    // Pages only render the footnotes they reference, each once
+    if (position === chunk.entries.length - 1) {
+      entry.content.children.push(...structuredClone(footnotes));
+    }
 
     rehome(entry, shift, urls);
 
@@ -131,9 +137,14 @@ const buildChunkPages = (input, { maxDepth, exclude }) => {
     }
 
     const anchors = buildAnchorMap(chunks);
+    const footnotes = entries.flatMap(({ content }) =>
+      content.children.filter(({ type }) => type === 'footnoteDefinition')
+    );
 
     for (const [index, chunk] of chunks.entries()) {
-      pages.push(...buildChunkEntries(module, chunk, index, anchors));
+      pages.push(
+        ...buildChunkEntries(module, chunk, index, anchors, footnotes)
+      );
     }
   }
 

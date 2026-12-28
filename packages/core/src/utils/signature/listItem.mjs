@@ -115,6 +115,34 @@ export const extractListItem = item => {
 };
 
 /**
+ * The name `parseSignature` finds an item by. It calls the `Returns` item
+ * `return`.
+ *
+ * @param {ExtractedListItem} item
+ */
+const toName = ({ name, prefix }) =>
+  prefix === 'Returns' ? 'return' : (prefix?.toLowerCase() ?? name);
+
+/**
+ * Parses a typed list item into what `parseSignature` matches with the
+ * parameters of a heading.
+ *
+ * @param {import('mdast').ListItem} node
+ * @returns {import('./types').ParameterList}
+ */
+export const parseListItem = node => {
+  const item = extractListItem(node);
+
+  return {
+    name: toName(item),
+    type: item.annotation?.value,
+    default: item.default,
+    options: item.items.map(parseListItem),
+    item,
+  };
+};
+
+/**
  * Drops the `**Default:**` marker, and everything after it, from an item's
  * description.
  *

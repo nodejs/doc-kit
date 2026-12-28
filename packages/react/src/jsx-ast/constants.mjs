@@ -1,4 +1,4 @@
-import { JSX_IMPORTS } from '../html/constants.mjs';
+import { ELEMENTS, JSX_IMPORTS } from '../html/constants.mjs';
 
 /**
  * UI classes for Node.js API stability levels
@@ -56,12 +56,11 @@ export const WORDS_PER_MINUTE = 200;
 // Hiragana, CJK ideographs and Hangul syllables each read as one word
 export const CJK_CHARACTERS = /[\u3040-\u309f\u4e00-\u9fff\uac00-\ud7a3]/gu;
 
-/**
- * HTML tag to UI component mappings
- */
-export const TAG_TRANSFORMS = {
-  pre: JSX_IMPORTS.CodeBox.name,
-  blockquote: JSX_IMPORTS.Blockquote.name,
+// Turns content without components into HTML
+export const OPTIMIZE_STATIC = {
+  component: JSX_IMPORTS.StaticMarkup.name,
+  prop: 'html',
+  ignoreElements: Object.keys(ELEMENTS),
 };
 
 /**
@@ -113,82 +112,11 @@ export const AST_NODE_TYPES = {
     JSX_ATTRIBUTE_EXPRESSION: 'mdxJsxAttributeValueExpression',
 
     /**
-     * Block-level expression (e.g. a standalone `{1 + 1}` in MDX)
-     *
-     * @see https://github.com/syntax-tree/mdast-util-mdx-expression#mdxflowexpression
-     */
-    FLOW_EXPRESSION: 'mdxFlowExpression',
-
-    /**
-     * Text-level expression (e.g. an inline `{value}` in MDX)
-     *
-     * @see https://github.com/syntax-tree/mdast-util-mdx-expression#mdxtextexpression
-     */
-    TEXT_EXPRESSION: 'mdxTextExpression',
-
-    /**
      * ESM `import`/`export` statement embedded in MDX
      *
      * @see https://github.com/syntax-tree/mdast-util-mdxjs-esm#mdxjsesm
      */
     ESM: 'mdxjsEsm',
-  },
-  ESTREE: {
-    /**
-     * AST Program node
-     *
-     * @see https://github.com/estree/estree/blob/master/es5.md#programs
-     */
-    PROGRAM: 'Program',
-
-    /**
-     * Expression statement
-     *
-     * @see https://github.com/estree/estree/blob/master/es5.md#expressionstatement
-     */
-    EXPRESSION_STATEMENT: 'ExpressionStatement',
-
-    /**
-     * Literal value (string, number, boolean, null)
-     *
-     * @see https://github.com/estree/estree/blob/master/es5.md#literal
-     */
-    LITERAL: 'Literal',
-
-    /**
-     * Identifier (e.g., variable name)
-     *
-     * @see https://github.com/estree/estree/blob/master/es5.md#identifier
-     */
-    IDENTIFIER: 'Identifier',
-
-    /**
-     * Array expression (e.g., [1, 2, 3])
-     *
-     * @see https://github.com/estree/estree/blob/master/es5.md#arrayexpression
-     */
-    ARRAY_EXPRESSION: 'ArrayExpression',
-
-    /**
-     * Object expression (e.g., { key: value })
-     *
-     * @see https://github.com/estree/estree/blob/master/es5.md#objectexpression
-     */
-    OBJECT_EXPRESSION: 'ObjectExpression',
-
-    /**
-     * Property within an object
-     *
-     * @see https://github.com/estree/estree/blob/master/es5.md#property
-     */
-    PROPERTY: 'Property',
-
-    /**
-     * JSX fragment
-     *
-     * @see https://github.com/estree/estree/blob/master/es2020.md#jsxfragment
-     */
-    JSX_FRAGMENT: 'JSXFragment',
   },
 };
 

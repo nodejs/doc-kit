@@ -16,11 +16,6 @@ import { DEFAULT_MAX_THREADS } from '#threading/constants.mjs';
 import { enforceArray } from '#utils/array.mjs';
 import { leftHandAssign } from '#utils/generators.mjs';
 import { resolveSpecifier } from '#utils/loaders.mjs';
-import {
-  CONFIGURED_PLUGINS,
-  PLUGIN_LISTS,
-} from '#utils/markdown/constants.mjs';
-import { resolveMarkdown } from '#utils/markdown/plugins.mjs';
 import { deepMerge } from '#utils/misc.mjs';
 
 import { DEFAULT_CHUNK_SIZE, DEFAULT_OUTPUT_DIRECTORY } from './constants.mjs';
@@ -68,7 +63,6 @@ export const getDefaultConfig = (generators, config) =>
         // from, so generators render single-version output.
         changelog: [],
         pathsToCopy: ['assets', 'public', 'static'],
-        markdown: { remarkPlugins: [], rehypePlugins: [], recmaPlugins: [] },
       },
 
       // The number of wasm memory instances is severely limited on
@@ -85,24 +79,35 @@ export const getDefaultConfig = (generators, config) =>
   );
 
 /**
- * Resolves the Markdown plugins of a configuration (in `global`, and each
- * generator's section) from the file declaring them.
+ * Resolves the modules in the `parser` options of a configuration (in `global`,
+ * and each generator's section) from the file declaring them.
  *
  * @param {Partial<import('./types').Configuration>} config - The configuration
  * @param {string} filePath - The file declaring it
  * @returns {Partial<import('./types').Configuration>}
  */
-const resolveMarkdownPlugins = (config, filePath) =>
+const resolveParsers = (config, filePath) =>
   Object.fromEntries(
     Object.entries(config).map(([name, value]) => {
-      if (value?.markdown) {
-        const label = `${name}.markdown`;
-        const markdown = resolveMarkdown(value.markdown, label, filePath);
-
-        return [name, { ...value, markdown }];
+      if (!value?.parser) {
+        return [name, value];
       }
 
-      return [name, value];
+      if (typeof value.parser === 'string') {
+        const parser = resolveSpecifier(value.parser, filePath);
+
+        return [name, { ...value, parser }];
+      }
+
+      const parser = { ...value.parser };
+
+      for (const option of ['mdastPlugins', 'hastPlugins']) {
+        parser[option] &&= parser[option].map(plugin =>
+          resolveSpecifier(plugin, filePath)
+        );
+      }
+
+      return [name, { ...value, parser }];
     })
   );
 
@@ -123,65 +128,20 @@ export const loadConfigFile = async filePath => {
 
   let { extends: presets, ...config } = result.config ?? {};
 
-  config = resolveMarkdownPlugins(config, result.filepath);
+  config = resolveParsers(config, result.filepath);
 
   for (const preset of enforceArray(presets ?? []).toReversed()) {
     const url = resolveSpecifier(preset, result.filepath);
     const module = await import(url);
 
-    // A preset's Markdown plugins resolve from the preset
+    // The modules of a preset's parser resolve from the preset
     config = deepMerge(
-      resolveMarkdownPlugins(module.default ?? module, fileURLToPath(url)),
+      resolveParsers(module.default ?? module, fileURLToPath(url)),
       config
     );
   }
 
   return config;
-};
-
-/**
- * Returns the Markdown plugins a generator takes: for each list of its
- * pipeline with a `'...'`, the global ones, then its own. Generators rendering
- * Markdown (with rehype or recma plugins) skip the global remark plugins,
- * which already ran in `ast`. Its own plugins it doesn't take are ignored with
- * a warning.
- *
- * @param {GeneratorMetadata} generator - The generator
- * @param {Partial<import('./types').MarkdownConfiguration>} [markdown] - Its own plugins
- * @param {import('./types').GlobalConfiguration} global - The global configuration
- * @returns {Partial<import('./types').MarkdownConfiguration> | undefined}
- */
-const configureMarkdown = (generator, markdown = {}, global) => {
-  const pipeline = generator.markdown ?? {};
-  const renders = Boolean(pipeline.rehypePlugins || pipeline.recmaPlugins);
-  const configured = {};
-
-  for (const list of PLUGIN_LISTS) {
-    if (!pipeline[list]?.includes(CONFIGURED_PLUGINS)) {
-      if (markdown[list]?.length > 0) {
-        logger.warn(
-          `Ignoring \`${generator.name}.markdown.${list}\`: ` +
-            `\`${generator.name}\` does not take them.`
-        );
-      }
-
-      continue;
-    }
-
-    const plugins = markdown[list] ?? [];
-
-    if (list === 'remarkPlugins' && renders) {
-      configured[list] = plugins;
-    } else {
-      configured[list] = [...global.markdown[list], ...plugins];
-    }
-  }
-
-  if (pipeline.parser) {
-    configured.parser = markdown.parser ?? global.markdown.parser;
-  }
-
-  return generator.markdown && configured;
 };
 
 /**
@@ -325,14 +285,6 @@ export const createRunConfiguration = async options => {
 
       // Transform generator-specific overrides
       await transformConfig(value);
-
-      // A generator's own Markdown plugins add to the global ones. Set even
-      // when undefined, so the assignment below doesn't copy the global ones
-      value.markdown = configureMarkdown(
-        generator,
-        value.markdown,
-        merged.global
-      );
 
       // Assign from global (this populates missing values from global)
       leftHandAssign(value, merged.global);

@@ -1,27 +1,27 @@
-import { typeAnnotationToHast } from './hast.mjs';
+import { typeToHast } from './hast.mjs';
 
 /**
- * Creates the syntax-highlighted mdast→hast handler for `typeAnnotation`
- * nodes, used by the web (JSX) pipeline. The whole type is highlighted as one
- * inline fragment, and each resolved identifier's exact character range is
- * wrapped in an `<a>` via Shiki decorations. Values that are not TypeScript
- * (display names such as `HTTP/2 Headers Object`) are highlighted as plain
- * text, so their prose is not coloured as operators and numeric literals.
+ * Renders a `typeAnnotation` as one highlighted `<code>`. Each resolved
+ * identifier's exact character range is wrapped in an `<a>` via Shiki
+ * decorations. Values that are not TypeScript (display names such as
+ * `HTTP/2 Headers Object`) are highlighted as plain text, so their prose is
+ * not coloured as operators and numeric literals.
  *
- * Falls back to the minimal handler when the type failed to parse or nothing
- * resolved (no point paying for highlighting then).
+ * A type that failed to parse, or in which nothing resolved, is not
+ * highlighted, as it isn't worth paying for.
  *
- * @param {() => import('#plugins/shiki/highlighter.mjs').SyntaxHighlighter} getHighlighter - Gives the highlighter, once a type is highlighted
- * @returns {(state: import('mdast-util-to-hast').State, node: import('mdast').Node) => import('hast').Element}
+ * @param {import('mdast').Node} node
+ * @param {import('#plugins/shiki/highlighter.mjs').SyntaxHighlighter} highlighter
+ * @returns {import('hast').Element}
  */
-export const createTypeAnnotationHandler = getHighlighter => (state, node) => {
+export const highlightType = (node, highlighter) => {
   const links = node.data?.links ?? [];
 
   if (node.data?.parseError || links.length === 0) {
-    return typeAnnotationToHast(state, node);
+    return typeToHast(node);
   }
 
-  const { shiki, resolveLanguage } = getHighlighter();
+  const { shiki, resolveLanguage } = highlighter;
   const [lightTheme, darkTheme] = shiki.getLoadedThemes();
 
   const root = shiki.codeToHast(node.value, {
@@ -42,16 +42,10 @@ export const createTypeAnnotationHandler = getHighlighter => (state, node) => {
   const [preElement] = root.children;
   const [codeElement] = preElement.children;
 
-  const result = {
+  return {
     type: 'element',
     tagName: 'code',
-    properties: {
-      class: `${preElement.properties.class} type`,
-    },
+    properties: { class: `${preElement.properties.class} type` },
     children: codeElement.children,
   };
-
-  state.patch(node, result);
-
-  return state.applyData(node, result);
 };

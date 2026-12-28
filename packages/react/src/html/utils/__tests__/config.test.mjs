@@ -4,7 +4,6 @@ import { describe, it, mock } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
-import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
 import { SemVer } from 'semver';
 
 // The languages Shiki bundles, as `@doc-kit/core` imports them
@@ -24,16 +23,6 @@ mock.module(pathToFileURL(core.resolve('shiki/langs')).href, {
   },
 });
 
-// The site's code is highlighted by the Shiki plugin of `jsx-ast`
-await loadMarkdownPlugins({
-  name: 'jsx-ast',
-  markdown: {
-    rehypePlugins: [
-      import.meta.resolve('@doc-kit/core/plugins/shiki/rehype.mjs'),
-    ],
-  },
-});
-
 const {
   default: createConfigSource,
   buildVersionEntries,
@@ -44,6 +33,7 @@ const {
 } = await import('../config.mjs');
 
 const config = await setConfig({
+  target: ['jsx-ast'],
   version: 'v22.0.0',
   changelog: [
     { version: new SemVer('20.0.0'), isLts: true, isCurrent: false },
@@ -310,8 +300,8 @@ describe('buildChunkGroups', () => {
 });
 
 describe('createConfigSource', () => {
-  it('lists only real module pages, and exposes the chunk groups', () => {
-    const source = createConfigSource([
+  it('lists only real module pages, and exposes the chunk groups', async () => {
+    const source = await createConfigSource([
       makeEntry('fs', 'File System', '/fs'),
       makeEntry('all', 'All', '/all', { synthetic: true }),
       makeEntry('fs-notes', 'Notes', '/fs/notes', {
@@ -325,8 +315,8 @@ describe('createConfigSource', () => {
 });
 
 describe('buildLanguageDisplayNameMap', () => {
-  it('returns entries suitable for constructing a Map', () => {
-    const result = buildLanguageDisplayNameMap();
+  it('returns entries suitable for constructing a Map', async () => {
+    const result = await buildLanguageDisplayNameMap();
 
     // Should have one entry per unique language name
     assert.equal(result.length, 3);
@@ -342,8 +332,8 @@ describe('buildLanguageDisplayNameMap', () => {
     assert.equal(jsEntry[1], 'JavaScript');
   });
 
-  it('handles languages without aliases', () => {
-    const result = buildLanguageDisplayNameMap();
+  it('handles languages without aliases', async () => {
+    const result = await buildLanguageDisplayNameMap();
 
     const pyEntry = result.find(([keys]) => keys.includes('python'));
     assert.ok(pyEntry);

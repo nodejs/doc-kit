@@ -6,21 +6,14 @@ import { toString } from 'hast-util-to-string';
 
 import { createHighlighter } from '#plugins/shiki/highlighter.mjs';
 
-import { typeAnnotationToHast } from '../hast.mjs';
-import { createTypeAnnotationHandler } from '../highlighter.mjs';
+import { typeToHast } from '../hast.mjs';
+import { highlightType } from '../highlighter.mjs';
 
 const highlighter = await createHighlighter();
 
-const typeAnnotationToHighlightedHast = createTypeAnnotationHandler(
-  () => highlighter
-);
-
-// A minimal mdast-util-to-hast state — the handlers only use patch/applyData
-const state = { patch: () => {}, applyData: (_, result) => result };
-
 const makeNode = (value, data) => ({ type: 'typeAnnotation', value, data });
 
-describe('typeAnnotationToHast', () => {
+describe('typeToHast', () => {
   it('renders one <code> with anchors over link ranges', () => {
     const node = makeNode('Buffer|string', {
       links: [
@@ -30,7 +23,7 @@ describe('typeAnnotationToHast', () => {
     });
 
     assert.equal(
-      toHtml(typeAnnotationToHast(state, node)),
+      toHtml(typeToHast(node)),
       '<code class="type">' +
         '<a href="buffer.html#class-buffer" class="type-link">Buffer</a>' +
         '|' +
@@ -43,7 +36,7 @@ describe('typeAnnotationToHast', () => {
     const node = makeNode('SomethingUnknown', { links: [] });
 
     assert.equal(
-      toHtml(typeAnnotationToHast(state, node)),
+      toHtml(typeToHast(node)),
       '<code class="type">SomethingUnknown</code>'
     );
   });
@@ -52,7 +45,7 @@ describe('typeAnnotationToHast', () => {
     const node = makeNode('not a type!', { links: [], parseError: true });
 
     assert.equal(
-      toHtml(typeAnnotationToHast(state, node)),
+      toHtml(typeToHast(node)),
       '<code class="type">not a type!</code>'
     );
   });
@@ -60,21 +53,18 @@ describe('typeAnnotationToHast', () => {
   it('handles missing data', () => {
     const node = makeNode('string');
 
-    assert.equal(
-      toHtml(typeAnnotationToHast(state, node)),
-      '<code class="type">string</code>'
-    );
+    assert.equal(toHtml(typeToHast(node)), '<code class="type">string</code>');
   });
 });
 
-describe('typeAnnotationToHighlightedHast', () => {
+describe('highlightType', () => {
   it('produces one inline <code> with shiki tokens and embedded links', () => {
     const node = makeNode('Promise<string>', {
       typescript: true,
       links: [{ start: 0, end: 7, text: 'Promise', href: 'mdn.io/promise' }],
     });
 
-    const element = typeAnnotationToHighlightedHast(state, node);
+    const element = highlightType(node, highlighter);
 
     assert.equal(element.tagName, 'code');
     assert.ok(element.properties.class.includes('type'));
@@ -98,7 +88,7 @@ describe('typeAnnotationToHighlightedHast', () => {
       ],
     });
 
-    const html = toHtml(typeAnnotationToHighlightedHast(state, node));
+    const html = toHtml(highlightType(node, highlighter));
 
     // Shiki tokenizes `vm`, `.`, `Module` separately; the whole range links
     const anchors = html.match(/href="vm.html#class-module"/g);
@@ -112,14 +102,14 @@ describe('typeAnnotationToHighlightedHast', () => {
       { start: 0, end: value.length, text: value, href: 'http2.html#headers' },
     ];
 
-    const asTypeScript = typeAnnotationToHighlightedHast(
-      state,
-      makeNode(value, { typescript: true, links })
+    const asTypeScript = highlightType(
+      makeNode(value, { typescript: true, links }),
+      highlighter
     );
 
-    const asDisplayName = typeAnnotationToHighlightedHast(
-      state,
-      makeNode(value, { links })
+    const asDisplayName = highlightType(
+      makeNode(value, { links }),
+      highlighter
     );
 
     assert.match(toHtml(asTypeScript), /<span style="color:/);
@@ -135,7 +125,7 @@ describe('typeAnnotationToHighlightedHast', () => {
     const node = makeNode('Whatever', { links: [] });
 
     assert.equal(
-      toHtml(typeAnnotationToHighlightedHast(state, node)),
+      toHtml(highlightType(node, highlighter)),
       '<code class="type">Whatever</code>'
     );
   });
@@ -144,7 +134,7 @@ describe('typeAnnotationToHighlightedHast', () => {
     const node = makeNode(') weird (', { links: [], parseError: true });
 
     assert.equal(
-      toHtml(typeAnnotationToHighlightedHast(state, node)),
+      toHtml(highlightType(node, highlighter)),
       '<code class="type">) weird (</code>'
     );
   });

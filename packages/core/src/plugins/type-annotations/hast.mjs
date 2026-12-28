@@ -33,24 +33,15 @@ const buildLinkedChildren = (value, links) => {
 };
 
 /**
- * Minimal mdast→hast handler for `typeAnnotation` nodes: one
- * `<code class="type">` whose resolved identifiers are plain `<a>` links.
- * No syntax highlighting — the fallback of the highlighted handler, for
- * types that failed to parse or have nothing to link.
+ * Renders a `typeAnnotation` as one `<code class="type">`, whose resolved
+ * identifiers are links, without highlighting it.
  *
- * @param {import('mdast-util-to-hast').State} state
  * @param {import('mdast').Node} node
  * @returns {import('hast').Element}
  */
-export const typeAnnotationToHast = (state, node) => {
-  const result = {
-    type: 'element',
-    tagName: 'code',
-    properties: { className: ['type'] },
-    children: buildLinkedChildren(node.value, node.data?.links ?? []),
-  };
-
-  state.patch(node, result);
-
-  return state.applyData(node, result);
-};
+export const typeToHast = node => ({
+  type: 'element',
+  tagName: 'code',
+  properties: { className: ['type'] },
+  children: buildLinkedChildren(node.value, node.data?.links ?? []),
+});

@@ -1,5 +1,5 @@
 import { parseSync } from '@swc/wasm';
-import { visit } from 'unist-util-visit';
+import { selectAll } from 'unist-util-select';
 
 import logger from '#logger/index.mjs';
 import { walk } from '#utils/swc.mjs';
@@ -178,14 +178,7 @@ const resolveLinks = (value, typeMap, result) => {
  * Resolves every `typeAnnotation` node in a file's tree
  */
 export const resolveTypeAnnotations = (tree, typeMap, path) => {
-  const nodes = [];
-
-  // A visitor must not return a value: `visit` reads a number as the index to
-  // continue from, which would skip siblings
-  visit(tree, 'typeAnnotation', node => {
-    nodes.push(node);
-  });
-
+  const nodes = selectAll('typeAnnotation', tree);
   const results = parseTypeValues(nodes.map(({ value }) => value));
 
   for (const [index, result] of results.entries()) {

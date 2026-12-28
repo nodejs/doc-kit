@@ -1,3 +1,5 @@
+import type { ExtractedListItem } from './listItem.mjs';
+
 /**
  * Represents a parameter for methods or functions.
  */
@@ -34,23 +36,13 @@ export interface MethodSignature {
 }
 
 /**
- * Represents a list of parameters.
+ * A typed list item, as `parseSignature` matches it with a parameter.
  */
 export interface ParameterList {
   /**
-   * Raw parameter description
+   * The name of the parameter, or `return`, `extends` or `type`.
    */
-  textRaw: string;
-
-  /**
-   * A short description of the parameter.
-   */
-  desc?: string;
-
-  /**
-   * The name of the parameter.
-   */
-  name: string;
+  name?: string;
 
   /**
    * The type of the parameter (E.G. string, boolean).
@@ -62,5 +54,13 @@ export interface ParameterList {
    */
   default?: string;
 
-  options?: ParameterList;
+  /**
+   * The items nested in it.
+   */
+  options?: ParameterList[];
+
+  /**
+   * The item's parts.
+   */
+  item?: ExtractedListItem;
 }

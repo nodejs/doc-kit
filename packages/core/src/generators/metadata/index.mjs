@@ -16,15 +16,6 @@ export default {
 
   streamsInput: true,
 
-  markdown: {
-    remarkPlugins: [
-      'remark-parse',
-      '#plugins/type-annotations/remark.mjs',
-      'remark-gfm',
-      '...',
-    ],
-  },
-
   generate,
   processChunk,
 };

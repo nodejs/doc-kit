@@ -6,6 +6,15 @@ import { LogLevel } from './constants.mjs';
  */
 
 /**
+ * The stack of an error, followed by those of its causes.
+ *
+ * @param {Error} error
+ * @returns {string}
+ */
+const getStack = ({ stack, cause }) =>
+  cause instanceof Error ? `${stack}\nCaused by: ${getStack(cause)}` : stack;
+
+/**
  * Creates a logger instance with the specified transport, log level and an
  * optional module name. Child loggers share the parent's log level.
  *
@@ -62,7 +71,7 @@ export const createLogger = (
     if (message instanceof Error) {
       msg = message.message;
 
-      metadata.stack = message.stack;
+      metadata.stack = getStack(message);
     } else {
       msg = message;
     }

@@ -2,12 +2,7 @@ import { resolve } from 'node:path';
 
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 
-import {
-  JSX_IMPORTS,
-  JSX_PRAGMA,
-  JSX_PRAGMA_FRAG,
-  THEME_ISLANDS,
-} from '../constants.mjs';
+import { ELEMENTS, JSX_IMPORTS, THEME_ISLANDS } from '../constants.mjs';
 
 /**
  * Normalizes a `components` config entry into the `JSXImportConfig` shape.
@@ -54,29 +49,7 @@ const createImportDeclaration = (importName, source, useDefault = true) => {
 };
 
 /**
- * Creates an ES Module re-export statement as a string.
- *
- * @param {import('../constants.mjs').JSXImportConfig} component
- * @returns {string}
- */
-const createExportDeclaration = ({ name, source, isDefaultExport = true }) =>
-  isDefaultExport
-    ? `export { default as ${name} } from ${quote(source)};`
-    : `export { ${name} } from ${quote(source)};`;
-
-/**
- * The names a page's program imports from the component library besides the
- * components it renders: the JSX runtime, the layout, and the renderer.
- */
-const RUNTIME_IMPORTS = [
-  `h as ${JSX_PRAGMA}`,
-  `Fragment as ${JSX_PRAGMA_FRAG}`,
-  JSX_IMPORTS.Layout.name,
-  'renderToStringAsync',
-];
-
-/**
- * Factory function that creates the page programs.
+ * Creates the builders of the programs that get bundled.
  */
 export default () => {
   // User-configured components (for JSX-in-MDX), merged with the built-ins.
@@ -89,78 +62,25 @@ export default () => {
   }).map(normalizeComponent);
 
   /**
-   * The server-side component library: one module re-exporting every
-   * component a page may render, Preact's JSX runtime, and the renderer. The
-   * bundler builds it once; every page program imports from the result, so the
+   * The server-side component library: every component a page may render, the
+   * JSX runtime its code is given, and what renders it. Bundled once, so the
    * components are compiled once rather than once per page.
    *
    * @returns {string} The library's source.
    */
   const buildLibraryProgram = () =>
     [
-      ...componentImports.map(createExportDeclaration),
-      createExportDeclaration({
-        name: 'islands',
-        source: resolve(import.meta.dirname, '../ui/islands/withIsland.jsx'),
-        isDefaultExport: false,
-      }),
-      'export { h, Fragment } from "preact";',
-      'export { renderToStringAsync } from "preact-render-to-string";',
+      ...componentImports.map(({ name, source, isDefaultExport }) =>
+        createImportDeclaration(name, source, isDefaultExport)
+      ),
+      `export const components = { ${[
+        ...componentImports.map(({ name }) => name),
+        ...Object.entries(ELEMENTS).map(([tag, name]) => `${tag}: ${name}`),
+      ].join(', ')} };`,
+      `export { islands } from ${quote(resolve(import.meta.dirname, '../ui/islands/withIsland.jsx'))};`,
+      `export { default as renderPage } from ${quote(resolve(import.meta.dirname, '../ui/renderPage.mjs'))};`,
+      'export { Fragment, jsx, jsxs } from "preact/jsx-runtime";',
     ].join('\n');
-
-  /**
-   * Builds a page's server program: a module exporting the page's `content`
-   * (a function returning the JSX fragment, so each render gets fresh
-   * elements) and a default export rendering the page inside the layout with
-   * the props it is given. The program carries no data of its own — the
-   * metadata, table of contents and reading time reach it as those props at
-   * render time — only code.
-   *
-   * A composed page has no content of its own: it imports its parts'
-   * `content`, so their JSX is never rebuilt. Each part renders through an
-   * element of its own, which, unlike a fragment, doesn't hold on to what it
-   * renders, so a part's elements can go once it's rendered.
-   *
-   * @param {import('../types').Page} page
-   * @param {string} librarySource - Where the page imports the component library from.
-   * @returns {string} The program, as JSX.
-   */
-  const buildPageProgram = (page, librarySource) => {
-    const { imports, declarations, content } =
-      'parts' in page
-        ? {
-            imports: page.parts.map(
-              (api, index) =>
-                `import { content as content${index} } from ${quote(`./${moduleFileName(api)}`)};`
-            ),
-            declarations: [
-              'const ComposedPartContent = ({ part }) => part();',
-              'const ComposedPart = ({ part }) => <ComposedPartContent part={part} />;',
-            ],
-            content: `<>${page.parts.map((_, index) => `<ComposedPart part={content${index}} />`).join('')}</>`,
-          }
-        : { imports: [], declarations: [], content: page.content };
-
-    // Import only the components the page actually renders. A composed page
-    // renders none of its own (its parts import theirs), and scanning it would
-    // take its wrappers for configured components of the same name
-    let used = [];
-
-    if (!('parts' in page)) {
-      used = componentImports
-        .filter(({ name }) => content.includes(`<${name}`))
-        .map(({ name }) => name)
-        .filter(name => name !== JSX_IMPORTS.Layout.name);
-    }
-
-    return [
-      `import { ${[...RUNTIME_IMPORTS, ...used].join(', ')} } from ${quote(librarySource)};`,
-      ...imports,
-      ...declarations,
-      `export const content = () => ${content};`,
-      `export default props => renderToStringAsync(<${JSX_IMPORTS.Layout.name} {...props}>{content()}</${JSX_IMPORTS.Layout.name}>);`,
-    ].join('\n');
-  };
 
   /**
    * Builds the client entry, shared verbatim by every page.
@@ -213,13 +133,5 @@ export default () => {
       'startRouter({ unmount: unmountIslands, islands: hydrated });',
     ].join('\n');
 
-  return { buildLibraryProgram, buildPageProgram, buildClientProgram };
+  return { buildLibraryProgram, buildClientProgram };
 };
-
-/**
- * The file a page's compiled program is written to, next to the others, so a
- * composed page can import its parts by relative path.
- *
- * @param {string} api
- */
-export const moduleFileName = api => `${api}.mjs`;

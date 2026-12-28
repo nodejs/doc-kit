@@ -2,7 +2,7 @@
 
 A configuration file holds everything `doc-kit generate` needs: the targets
 to build, where your sources are, and options for each generator, including
-the ones no CLI flag covers, such as Markdown plugins and presets. With one in
+the ones no CLI flag covers, such as presets and Markdown syntax. With one in
 place, `npx @doc-kit/cli generate` needs no flags at all. This page documents where
 doc-kit finds the file, every key it takes, and how it combines with presets
 and flags.
@@ -67,8 +67,8 @@ directly.
 > [!IMPORTANT]
 > Paths in your configuration, such as `input`, `output`, and generator
 > options like `templatePath`, are relative to the working directory, not to
-> the configuration file. The exceptions are `extends` and Markdown plugins,
-> which resolve from the file that lists them. To run doc-kit from another
+> the configuration file. The exceptions are `extends` and the modules of `parser`,
+> which resolve from the file that sets them. To run doc-kit from another
 > directory with `--config-file`, make the paths absolute, for example with
 > `import.meta.dirname`.
 
@@ -170,8 +170,8 @@ can override any of them for that generator alone; see
   object maps source paths to destinations inside the output, such as
   `{ 'docs/images': 'images' }`. Paths that don't exist are skipped.
   **Default:** `['assets', 'public', 'static']`.
-- `markdown` {Object} Markdown plugins for every generator that processes
-  Markdown. See [Markdown plugins](#markdown-plugins).
+- `parser` {Object|string} How Markdown is parsed: options for satteri, or a
+  module with a parser of your own. See [Markdown parser](#markdown-parser).
 
 ## Execution options
 
@@ -188,7 +188,7 @@ These sit at the top level, next to `target` and `global`:
 - `experimentalIncremental` {boolean} Reuse the previous build's output,
   rebuilding only what changed and removing the files whose sources are gone.
   The state is stored in `<output>/.doc-kit/`, which shouldn't be deployed.
-  Delete it after editing a local generator or plugin, as those changes
+  Delete it after editing a local generator or parser, as those changes
   aren't detected. **Default:** `false`. **Experimental.**
 
 Each worker's heap is limited to 512 MB. If a build runs out of memory, lower
@@ -204,8 +204,7 @@ built-in generators is the target name. Each generator's page, linked from the
 [type map](./writing-docs.md#the-type-map).
 
 A section also takes any global option, which then applies to that generator
-alone. Its `markdown` is the exception: it adds to `global.markdown` instead
-of replacing it.
+alone.
 
 ```mjs displayName="doc-kit.config.mjs"
 export default {
@@ -225,108 +224,123 @@ of that name, such as `{project}`, `{version}`, or `{baseURL}`, and
 `{name|fallback}` uses `fallback` when the value isn't set. Each generator's
 page lists the placeholders it adds, such as `{path}`.
 
-## Markdown plugins
+## Markdown parser
 
-doc-kit processes Markdown with [unified](https://unifiedjs.com/).
-`global.markdown` adds plugins to every generator that processes Markdown,
-and a generator's own `markdown` adds plugins to that generator alone, after
-the global ones:
+Documents are parsed, and rendered on the site, with
+[satteri](https://satteri.bruits.org/). `parser` has its options:
+
+- `features` {Object} Syntax to support besides GFM, such as `math`,
+  `directive`, or `definitionList`: any of
+  [satteri's features](https://satteri.bruits.org/docs/features/) but
+  `frontmatter` and `rawHtml`, which doc-kit sets.
+- `mdastPlugins` {Array}
+  [Plugins](https://satteri.bruits.org/docs/plugins/) for the Markdown of
+  documents, in the order they run. Every output has their changes.
+- `hastPlugins` {Array} Plugins for the HTML of the site's pages.
 
 ```mjs displayName="doc-kit.config.mjs"
 export default {
   global: {
-    markdown: {
-      remarkPlugins: ['remark-math'],
-    },
-  },
-
-  // The generator rendering the site's pages
-  'jsx-ast': {
-    markdown: {
-      rehypePlugins: [
-        'rehype-katex',
-        ['./plugins/rehype-diagrams.mjs', { theme: 'neutral' }],
-      ],
+    parser: {
+      features: { math: true },
+      mdastPlugins: ['./katex.mjs'],
+      hastPlugins: ['./lazy-images.mjs'],
     },
   },
 };
 ```
 
-`markdown` takes three lists, one for each kind of syntax tree:
+Plugins are package names, or paths relative to the file that sets them, as each
+worker thread imports them itself. Their modules default-export them:
 
-- `remarkPlugins` {Array} Plugins run on Markdown syntax trees.
-- `rehypePlugins` {Array} Plugins run on HTML syntax trees.
-- `recmaPlugins` {Array} Plugins run on JavaScript syntax trees.
-
-Each entry is a module specifier (a package name, or a path relative to the
-file that lists it), alone or in a `[specifier, options]` pair. The module
-default-exports the plugin, a list of plugins, or a unified preset. It can
-instead export an async `load` function that takes the options and returns
-the plugin, for setup a plugin can't do itself.
-
-Markdown is processed in worker threads, which import the plugins
-themselves. Entries must therefore be specifiers, not imported functions, and
-options must be plain data. To pass a plugin options that include functions,
-configure it in a module of your own and list that module.
-
-### Parser
-
-Markdown documents are parsed with
-[satteri](https://github.com/bruits/satteri), and MDX with micromark.
-`markdown.parser` {string|Array}, in `global` or `ast`, is a remark plugin that
-parses Markdown in place of satteri, given as in the lists above. Plugins that
-extend the syntax of Markdown, such as `remark-math`, need micromark, which is
-what the [`remark-parse`](https://www.npmjs.com/package/remark-parse) package
-parses with. Install it beside them:
-
-```mjs displayName="doc-kit.config.mjs"
+```mjs displayName="lazy-images.mjs"
 export default {
-  global: {
-    markdown: {
-      parser: 'remark-parse',
-      remarkPlugins: ['remark-math'],
+  name: 'lazy-images',
+  element: {
+    filter: ['img'],
+    visit(node, context) {
+      context.setProperty(node, 'loading', 'lazy');
     },
   },
 };
 ```
 
-### Where plugins run
+- To choose how the site renders a node, set its
+  [`data.hName`, `data.hProperties`, and `data.hChildren`](https://github.com/syntax-tree/mdast-util-to-hast#fields-on-nodes).
+- `mdastPlugins` run twice on Markdown that has types, such as `{string}`. When
+  one replaces a paragraph, heading, or table cell, give the new node the
+  `position` of the old one, or its types stay plain text.
+- `hastPlugins` see code blocks and signatures as the components they already
+  are, such as `<CodeBox>`. To change code, use
+  [Shiki transformers](#code-highlighting).
 
-A generator only takes the lists its pipeline has a place for:
+### Math
 
-| Generator                           | `remarkPlugins`                                        | `rehypePlugins`                                | `recmaPlugins`                                 |
-| ----------------------------------- | ------------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------- |
-| `ast`                               | Global and its own, run on each document once parsed   | No                                             | No                                             |
-| `metadata`, `json`, `llms-txt-full` | Global and its own, to parse and serialize Markdown    | No                                             | No                                             |
-| `jsx-ast`                           | Its own only, run on each page before alerts are built | Global and its own, before code is highlighted | Global and its own, before the code is printed |
+`features.math` shows math as its source. To render it with
+[KaTeX](https://katex.org/), use this plugin, and add
+`node_modules/katex/dist/katex.min.css` to
+[`html.stylesheets`](./generators/html.md):
 
-Global remark plugins run on each document as `ast` parses it, so every
-output sees their changes. The generators that parse or serialize Markdown
-again load them too, so syntax extensions such as `remark-math` work there.
-`jsx-ast` doesn't run them a second time.
+```mjs displayName="katex.mjs"
+import katex from 'katex';
 
-Plugins listed for a generator that doesn't take them, such as
-`html.markdown`, are ignored with a warning.
+const render = (node, context) => {
+  const displayMode = node.type === 'math';
+  const value = katex.renderToString(node.value, { displayMode });
 
-A generator runs each plugin once. Listing a plugin it already has, as one of
-its own or a global one, configures that plugin instead of adding it again:
-the options merge, with arrays added together and objects merged key by key.
+  context.setField(node, 'data', {
+    hName: displayMode ? 'div' : 'span',
+    hChildren: [{ type: 'html', value }],
+  });
+};
 
-The plugins configured for `jsx-ast` don't apply to the fragments it renders
-on their own: types, the descriptions in typed lists, and change history
-notes.
+export default { name: 'katex', math: render, inlineMath: render };
+```
 
-### Code highlighting
+### Plugins for unified
 
-`jsx-ast` highlights code with the `@doc-kit/core/plugins/shiki/rehype.mjs`
-plugin, which runs [Shiki](https://shiki.style/) with every language Shiki
-bundles, loading each one the first time code uses it. Code in a language it
-doesn't know is shown as plain text.
+- remark plugins run in [a parser of your own](#a-parser-of-your-own).
+- rehype plugins don't run, including those from npm. Rewrite them as
+  `hastPlugins`.
+- recma plugins have no replacement.
 
-To configure it, list it with options in `jsx-ast.markdown.rehypePlugins`.
-Since `jsx-ast` already has the plugin, your options merge into it rather
-than adding a second highlighter. With pnpm, add `@doc-kit/core` to your
-dependencies so that your configuration file can resolve it.
+### A parser of your own
+
+To parse documents with something else, set `parser` to a module instead. It
+default-exports a function that takes the source of a document and returns an
+[mdast](https://github.com/syntax-tree/mdast) tree, or a promise of one. Its
+second argument has the `path` of the file, and `mdx`, which is `true` for MDX.
+For example, to use remark plugins:
+
+```mjs displayName="parser.mjs"
+import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import remarkMdx from 'remark-mdx';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+
+const markdown = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+const mdx = markdown().use(remarkMdx);
+
+export default (source, options) => {
+  const processor = options.mdx ? mdx : markdown;
+
+  return processor.run(processor.parse(source));
+};
+```
+
+- Keep the `position` of nodes. doc-kit uses it to find types, such as
+  `{string}`, and parses Markdown that has any twice.
+- `json` and `llms-txt-full` fail on nodes satteri doesn't have. If you use them,
+  return `html` nodes instead, with the source as their `value`.
+- Pages are still rendered with satteri. To use `hastPlugins` too, set them in
+  `jsx-ast.parser`, which replaces `global.parser` for that generator.
+
+## Code highlighting
+
+`jsx-ast` highlights code with [Shiki](https://shiki.style/), in every language
+Shiki bundles, loading each one the first time code uses it. Code in a language
+it doesn't know is shown as plain text. Its `shiki` option configures it:
 
 - `langs` {Array} More languages: grammars, or modules default-exporting a
   grammar or a list of them.
@@ -354,17 +368,10 @@ URLs, such as the ones `import.meta.resolve()` returns:
 ```mjs displayName="doc-kit.config.mjs"
 export default {
   'jsx-ast': {
-    markdown: {
-      rehypePlugins: [
-        [
-          '@doc-kit/core/plugins/shiki/rehype.mjs',
-          {
-            langAlias: { conf: 'ini' },
-            themes: { light: 'github-light', dark: 'github-dark' },
-            transformers: [import.meta.resolve('./shiki-transformers.mjs')],
-          },
-        ],
-      ],
+    shiki: {
+      langAlias: { conf: 'ini' },
+      themes: { light: 'github-light', dark: 'github-dark' },
+      transformers: [import.meta.resolve('./shiki-transformers.mjs')],
     },
   },
 };
@@ -391,7 +398,7 @@ export default {
 };
 ```
 
-Markdown plugins in a preset resolve from the preset's own file. A preset's
+The modules of a preset's `parser` resolve from the preset's own file. A preset's
 own `extends` isn't followed.
 
 The built-in defaults are project-neutral: no repository, site URL, release
@@ -410,7 +417,7 @@ When more than one source sets a value, the first of these wins:
 
 Objects merge key by key. Arrays and other values replace the value beneath
 them instead of adding to it, so `--input` replaces the configured `input`,
-and a file's `global.markdown.remarkPlugins` replaces a preset's list.
+and a file's `jsx-ast.shiki.transformers` replaces a preset's list.
 
 Each generator then reads its own section and takes from `global` only the
 keys that section doesn't set. A generator's built-in defaults count as set:

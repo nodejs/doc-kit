@@ -3,15 +3,11 @@ import { describe, it } from 'node:test';
 
 import { u } from 'unist-builder';
 
-import { loadGenerator } from '#generators/loader.mjs';
-import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
+import { setConfig } from '#utils/configuration/index.mjs';
 
 import { blocksToMarkdown, extractExamples } from '../markdown.mjs';
 
-// Markdown is serialised with the pipeline of `json`
-await loadMarkdownPlugins(
-  await loadGenerator(import.meta.resolve('../../index.mjs'))
-);
+const config = await setConfig({ target: ['json'] });
 
 describe('blocksToMarkdown', () => {
   it('serialises blocks, type annotations included', () => {
@@ -40,6 +36,16 @@ describe('blocksToMarkdown', () => {
     assert.equal(
       blocksToMarkdown([table]).split('\n').at(-1),
       '| {string \\| null} |'
+    );
+  });
+
+  it('escapes the syntax of the features that are on', t => {
+    config.json.parser = { features: { math: true } };
+    t.after(() => delete config.json.parser);
+
+    assert.equal(
+      blocksToMarkdown([u('paragraph', [u('text', '$5 and $6')])]),
+      '\\$5 and \\$6'
     );
   });
 

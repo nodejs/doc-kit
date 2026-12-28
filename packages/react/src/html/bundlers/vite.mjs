@@ -7,10 +7,9 @@ import {
   defaultClientConditions,
   defaultServerConditions,
   mergeConfig,
-  transformWithOxc,
 } from 'vite';
 
-import { FONTS, JSX_PRAGMA, JSX_PRAGMA_FRAG } from '../constants.mjs';
+import { FONTS } from '../constants.mjs';
 
 const VIRTUAL_PREFIX = 'virtual:doc-kit/';
 const RESOLVED_VIRTUAL_PREFIX = '\0doc-kit:';
@@ -21,7 +20,7 @@ const RESOLVED_VIRTUAL_PREFIX = '\0doc-kit:';
 const CLIENT_ENTRY_ID = `${VIRTUAL_PREFIX}client/index.jsx`;
 const CLIENT_NAME = 'client';
 
-// The server-side component library every page program imports from.
+// The server-side component library every page is rendered with.
 const SERVER_ENTRY_ID = `${VIRTUAL_PREFIX}server/library.jsx`;
 const LIBRARY_NAME = 'library';
 
@@ -297,7 +296,7 @@ export const createViteConfig = ({
  * Bundles the component library through Vite's SSR pipeline, into one
  * self-contained module Node can import from anywhere. It is written under
  * `outDir`, the temporary directory the `html` generator owns for the library
- * and the compiled page programs, and which it removes once every page is
+ * and the pages' code, and which it removes once every page is
  * written.
  *
  * @param {import('../types').ServerBundleOptions & { vite?: import('vite').UserConfig }} options
@@ -327,27 +326,6 @@ export const buildServer = async ({
   );
 
   return pathToFileURL(join(outDir, `${LIBRARY_NAME}.mjs`)).href;
-};
-
-/**
- * Compiles one page program's JSX to the calls it imports from the library.
- * A single native transform, no module graph: this runs once per page.
- *
- * @param {string} code
- * @param {string} fileName
- * @returns {Promise<string>}
- */
-export const compile = async (code, fileName) => {
-  const result = await transformWithOxc(code, fileName, {
-    sourcemap: false,
-    jsx: {
-      runtime: 'classic',
-      pragma: JSX_PRAGMA,
-      pragmaFrag: JSX_PRAGMA_FRAG,
-    },
-  });
-
-  return result.code;
 };
 
 /**
@@ -470,7 +448,6 @@ export const createViteBundler = (options = {}) => ({
    * @param {import('../types').ServerBundleOptions} context
    */
   buildServer: context => buildServer({ ...context, vite: options }),
-  compile,
   /**
    * Bundles the client assets.
    *

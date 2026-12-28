@@ -1,7 +1,8 @@
 ---
+'@doc-kit/generator-react': minor
 '@doc-kit/core': minor
 ---
 
-Markdown is parsed with `satteri`, a parser written in Rust, which makes builds faster. Platforms it has no native binary for use its WASM build. micromark still parses MDX.
+Markdown and MDX are parsed and compiled with `satteri` instead of unified, which makes builds about 30% faster. Platforms it has no native binary for use its WASM build.
 
-satteri doesn't know the syntax that remark plugins add, such as that of `remark-math`. With such a plugin, install `remark-parse` and set `markdown.parser` to `'remark-parse'`.
+In MDX, a component on a line of its own is no longer wrapped in a paragraph. Adjacent code blocks written in HTML no longer become tabs.

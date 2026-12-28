@@ -18,14 +18,14 @@ built here like any other page.
 - `showReadingTime` {boolean} Whether to estimate each page's reading time,
   such as `1 min read`, which the site shows in the page's meta bar.
   **Default:** `false`.
-- `markdown` {Object} Your own plugins for the pages. See
-  [Markdown plugins](https://doc-kit.nodejs.org/configuration#markdown-plugins).
+- `shiki` {Object} The languages and themes of code. See
+  [Code highlighting](https://doc-kit.nodejs.org/configuration#code-highlighting).
 
 ## Output
 
 Each page is emitted as `{ data, headings, readingTime, content }`: the page's
 head entry, its table of contents, the optional reading time, and the processed
-content serialized to JSX code as one fragment. The page layout is not part of
+content compiled to JavaScript as one component. The page layout is not part of
 the content — the `html` generator wraps each page in `<Layout>`, and assembles
 composed pages, such as Node.js's `all.html`, from their parts rather than
 building them a second time here.

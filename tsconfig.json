@@ -7,7 +7,11 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "types": ["node"],
-    "skipLibCheck": false
+    "skipLibCheck": false,
+    "paths": {
+      "mdast-util-directive": ["./packages/core/types/mdast-util.d.ts"],
+      "mdast-util-mdx": ["./packages/core/types/mdast-util.d.ts"]
+    }
   },
   "include": ["packages/*/src"]
 }

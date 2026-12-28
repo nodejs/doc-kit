@@ -53,26 +53,19 @@ updates:
           - 'oxfmt'
       unist:
         patterns:
-          - 'unified'
           - 'unist-*'
           - 'vfile'
-      remark:
+      markdown:
         patterns:
-          - 'remark-*'
+          - 'satteri'
+          - '@bruits/satteri-*'
           - 'shiki'
-      rehype:
-        patterns:
-          - 'rehype-*'
       ast:
         patterns:
           - 'estree-*'
           - 'hast-*'
           - 'mdast-*'
-          - 'hastscript'
           - 'acorn'
-      recma:
-        patterns:
-          - 'recma-*'
       compiling:
         patterns:
           - '@swc/html-wasm'
