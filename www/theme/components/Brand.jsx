@@ -5,7 +5,7 @@
  * The cat's head on a 32 × 32 grid: its outline, and its eyes and nose, cut
  * out of it in the logo, drawn over it in the mascot.
  */
-export const CAT = {
+const CAT = {
   head: 'M5.2 3.1 11.6 8.6Q16 7.2 20.4 8.6L26.8 3.1Q27.9 2.4 28 3.7L28.5 14.8C29.2 22.6 23.4 29 16 29S2.8 22.6 3.5 14.8L4 3.7Q4.1 2.4 5.2 3.1Z',
   eyes: 'M11 14.2c1.5 1.6 1.5 5.8 0 7.4-1.5-1.6-1.5-5.8 0-7.4Zm10 0c1.5 1.6 1.5 5.8 0 7.4-1.5-1.6-1.5-5.8 0-7.4Z',
   nose: 'M14.6 22.9Q16 22.5 17.4 22.9Q16.9 24 16 24.5Q15.1 24 14.6 22.9Z',

@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import {
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { before, describe, it } from 'node:test';
+import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 import { collectAsyncGenerator } from '@doc-kit/core/caching.mjs';
 import { loadGenerator } from '@doc-kit/core/generators/loader.mjs';
+import { createIncrementalStore } from '@doc-kit/core/incremental/index.mjs';
+import { loadManifest } from '@doc-kit/core/incremental/manifest.mjs';
 import { setConfig } from '@doc-kit/core/utils/configuration/index.mjs';
 import { once } from '@doc-kit/core/utils/generators.mjs';
 import { loadMarkdownPlugins } from '@doc-kit/core/utils/markdown/plugins.mjs';
@@ -19,6 +30,8 @@ import { generate as sectionPages } from '../../section-pages/generate.mjs';
 import { compile, createViteBundler } from '../bundlers/vite.mjs';
 import { FONTS } from '../constants.mjs';
 import { generate as generatePages } from '../generate.mjs';
+import htmlGenerator from '../index.mjs';
+import { pageFileName } from '../utils/processing.mjs';
 import { processChunk } from '../utils/render.mjs';
 
 /**
@@ -39,6 +52,11 @@ const generate = pages => generatePages([pages]);
 await loadMarkdownPlugins(
   await loadGenerator(import.meta.resolve('../../jsx-ast/index.mjs'))
 );
+
+const buildPages = async entries =>
+  Promise.all(entries.map(entry => buildContent([entry], entry))).then(
+    contents => contents.map(toPage)
+  );
 
 /**
  * Converts a page's JSX AST into the `{ data, headings, readingTime, content }`
@@ -80,9 +98,9 @@ const createEntry = (
   };
 };
 
-const createTestConfiguration = async (context, target = ['html']) => {
+const createTestConfiguration = async (t, target = ['html']) => {
   const output = await mkdtemp(join(tmpdir(), 'doc-kit-web-test-'));
-  context.after(() => rm(output, { recursive: true, force: true }));
+  t.after(() => rm(output, { recursive: true, force: true }));
 
   const config = await setConfig({
     target,
@@ -152,9 +170,13 @@ const readPages = async output => {
 };
 
 describe('web generate', () => {
-  it('writes bundled HTML and omits View As links for synthetic pages', async context => {
-    const { config, output } = await createTestConfiguration(context);
-    config.html.showSearchBox = true;
+  it('writes bundled HTML and omits View As links for synthetic pages', async t => {
+    const { config, output } = await createTestConfiguration(t);
+    Object.assign(config.html, {
+      showSearchBox: true,
+      showJSONLink: true,
+      showMarkdownLink: true,
+    });
     const fs = createEntry('fs', 'File system');
     fs.path = '/api/fs';
     const notFoundPage = buildNotFoundPage();
@@ -181,7 +203,8 @@ describe('web generate', () => {
     assert.match(notFoundHTML, /src="\/assets\/client-[^"]+\.js"/);
     assert.match(fsHTML, /on:idle[^>]*data-island-name="SearchBox"/);
     // The manifest the asset tags were read from does not ship
-    assert.equal((await readdir(output)).includes('.vite'), false);
+    const outputNames = await readdir(output);
+    assert.ok(!outputNames.includes('.vite'));
 
     // Fonts are hashed like every other asset, and preloaded from where the
     // bundler actually wrote them
@@ -196,8 +219,65 @@ describe('web generate', () => {
     }
   });
 
-  it("assembles a composed page from its parts' content", async context => {
-    const { output } = await createTestConfiguration(context);
+  it('links to the pages that exist, and to no missing file', async t => {
+    const { config, output } = await createTestConfiguration(t);
+
+    config.html.navigation = {
+      showCrossLinks: true,
+      sidebar: [
+        {
+          groupName: 'Guide',
+          items: [
+            { label: 'Index', link: '/index' },
+            { label: 'Intro', link: '/guide/intro' },
+            { label: 'Node.js', link: 'https://nodejs.org' },
+          ],
+        },
+      ],
+    };
+
+    const intro = Object.assign(createEntry('guide-intro', 'Introduction'), {
+      path: '/guide/intro',
+      basename: 'intro',
+    });
+
+    await generate([
+      toPage(await buildContent([intro], intro)),
+      {
+        data: createEntry('index', 'Index'),
+        headings: [],
+        content: '<><DocumentationIndex /></>',
+      },
+    ]);
+
+    const [indexHTML, introHTML] = await Promise.all([
+      readFile(join(output, 'index.html'), 'utf8'),
+      readFile(join(output, 'guide/intro.html'), 'utf8'),
+    ]);
+
+    assert.match(indexHTML, /href="guide\/intro\.html"/);
+    assert.doesNotMatch(indexHTML, /guide-intro\.html/);
+
+    assert.match(introHTML, /href="\.\.\/index\.html"/);
+    assert.match(introHTML, /href="https:\/\/nodejs\.org"/);
+
+    assert.doesNotMatch(introHTML, /View As/);
+  });
+
+  it('links to JSON by default when the build writes it', async t => {
+    for (const [target, linked] of [
+      ['json', true],
+      ['@doc-kit/core/json-all', true],
+      ['json-simple', false],
+    ]) {
+      const { config } = await createTestConfiguration(t, ['html', target]);
+
+      assert.equal(config.html.showJSONLink, linked, target);
+    }
+  });
+
+  it("assembles a composed page from its parts' content", async t => {
+    const { output } = await createTestConfiguration(t);
 
     const entries = [
       createEntry('zlib', 'Zlib'),
@@ -224,8 +304,8 @@ describe('web generate', () => {
     assert.doesNotMatch(html, /View As/);
   });
 
-  it('numbers the ids of a composed page across its parts', async context => {
-    const { output } = await createTestConfiguration(context);
+  it('numbers the ids of a composed page across its parts', async t => {
+    const { output } = await createTestConfiguration(t);
 
     // Each module has code tabs, whose elements take ids
     const entries = ['zlib', 'fs'].map(api => {
@@ -256,13 +336,14 @@ describe('web generate', () => {
     assert.equal(new Set(ids).size, ids.length);
   });
 
-  it('renders chunk pages with navigation back to their module', async context => {
-    const { config, output } = await createTestConfiguration(context, [
+  it('renders chunk pages with navigation back to their module', async t => {
+    const { config, output } = await createTestConfiguration(t, [
       'section-pages',
     ]);
 
     // `fs.readFile()` is at depth 3
     config['section-pages'].maxDepth = 3;
+    config.html.showJSONLink = true;
 
     const entries = [
       createEntry('fs', 'File system'),
@@ -340,8 +421,9 @@ describe('web generate', () => {
     assert.match(fsHTML, /href="fs\/readFile\.html"/);
   });
 
-  it('renders the configurable head without hardcoded defaults', async context => {
-    const { config, output } = await createTestConfiguration(context);
+  it('renders the configurable head without hardcoded defaults', async t => {
+    const { config, output } = await createTestConfiguration(t);
+
     config.html.head = {
       meta: [
         { name: 'description', content: 'Custom project docs' },
@@ -363,8 +445,8 @@ describe('web generate', () => {
     assert.match(html, /property="og:type" content="website"/);
   });
 
-  it('uses the base URL for absolute client assets', async context => {
-    const { config, output } = await createTestConfiguration(context);
+  it('uses the base URL for absolute client assets', async t => {
+    const { config, output } = await createTestConfiguration(t);
     config.html.useAbsoluteURLs = true;
     config.html.baseURL = 'https://example.com/docs';
 
@@ -377,8 +459,8 @@ describe('web generate', () => {
     assert.match(html, /href="https:\/\/example\.com\/docs\/assets\//);
   });
 
-  it('applies configured Vite plugins to the client build', async context => {
-    const { config, output } = await createTestConfiguration(context);
+  it('applies configured Vite plugins to the client build', async t => {
+    const { config, output } = await createTestConfiguration(t);
     config.html.bundler = createViteBundler({
       plugins: [
         {
@@ -402,8 +484,8 @@ describe('web generate', () => {
     assert.match(code, /__DOC_KIT_PLUGIN__/);
   });
 
-  it('uses a custom bundler adapter for server and client output', async context => {
-    const { config, output } = await createTestConfiguration(context);
+  it('uses a custom bundler adapter for server and client output', async t => {
+    const { config, output } = await createTestConfiguration(t);
     const calls = [];
 
     config.html.bundler = {
@@ -429,6 +511,7 @@ describe('web generate', () => {
             'export const h = (type, props, ...children) => ({ type, props, children });',
             'export const Fragment = "Fragment";',
             'export const Layout = "Layout";',
+            'export const islands = new Set(["Banner"]);',
             'export const renderToStringAsync = async ({ props }) =>',
             '  `<article data-custom-ssr>${props.metadata.api}:${props.headings.length}</article>`;',
           ].join('\n')
@@ -451,7 +534,8 @@ describe('web generate', () => {
       async buildClient({ entry, virtualImports, config: received }) {
         calls.push('client');
         assert.strictEqual(received, config.html);
-        assert.match(entry, /registerIslands\(/);
+        assert.match(entry, /registerIslands\(\{"Banner": /);
+        assert.doesNotMatch(entry, /"SearchBox": /);
         assert.match(
           virtualImports['#theme/config'],
           /export const server = false;/
@@ -485,7 +569,7 @@ describe('web generate', () => {
       html,
       /<link rel="stylesheet" crossorigin href="\.\/custom\/index\.css" \/>/
     );
-    assert.deepStrictEqual(calls, ['compile', 'server', 'client']);
+    assert.deepStrictEqual(calls, ['server', 'client', 'compile']);
   });
 
   describe('with the manifest', () => {
@@ -506,11 +590,11 @@ describe('web generate', () => {
     });
 
     it(
-      'bundles once the manifest arrives, and compiles each page as it arrives',
+      'bundles once the manifest arrives, then compiles each page as it arrives',
       // The input waits for the bundles
       { timeout: 10_000 },
-      async context => {
-        const { config } = await createTestConfiguration(context);
+      async t => {
+        const { config } = await createTestConfiguration(t);
         const calls = [];
         const bundled = Promise.withResolvers();
 
@@ -530,18 +614,18 @@ describe('web generate', () => {
         await generatePages(input());
 
         assert.deepStrictEqual(calls, [
-          'zlib.jsx',
           'server',
           'client',
+          'zlib.jsx',
           'fs.jsx',
           'index.jsx',
         ]);
       }
     );
 
-    it('builds the same site with one thread', async context => {
+    it('builds the same site with one thread', async t => {
       const build = async (threads, input) => {
-        const { config, output } = await createTestConfiguration(context);
+        const { config, output } = await createTestConfiguration(t);
 
         config.threads = threads;
         config.html.bundler = createRecordingBundler([]);
@@ -573,9 +657,9 @@ describe('web generate', () => {
     it(
       'waits for the bundles and writes nothing when its input fails',
       { timeout: 10_000 },
-      async context => {
-        const { config, output } = await createTestConfiguration(context);
-        const before = await listBuildDirectories();
+      async t => {
+        const { config, output } = await createTestConfiguration(t);
+        const existing = await listBuildDirectories();
         const calls = [];
 
         config.threads = 2;
@@ -594,9 +678,9 @@ describe('web generate', () => {
         const after = await listBuildDirectories();
         const pages = await readPages(output);
 
-        assert.deepStrictEqual(calls, ['zlib.jsx', 'server', 'client']);
+        assert.deepStrictEqual(calls, ['server', 'client']);
         assert.deepStrictEqual(
-          after.filter(name => !before.includes(name)),
+          after.filter(name => !existing.includes(name)),
           []
         );
         assert.deepStrictEqual(pages, {});
@@ -607,8 +691,8 @@ describe('web generate', () => {
       'drops the pages still waiting for a worker when its input fails',
       // The worker waits for the input to fail
       { timeout: 10_000 },
-      async context => {
-        const { config, output } = await createTestConfiguration(context);
+      async t => {
+        const { config, output } = await createTestConfiguration(t);
         const rendering = Promise.withResolvers();
         const failed = Promise.withResolvers();
 
@@ -623,13 +707,7 @@ describe('web generate', () => {
 
               await failed.promise;
 
-              const written = await processChunk(
-                tasks,
-                [...tasks.keys()],
-                extra
-              );
-
-              yield written;
+              yield await processChunk(tasks, extra);
             }
           },
         };
@@ -655,5 +733,245 @@ describe('web generate', () => {
         assert.deepStrictEqual(Object.keys(pages), ['zlib.html']);
       }
     );
+  });
+
+  describe('incremental', () => {
+    /**
+     * Runs an incremental build of the pages into the output, through a
+     * worker that renders on this thread and notes which pages it rendered.
+     *
+     * @returns {Promise<{ rendered: Array<string>, manifest: import('@doc-kit/core/incremental/types').Manifest }>}
+     */
+    const build = async (pages, output) => {
+      const rendered = [];
+
+      const worker = {
+        async *stream(batches, extra) {
+          for await (const tasks of batches) {
+            rendered.push(...tasks.map(task => pageFileName(task.data)));
+
+            yield await processChunk(tasks, extra);
+          }
+        },
+      };
+
+      const store = createIncrementalStore({ enabled: true });
+      const incremental = await store.section(htmlGenerator, { output });
+
+      await generatePages([pages], worker, { incremental });
+      await store.save();
+
+      // Let the clock move, so an unchanged mtime means no write happened
+      await setTimeout(20);
+
+      return { rendered, manifest: await loadManifest(output) };
+    };
+
+    const mtimes = async (output, files) =>
+      Object.fromEntries(
+        await Promise.all(
+          files.map(async file => {
+            const { mtimeMs } = await stat(join(output, file));
+
+            return [file, mtimeMs];
+          })
+        )
+      );
+
+    it('renders nothing the second time and leaves every page alone', async t => {
+      const { config, output } = await createTestConfiguration(t);
+      const calls = [];
+
+      config.html.bundler = createRecordingBundler(calls);
+
+      const parts = await buildPages([
+        createEntry('fs', 'File system'),
+        createEntry('zlib', 'Zlib'),
+      ]);
+      const pages = [...parts, createComposedPage(parts)];
+
+      const first = await build(pages, output);
+
+      assert.deepEqual(first.rendered.toSorted(), [
+        'combined.html',
+        'fs.html',
+        'zlib.html',
+      ]);
+
+      const files = Object.values(first.manifest.html).flatMap(Object.keys);
+      const pageFiles = files.filter(file => file.endsWith('.html'));
+      const previous = await mtimes(output, pageFiles);
+
+      calls.length = 0;
+
+      const second = await build(pages, output);
+
+      assert.deepEqual(second.rendered, []);
+      assert.deepEqual(calls, ['server', 'client']);
+      assert.deepEqual(await mtimes(output, pageFiles), previous);
+
+      assert.ok(files.includes('fs.html'));
+      assert.ok(files.some(file => file.startsWith('assets/')));
+    });
+
+    it('renders an edited page again, and a composed page with it, but nothing else', async t => {
+      const { output } = await createTestConfiguration(t);
+
+      const fs = createEntry('fs', 'File system');
+      const zlib = createEntry('zlib', 'Zlib');
+      const files = ['fs.html', 'zlib.html', 'combined.html'];
+
+      const buildSite = async () => {
+        const parts = await buildPages([fs, zlib]);
+
+        return [...parts, createComposedPage(parts)];
+      };
+
+      await build(await buildSite(), output);
+      const previous = await mtimes(output, files);
+
+      // A change after the first paragraph: the description every page's
+      // documentation index shows stays the same, so the library does too
+      zlib.content.children.push({
+        type: 'paragraph',
+        children: [{ type: 'text', value: 'More about zlib' }],
+      });
+
+      const { rendered } = await build(await buildSite(), output);
+      const after = await mtimes(output, files);
+
+      assert.deepEqual(rendered, ['zlib.html', 'combined.html']);
+      assert.equal(after['fs.html'], previous['fs.html']);
+      assert.notEqual(after['zlib.html'], previous['zlib.html']);
+      assert.notEqual(after['combined.html'], previous['combined.html']);
+      assert.match(
+        await readFile(join(output, 'combined.html'), 'utf8'),
+        /More about zlib/
+      );
+    });
+
+    it('compiles what a composed page imports, however deep', async t => {
+      const { output } = await createTestConfiguration(t);
+
+      const parts = await buildPages([createEntry('fs', 'File system')]);
+      const inner = createComposedPage(parts);
+      const outer = {
+        ...createComposedPage([inner]),
+        data: createSyntheticHead('outer', 'Outer'),
+      };
+      const pages = [...parts, inner, outer];
+
+      await build(pages, output);
+      await rm(join(output, 'outer.html'));
+
+      const { rendered } = await build(pages, output);
+
+      assert.deepEqual(rendered, ['outer.html']);
+    });
+
+    it('renders every page again when the page set changes', async t => {
+      const { output } = await createTestConfiguration(t);
+
+      const fs = createEntry('fs', 'File system');
+      const zlib = createEntry('zlib', 'Zlib');
+
+      await build(await buildPages([fs, zlib]), output);
+
+      // A new module is on every page's sidebar
+      const { rendered } = await build(
+        await buildPages([fs, zlib, createEntry('net', 'Net')]),
+        output
+      );
+
+      assert.deepEqual(rendered.toSorted(), [
+        'fs.html',
+        'net.html',
+        'zlib.html',
+      ]);
+    });
+
+    it('removes the pages of a dropped module, and nothing else', async t => {
+      const { config, output } = await createTestConfiguration(t, [
+        'section-pages',
+      ]);
+      config['section-pages'].maxDepth = 2;
+
+      const fs = [
+        createEntry('fs', 'File system'),
+        createEntry('fs', '`fs.readFile()`', {
+          depth: 2,
+          slug: 'fsreadfile',
+          type: 'method',
+          name: 'readFile',
+        }),
+        createEntry('fs', '`fs.watch()`', {
+          depth: 2,
+          slug: 'fswatch',
+          type: 'method',
+          name: 'watch',
+        }),
+      ];
+      const zlib = createEntry('zlib', 'Zlib');
+
+      const toPages = async entries => {
+        const groups = Map.groupBy(
+          await collectAsyncGenerator(sectionPages(once(entries))),
+          entry => entry.api
+        );
+
+        return Promise.all(
+          [...groups.values()].map(group => buildContent(group, group[0]))
+        ).then(contents => contents.map(toPage));
+      };
+
+      await build(await toPages([...fs, zlib]), output);
+
+      assert.ok(existsSync(join(output, 'fs/readFile.html')));
+      await writeFile(join(output, 'mine.txt'), 'not doc-kit’s');
+
+      const { rendered, manifest } = await build(await toPages([zlib]), output);
+
+      // The sidebar lost a module, so the remaining page is rendered again
+      assert.deepEqual(rendered, ['zlib.html']);
+      assert.equal(existsSync(join(output, 'fs.html')), false);
+      assert.equal(existsSync(join(output, 'fs')), false);
+      assert.ok(existsSync(join(output, 'zlib.html')));
+      assert.ok(existsSync(join(output, 'mine.txt')));
+      assert.deepEqual(
+        Object.values(manifest.html)
+          .flatMap(Object.keys)
+          .filter(file => !file.startsWith('assets/')),
+        ['zlib.html']
+      );
+    });
+
+    it('removes the client files a previous build wrote and this one did not', async t => {
+      const { config, output } = await createTestConfiguration(t);
+
+      const pages = await buildPages([createEntry('fs', 'File system')]);
+
+      await build(pages, output);
+
+      const stylesheets = async () => {
+        const assets = await readdir(join(output, 'assets'));
+
+        return assets.filter(file => file.endsWith('.css'));
+      };
+
+      const [previous] = await stylesheets();
+
+      const stylesheet = join(output, '..', `doc-kit-test-${Date.now()}.css`);
+      t.after(() => rm(stylesheet, { force: true }));
+      await writeFile(stylesheet, '.extra { color: red }');
+      config.html.stylesheets = [stylesheet];
+
+      const { rendered } = await build(pages, output);
+
+      // The assets changed, so the page did, and the old stylesheet is gone
+      assert.deepEqual(rendered, ['fs.html']);
+      const after = await stylesheets();
+      assert.equal(after.length, 1);
+      assert.notEqual(after[0], previous);
+    });
   });
 });

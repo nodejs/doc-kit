@@ -1,5 +1,3 @@
-'use strict';
-
 import { posix } from 'node:path';
 
 import { relative } from '@doc-kit/core/utils/url.mjs';

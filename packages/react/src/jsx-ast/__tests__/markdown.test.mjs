@@ -60,6 +60,25 @@ describe('the Markdown pipeline of jsx-ast', () => {
     ]);
   });
 
+  it('makes tabs of code blocks without a language', async () => {
+    const processor = getProcessor('jsx-ast');
+    const tree = await processor.run(
+      processor.parse(dedent`
+        \`\`\`js
+        run();
+        \`\`\`
+
+        \`\`\`
+        output
+        \`\`\`
+      `)
+    );
+
+    const [{ languages }] = getCodeTabsAttributes(tree);
+
+    assert.equal(languages, 'js|text');
+  });
+
   it('runs the configured rehype plugins before code is highlighted', async t => {
     // Records the classes of the code blocks it gets
     const recorder = join(mkdtempSync(join(tmpdir(), 'jsx-ast-')), 'rec.mjs');

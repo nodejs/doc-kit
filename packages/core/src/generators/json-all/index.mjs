@@ -1,5 +1,3 @@
-'use strict';
-
 import { SCHEMA_URL } from './constants.mjs';
 import { generate } from './generate.mjs';
 

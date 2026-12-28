@@ -6,11 +6,7 @@ import { u } from 'unist-builder';
 import { loadGenerator } from '#generators/loader.mjs';
 import { loadMarkdownPlugins } from '#utils/markdown/plugins.mjs';
 
-import {
-  blocksToMarkdown,
-  extractExamples,
-  inlineToMarkdown,
-} from '../markdown.mjs';
+import { blocksToMarkdown, extractExamples } from '../markdown.mjs';
 
 // Markdown is serialised with the pipeline of `json`
 await loadMarkdownPlugins(
@@ -34,22 +30,21 @@ describe('blocksToMarkdown', () => {
     );
   });
 
+  it('escapes the bars of a union type in a table cell', () => {
+    const cell = children => u('tableCell', children);
+    const table = u('table', [
+      u('tableRow', [cell([u('text', 'Type')])]),
+      u('tableRow', [cell([u('typeAnnotation', { value: 'string | null' })])]),
+    ]);
+
+    assert.equal(
+      blocksToMarkdown([table]).split('\n').at(-1),
+      '| {string \\| null} |'
+    );
+  });
+
   it('is empty without nodes', () => {
     assert.equal(blocksToMarkdown([]), '');
-    assert.equal(inlineToMarkdown([]), '');
-  });
-});
-
-describe('inlineToMarkdown', () => {
-  it('serialises phrasing content', () => {
-    assert.equal(
-      inlineToMarkdown([
-        u('text', 'See '),
-        u('link', { url: '#foo' }, [u('inlineCode', 'foo()')]),
-        u('text', '.'),
-      ]),
-      'See [`foo()`](#foo).'
-    );
   });
 });
 

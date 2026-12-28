@@ -1,4 +1,9 @@
-import { deepStrictEqual, rejects, strictEqual, throws } from 'node:assert';
+import {
+  deepStrictEqual,
+  rejects,
+  strictEqual,
+  throws,
+} from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { collectAsyncGenerator, createCache } from '../caching.mjs';
@@ -286,8 +291,8 @@ describe('caching', () => {
       cache.store('a', gen());
 
       // The second is the last read: no more readers can start
-      const first = (await cache.stream('a'))[Symbol.asyncIterator]();
-      const second = (await cache.stream('a'))[Symbol.asyncIterator]();
+      const streams = [await cache.stream('a'), await cache.stream('a')];
+      const [first, second] = streams.map(s => s[Symbol.asyncIterator]());
 
       deepStrictEqual(await readValues(first, 2), [1, 2]);
 

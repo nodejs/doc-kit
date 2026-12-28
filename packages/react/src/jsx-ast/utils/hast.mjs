@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * The class names of an element. Shiki gives them in `class`, as a string or
  * as a list, and hast in `className`, as a list.

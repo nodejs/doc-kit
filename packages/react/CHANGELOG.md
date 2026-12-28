@@ -1,5 +1,21 @@
 # @doc-kit/generator-react
 
+## 0.7.0
+
+### Minor Changes
+
+- [#1211](https://github.com/nodejs/doc-kit/pull/1211) [`f685721`](https://github.com/nodejs/doc-kit/commit/f6857215f977c6fecea265e0c1204cca9161979b) Thanks [@avivkeller](https://github.com/avivkeller)! - Add `doc-kit generate --experimental-incremental`
+
+### Patch Changes
+
+- [#1287](https://github.com/nodejs/doc-kit/pull/1287) [`3c32a65`](https://github.com/nodejs/doc-kit/commit/3c32a65b0a4268dc1ac3526512564b37ae031dd5) Thanks [@dcavalcante](https://github.com/dcavalcante)! - Load IBM Plex Mono box-drawing glyphs from Fontsource on demand for generated documentation.
+
+- [#1297](https://github.com/nodejs/doc-kit/pull/1297) [`3338021`](https://github.com/nodejs/doc-kit/commit/333802123abaa89cdfe0083f0be20dd23271575a) Thanks [@avivkeller](https://github.com/avivkeller)! - Remove the unused `@orama/ui` dependency, which `@node-core/ui-components` already depends on for its search components
+
+- [#1307](https://github.com/nodejs/doc-kit/pull/1307) [`50de305`](https://github.com/nodejs/doc-kit/commit/50de305fb49f5f03e975dbeae6538132f23cffb8) Thanks [@bjohansebas](https://github.com/bjohansebas)! - Only code tabs show their selected tab in the text color, rather than every tab list of a page, and themes can set that color with the `--code-tab-selected` CSS variable
+- Updated dependencies [[`f685721`](https://github.com/nodejs/doc-kit/commit/f6857215f977c6fecea265e0c1204cca9161979b), [`c283105`](https://github.com/nodejs/doc-kit/commit/c283105166c243de3ca1a9c6415c42b1ae832ca1), [`e0de50d`](https://github.com/nodejs/doc-kit/commit/e0de50d8f883484fbabcae70f36c88ff285f54d8), [`1099e55`](https://github.com/nodejs/doc-kit/commit/1099e557bafcec86b603429c8480b4e05d7dbd11), [`6810e4d`](https://github.com/nodejs/doc-kit/commit/6810e4d0fb7cb895572efd664214b15ec8594479)]:
+  - @doc-kit/core@1.5.0
+
 ## 0.6.2
 
 ### Patch Changes

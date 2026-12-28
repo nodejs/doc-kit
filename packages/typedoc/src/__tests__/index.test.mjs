@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok } from 'node:assert';
+import { deepStrictEqual, ok } from 'node:assert/strict';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
@@ -66,7 +66,7 @@ describe('the doc-kit output', () => {
   before(async () => {
     directory = await generateFixture({
       docKitBasePath: '/api/',
-      docKitMemberPages: ['BuildOptions'],
+      docKitMemberPages: ['BuildOptions', 'Branch'],
     });
 
     files = await readFiles(directory);
@@ -125,5 +125,27 @@ describe('the doc-kit output with adapted URLs', () => {
   it('writes pages at their adapted URLs, and links to them there', () => {
     ok('api.build.md' in files);
     ok(files['api.watch.md'].includes('](api.build.md)'));
+  });
+});
+
+describe('member pages of types that use themselves', () => {
+  let directory;
+  let files;
+
+  before(async () => {
+    directory = await generateFixture({
+      entryPoints: [`${FIXTURES}/recursive.ts`],
+      docKitMemberPages: ['ListNode', 'Left', 'Right'],
+    });
+
+    files = await readFiles(directory);
+  });
+
+  after(() => rm(directory, { recursive: true, force: true }));
+
+  it('writes the page of every member', () => {
+    ok(files['interfaces/ListNode.next.md'].includes('# `listNode.next`'));
+    ok(files['interfaces/Left.right.md']);
+    ok(files['interfaces/Right.left.md']);
   });
 });

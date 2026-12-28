@@ -1,4 +1,4 @@
-import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
+import { toPageURL } from '../../html/utils/processing.mjs';
 
 /**
  * Builds an API doc sitemap url.
@@ -9,10 +9,7 @@ import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
  * @returns {import('../types').SitemapEntry}
  */
 export const createPageSitemapEntry = (entry, config, lastmod) => ({
-  loc: populate(config.pageURL, {
-    ...config,
-    path: entry.path,
-  }),
+  loc: toPageURL(config.pageURL, { ...config, path: entry.path }),
   lastmod,
   changefreq: 'weekly',
   priority: '0.8',

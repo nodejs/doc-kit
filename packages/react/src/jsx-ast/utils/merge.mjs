@@ -1,6 +1,4 @@
-'use strict';
-
-import { createChannel } from './channel.mjs';
+import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 
 /**
  * Yields the items of several async iterables as they arrive. A failure is
@@ -38,7 +36,7 @@ export async function* merge(...sources) {
   };
 
   for (const source of sources) {
-    pipe(source);
+    void pipe(source);
   }
 
   yield* channel;

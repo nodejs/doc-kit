@@ -13,6 +13,13 @@ exports[`api links > should work correctly for all fixtures > class.js 1`] = `
 }
 `;
 
+exports[`api links > should work correctly for all fixtures > computed.js 1`] = `
+{
+  "Class": "lib/computed.js#L3",
+  "class.method": "lib/computed.js#L4"
+}
+`;
+
 exports[`api links > should work correctly for all fixtures > exports.js 1`] = `
 {
   "exports.fn1": "lib/exports.js#L8",
@@ -46,4 +53,10 @@ exports[`api links > should work correctly for all fixtures > reverse.js 1`] = `
 
 exports[`api links > should work correctly for all fixtures > root.js 1`] = `
 {}
+`;
+
+exports[`api links > should work correctly for all fixtures > spread.js 1`] = `
+{
+  "spread.foo": "lib/spread.js#L5"
+}
 `;

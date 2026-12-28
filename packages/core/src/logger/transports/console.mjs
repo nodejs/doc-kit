@@ -1,5 +1,3 @@
-'use strict';
-
 import { styleText } from 'node:util';
 
 import { prettifyLevel } from '#logger/utils/colors.mjs';
@@ -8,47 +6,42 @@ import { prettifyTimestamp } from '#logger/utils/time.mjs';
 /**
  * Logs a formatted message to stdout for human-friendly CLI output.
  *
+ * It is one write, so that the messages of worker threads don't interleave.
+ *
  * @param {import('../types').TransportContext} context
  * @returns {void}
  */
 const console = ({ level, message, timestamp, metadata = {}, module }) => {
   const { file, stack, ...rest } = metadata;
 
-  const time = prettifyTimestamp(timestamp);
-
-  process.stdout.write(`[${time}]`);
-
-  const prettyLevel = prettifyLevel(level);
-
-  process.stdout.write(` ${prettyLevel}`);
+  let line = `[${prettifyTimestamp(timestamp)}] ${prettifyLevel(level)}`;
 
   if (module) {
-    process.stdout.write(` (${module})`);
+    line += ` (${module})`;
   }
 
-  process.stdout.write(`: ${message}`);
+  line += `: ${message}`;
 
   if (file) {
-    process.stdout.write(` at ${file.path}`);
+    line += ` at ${file.path}`;
   }
 
   if (file?.position) {
-    const position = `(${file.position.start.line}:${file.position.end.line})`;
-
-    process.stdout.write(position);
+    line += `(${file.position.start.line}:${file.position.end.line})`;
   }
 
   // Print remaining metadata inline in purple
   if (Object.keys(rest).length > 0) {
-    const metaStr = styleText('magenta', JSON.stringify(rest));
-    process.stdout.write(` ${metaStr}`);
+    line += ` ${styleText('magenta', JSON.stringify(rest))}`;
   }
 
-  process.stdout.write('\n');
+  line += '\n';
 
   if (stack) {
-    process.stdout.write(stack);
+    line += `${stack}\n`;
   }
+
+  process.stdout.write(line);
 };
 
 export default console;

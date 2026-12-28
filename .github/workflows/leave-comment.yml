@@ -16,6 +16,8 @@ concurrency:
 jobs:
   aggregate:
     name: Aggregate Comparison Results
+    # Only a successful run has every report
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -37,7 +39,7 @@ jobs:
 
       - name: Combine results
         id: combine
-        # Even if the cat fails (no files found), we don't want to fail the workflow
+        # Fails when nothing was compared
         continue-on-error: true
         run: |
           {
@@ -48,7 +50,7 @@ jobs:
 
       - name: Resolve Pull Request Number
         id: pr
-        if: steps.combine.outputs.combined
+        if: steps.combine.outcome == 'success'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -80,9 +82,11 @@ jobs:
             core.setOutput('number', match.number);
 
       - name: Add Comment to PR
-        if: steps.combine.outputs.combined && steps.pr.outputs.number != ''
+        if: steps.pr.outputs.number != ''
         uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
         with:
           comment-tag: compared
-          message: ${{ steps.combine.outputs.combined }}
+          # No changes are only worth a comment when an earlier push had some
+          create-if-not-exists: ${{ steps.combine.outputs.combined != '' }}
+          message: ${{ steps.combine.outputs.combined || 'No changes to the generated output.' }}
           pr-number: ${{ steps.pr.outputs.number }}

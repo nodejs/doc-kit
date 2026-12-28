@@ -15,7 +15,7 @@ export function checkIndirectReferences(program, exports, nameToLineNumberMap) {
       return;
     }
 
-    const name = node.id.name;
+    const { name } = node.id;
 
     if (name in exports.indirects) {
       nameToLineNumberMap[exports.indirects[name]] = node.loc.start.line;

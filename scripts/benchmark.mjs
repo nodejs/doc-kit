@@ -26,7 +26,7 @@ const { values } = parseArgs({
 });
 
 const git = (...args) =>
-  execFileSync('git', args, { cwd: ROOT, encoding: 'utf-8' }).trim();
+  execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 
 const median = numbers => {
   const sorted = numbers.toSorted((a, b) => a - b);
@@ -48,7 +48,7 @@ const filesIn = async (dir, pattern = '**/*') =>
  * @param {string} output
  */
 const clientKilobytes = async output => {
-  const html = await readFile(join(output, 'index.html'), 'utf-8');
+  const html = await readFile(join(output, 'index.html'), 'utf8');
   const scripts = html.matchAll(/<script[^>]+src="?([^"\s>]+)/g);
   let bytes = 0;
 
@@ -92,7 +92,7 @@ const measure = async (common, targets) => {
           '--log-level',
           'error',
         ],
-        { cwd: ROOT, encoding: 'utf-8' }
+        { cwd: ROOT, encoding: 'utf8' }
       );
 
       if (status !== 0) {
@@ -126,8 +126,10 @@ execFileSync(process.execPath, ['scripts/build-docs-content.mjs'], {
   cwd: ROOT,
 });
 
+const sitePages = await filesIn(join(ROOT, 'www', 'content'), '**/*.{md,mdx}');
+
 const site = {
-  pages: (await filesIn(join(ROOT, 'www', 'content'), '**/*.{md,mdx}')).length,
+  pages: sitePages.length,
   results: await measure(
     ['--config-file', join(ROOT, 'www', 'doc-kit.config.mjs')],
     {
@@ -173,10 +175,11 @@ if (!existsSync(checkout)) {
 }
 
 const api = join(checkout, 'doc', 'api');
+const nodeFiles = await filesIn(api, '*.md');
 
 const node = {
   version: tag,
-  files: (await filesIn(api, '*.md')).length,
+  files: nodeFiles.length,
   results: await measure(
     [
       '--config-file',

@@ -1,7 +1,7 @@
 {
   "name": "@doc-kit/generator-react",
   "type": "module",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "React/JSX-based generators for @doc-kit/core: html, jsx-ast, llms-txt, llms-txt-full, sitemap, and orama-db",
   "repository": {
     "type": "git",
@@ -9,12 +9,18 @@
     "directory": "packages/react"
   },
   "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  },
   "exports": {
     "./section-pages": "./src/section-pages/index.mjs",
     "./html": "./src/html/index.mjs",
     "./html/ui/*": "./src/html/ui/*",
     "./html/bundlers/vite": "./src/html/bundlers/vite.mjs",
     "./jsx-ast": "./src/jsx-ast/index.mjs",
+    "./jsx-ast/types": {
+      "types": "./src/jsx-ast/types.d.ts"
+    },
     "./llms-txt": "./src/llms-txt/index.mjs",
     "./llms-txt-full": "./src/llms-txt-full/index.mjs",
     "./orama-db": "./src/orama-db/index.mjs",
@@ -38,6 +44,7 @@
     "@node-core/rehype-shiki": "^1.5.2",
     "@node-core/ui-components": "^1.8.1",
     "@orama/orama": "^3.1.18",
+    "@swc/html-wasm": "^1.16.30",
     "estree-util-to-js": "^2.0.0",
     "github-slugger": "^2.0.0",
     "hast-util-to-html": "^9.0.7",

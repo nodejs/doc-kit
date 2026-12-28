@@ -73,4 +73,39 @@ describe('man-page generate', () => {
     assert.match(output, /\.It Ev NODE_ONE Ar value\nFirst var\./);
     assert.doesNotMatch(output, /max-old-space-size/);
   });
+
+  it('keeps every option when no heading has the environment variables slug', async () => {
+    const input = [
+      entry(2, 'options', 'Options'),
+      entry(3, '--foo', '`--foo`', 'Foo option.'),
+      entry(3, '--bar', '`--bar`', 'Bar option.'),
+      entry(2, 'environment-variables', 'Environment variables'),
+      entry(3, 'node_onevalue', '`NODE_ONE=value`', 'First var.'),
+      entry(2, 'exit-codes', 'Exit codes'),
+      entry(3, '--last', '`--last`', 'Last option.'),
+    ];
+
+    const output = await generate(input);
+
+    assert.match(output, /\.It Fl -foo\n/);
+    assert.match(output, /\.It Fl -bar\n/);
+    assert.match(output, /\.It Fl -last\n/);
+    assert.match(output, /\.Sh ENVIRONMENT\n\n/);
+    assert.doesNotMatch(output, /\.It Ev/);
+  });
+
+  it('lists no option when no heading has the options slug', async () => {
+    const input = [
+      entry(2, 'synopsis', 'Synopsis'),
+      entry(3, '--not-an-option', '`--not-an-option`', 'In another section.'),
+      entry(2, 'environment-variables-1', 'Environment variables'),
+      entry(3, 'node_onevalue', '`NODE_ONE=value`', 'First var.'),
+    ];
+
+    const output = await generate(input);
+
+    assert.match(output, /\.Sh OPTIONS\n\n/);
+    assert.doesNotMatch(output, /not-an-option/);
+    assert.match(output, /\.It Ev NODE_ONE Ar value\n/);
+  });
 });

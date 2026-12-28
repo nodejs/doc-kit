@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect, useCallback } from 'react';
 
-import { server } from '#theme/config';
+import { useLocalStorage } from './useLocalStorage.mjs';
 
 /** @returns {'dark'|'light'} The current OS-level color scheme. */
 const getSystemTheme = () =>
@@ -29,21 +29,12 @@ const applySystemTheme = () => applyTheme('system');
  * @returns {['system'|'light'|'dark', (next: 'system'|'light'|'dark') => void]}
  */
 export const useTheme = () => {
-  const [pref, setPref] = useState('system');
+  const [stored, store] = useLocalStorage('theme');
+  const pref = stored ?? 'system';
 
+  // If 'system', follow OS-level color scheme changes. The script in the
+  // `<head>` has already applied the stored preference.
   useEffect(() => {
-    const stored = localStorage.getItem('theme');
-    if (stored === 'light' || stored === 'dark') {
-      // eslint-disable-next-line react-x/set-state-in-effect -- deliberate post-hydration state sync
-      setPref(stored);
-    }
-  }, []);
-
-  // Apply theme on every preference change, and if 'system',
-  // also listen for OS-level color scheme changes.
-  useEffect(() => {
-    applyTheme(pref);
-
     if (pref !== 'system') {
       return;
     }
@@ -53,13 +44,13 @@ export const useTheme = () => {
     return () => mql.removeEventListener('change', applySystemTheme);
   }, [pref]);
 
-  /** Updates the preference in both React state and localStorage. */
-  const setTheme = useCallback(next => {
-    setPref(next);
-    if (!server) {
-      localStorage.setItem('theme', next);
-    }
-  }, []);
+  const setTheme = useCallback(
+    next => {
+      applyTheme(next);
+      store(next);
+    },
+    [store]
+  );
 
   return [pref, setTheme];
 };

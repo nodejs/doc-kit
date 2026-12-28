@@ -20,10 +20,11 @@ import {
  * non-HTML response.
  *
  * @param {string} url
+ * @param {RequestPriority} priority
  * @returns {Promise<Page | null>}
  */
-export const fetchPage = url =>
-  fetch(url, { priority: 'low', headers: { Accept: 'text/html' } })
+export const fetchPage = (url, priority) =>
+  fetch(url, { priority, headers: { Accept: 'text/html' } })
     .then(async response =>
       response.ok &&
       response.headers.get('content-type')?.startsWith('text/html')

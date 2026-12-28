@@ -1,5 +1,3 @@
-'use strict';
-
 import { populate } from '#utils/configuration/templates.mjs';
 
 import { SCHEMA_VERSION } from '../constants.mjs';

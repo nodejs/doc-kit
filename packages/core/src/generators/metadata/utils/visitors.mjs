@@ -1,13 +1,11 @@
-'use strict';
-
+import { findAndReplace } from 'mdast-util-find-and-replace';
 import { SKIP } from 'unist-util-visit';
 
-import { getProcessor } from '#utils/markdown/processor.mjs';
-import { QUERIES } from '#utils/queries/index.mjs';
+import { DOC_MAN_BASE_URL } from '#generators/metadata/constants.mjs';
+import { QUERIES } from '#utils/queries/constants.mjs';
 import { transformNodesToString } from '#utils/unist.mjs';
 
-import { transformUnixManualToLink } from './transformers.mjs';
-import { extractYamlContent, parseYAMLIntoMetadata } from './yaml.mjs';
+import { parseMetadataComment } from './yaml.mjs';
 
 /**
  * Updates a Markdown link into a HTML link for API docs
@@ -23,62 +21,45 @@ export const visitMarkdownLink = node => {
 };
 
 /**
- * Updates a reference
- * @param {import('@types/mdast').Text} node The current node
- * @param {import('@types/mdast').Parent} parent The parent node
- * @param {string|RegExp} query The search query
- * @param {Function} transformer The function to transform the reference
+ * Turns references to Unix manual pages (`open(2)`) into links
+ * @param {import('@types/mdast').Root} tree The tree to find them in
  */
-const updateReferences = (query, transformer, node, parent) => {
-  const replacedTypes = node.value
-    .replace(query, transformer)
-    // Remark doesn't handle leading / trailing spaces, so replace them with
-    // HTML entities.
-    .replace(/^\s/, '&nbsp;')
-    .replace(/\s$/, '&nbsp;');
-
-  // This changes the type into a link by splitting it up into several nodes,
-  // and adding those nodes to the parent.
-  const {
-    children: [newNode],
-  } = getProcessor('metadata').parse(replacedTypes);
-
-  // Find the index of the original node in the parent
-  const index = parent.children.indexOf(node);
-
-  // Replace the original node with the new node(s)
-  parent.children.splice(index, 1, ...newNode.children);
-
-  return [SKIP];
-};
-
-/**
- * Updates unix manual references to be markdown links
- * @param {import('@types/mdast').Text} node The text node
- * @param {import('@types/mdast').Parent} parent The parent node
- */
-export const visitTextWithUnixManualNode = (node, parent) =>
-  updateReferences(
-    QUERIES.unixManualPage,
-    transformUnixManualToLink,
-    node,
-    parent
+export const linkUnixManuals = tree =>
+  findAndReplace(
+    tree,
+    [
+      QUERIES.unixManualPage,
+      (reference, command, section, letter) => ({
+        type: 'link',
+        title: null,
+        url: `${DOC_MAN_BASE_URL}${section}/${command}.${section}${letter}.html`,
+        children: [{ type: 'inlineCode', value: reference }],
+      }),
+    ],
+    { ignore: ['link'] }
   );
 
 /**
- * Updates a Markdown Link Reference into an actual Link to the Definition
- * @param {import('@types/mdast').LinkReference} node A link reference node
+ * Updates a Markdown link or image reference into a plain link or image
+ * using its matching definition
+ * @param {import('@types/mdast').LinkReference | import('@types/mdast').ImageReference} node A link or image reference node
  * @param {Array<import('@types/mdast').Definition>} definitions The Definitions of the API Doc
  */
-export const visitLinkReference = (node, definitions) => {
+export const visitReference = (node, definitions) => {
   const definition = definitions.find(
     ({ identifier }) => identifier === node.identifier
   );
 
-  node.type = 'link';
+  if (!definition) {
+    return;
+  }
+
+  node.type = node.type === 'imageReference' ? 'image' : 'link';
   node.url = definition.url;
 
-  return [SKIP];
+  if (definition.title !== null && definition.title !== undefined) {
+    node.title = definition.title;
+  }
 };
 
 /**
@@ -95,16 +76,15 @@ export const visitStability = (node, metadata) => {
   // Attempts to grab the Stability index and description from the prefix
   const matches = QUERIES.stabilityIndex.exec(stabilityPrefix);
 
-  // Ensures that the matches are valid and that we have at least 3 entries
-  if (matches && matches.length === 3) {
+  if (matches) {
+    const [, index, description] = matches;
+
     // Updates the `data` property of the Stability Index node
     // so that the original node data can also be inferred
     node.data = {
-      // The 2nd match should be the group that matches the Stability Index
-      index: matches[1],
-      // The 3rd match should be the group containing all the remaining text
-      // which is used as a description (we trim it to an one liner)
-      description: matches[2].replace(/\n/g, ' ').trim(),
+      index,
+      // We trim the description to a one liner
+      description: description.replace(/\n/g, ' ').trim(),
     };
 
     // Adds the Stability Index metadata to the current Metadata entry
@@ -118,18 +98,17 @@ export const visitStability = (node, metadata) => {
 
 /**
  * Helper function to parse YAML from a node
- * @param {import('@types/mdast').Blockquote} node The blockquote node
+ * @param {import('@types/mdast').Html} node The comment
  * @param {Object} metadata The metadata object to update
  */
 export const visitYAML = (node, metadata) => {
-  const yaml = extractYamlContent(node);
-  const meta = parseYAMLIntoMetadata(yaml);
+  const meta = parseMetadataComment(node.value);
 
-  Object.entries(meta).forEach(([key, value]) => {
+  for (const [key, value] of Object.entries(meta)) {
     if (Array.isArray(metadata[key])) {
-      return metadata[key].push(...value);
+      metadata[key].push(...value);
+    } else {
+      metadata[key] = value;
     }
-
-    metadata[key] = value;
-  });
+  }
 };

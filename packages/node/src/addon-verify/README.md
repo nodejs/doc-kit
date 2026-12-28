@@ -43,9 +43,9 @@ console.log('This should be eight:', addon.add(3, 5));
 ```
 ````
 
-- The first line must be `//`, one or more spaces, and the file name, with
-  nothing after it. `//addon.cc`, `// addon.cc (C++)`, and `.cpp` or `.hpp`
-  files are skipped without a warning.
+- The first line must be `//`, one or more spaces or tabs, and the file name,
+  with nothing after it. `//addon.cc`, `// addon.cc (C++)`, and `.cpp` or
+  `.hpp` files are skipped without a warning.
 - The comment sets the file name and stays in the written file. The code
   block's language doesn't matter.
 - Code blocks without such a comment, like a `bash` block with build commands,

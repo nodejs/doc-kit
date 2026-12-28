@@ -6,12 +6,9 @@
  * @param {Array<{name: string; content: string}>} codeBlocks Array of code blocks
  * @returns {boolean}
  */
-export const isBuildableSection = codeBlocks => {
-  return (
-    codeBlocks.some(codeBlock => codeBlock.name.endsWith('.cc')) &&
-    codeBlocks.some(codeBlock => codeBlock.name.endsWith('.js'))
-  );
-};
+export const isBuildableSection = codeBlocks =>
+  codeBlocks.some(codeBlock => codeBlock.name.endsWith('.cc')) &&
+  codeBlocks.some(codeBlock => codeBlock.name.endsWith('.js'));
 
 /**
  * Normalizes a section name.
@@ -19,9 +16,8 @@ export const isBuildableSection = codeBlocks => {
  * @param {string} sectionName Original section name
  * @returns {string}
  */
-export const normalizeSectionName = sectionName => {
-  return sectionName.toLowerCase().replace(/\s/g, '_').replace(/\W/g, '');
-};
+export const normalizeSectionName = sectionName =>
+  sectionName.toLowerCase().replace(/\s/g, '_').replace(/\W/g, '');
 
 /**
  * Generates a standardized folder name for a section.

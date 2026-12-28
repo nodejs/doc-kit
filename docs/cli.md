@@ -61,7 +61,10 @@ parentheses.
 - `-p, --threads <n>` {number} Worker threads to use, at least 1 (`threads`).
   **Default:** the number of CPUs, up to 6 (`1` on riscv64).
 - `--chunk-size <n>` {number} Items each worker processes per task, at least 1
-  (`chunkSize`). **Default:** `10`.
+  (`chunkSize`). **Default:** `4`.
+- `--experimental-incremental` {boolean} Reuse the previous build's output,
+  rebuilding only what changed (`experimentalIncremental`). **Default:**
+  `false`. **Experimental.**
 
 ```bash
 # Build everything the configuration file describes
@@ -85,11 +88,13 @@ npx @doc-kit/cli preview [options]
 
 What it serves depends on the options you pass:
 
-- **No `generate` options:** it serves `./out` as it is, without reading your
-  configuration file, and stops with an error if `./out` doesn't exist.
-- **Any `generate` option:** it builds first, exactly as `doc-kit generate`
-  would, then serves the directory that build wrote to. To build from your
-  configuration file alone, pass it with `--config-file`.
+- **No `generate` options, or `-o, --output` alone:** it serves the output
+  directory (`./out`, or the one `--output` names) as it is, without reading
+  your configuration file, and stops with an error if the directory doesn't
+  exist.
+- **Any other `generate` option:** it builds first, exactly as
+  `doc-kit generate` would, then serves the directory that build wrote to. To
+  build from your configuration file alone, pass it with `--config-file`.
 
 It builds once and doesn't watch for changes, so run it again after editing.
 Directories serve their `index.html`, and paths that don't exist get the
@@ -103,6 +108,9 @@ It takes these options, plus every option of
 - `--host <host>` {string} Host to listen on. **Default:** `'localhost'`.
 
 ```bash
+# Serve a directory that is already built
+npx @doc-kit/cli preview -o dist
+
 # Build with the configuration file, then serve its output directory
 npx @doc-kit/cli preview --config-file doc-kit.config.mjs
 

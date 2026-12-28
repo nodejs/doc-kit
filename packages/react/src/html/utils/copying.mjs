@@ -25,10 +25,10 @@ export async function copyStaticAssets(config) {
       for (const { src, dest } of copyTasks) {
         try {
           await cp(src, dest, { recursive: true, force: true });
-        } catch (err) {
-          if (err.code !== 'ENOENT') {
+        } catch (error) {
+          if (error.code !== 'ENOENT') {
             logger.error(
-              `[html-generator] Failed to copy asset from ${src} to ${dest}: ${err.message}`
+              `[html-generator] Failed to copy asset from ${src} to ${dest}: ${error.message}`
             );
           }
         }

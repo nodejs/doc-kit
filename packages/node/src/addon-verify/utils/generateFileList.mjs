@@ -41,12 +41,10 @@ const createBindingGyp = sourceFiles => {
  * @returns {{name: string, content: string}[]}
  */
 export const generateFileList = codeBlocks => {
-  const files = codeBlocks.map(({ name, content }) => {
-    return {
-      name,
-      content: name === 'test.js' ? updateJsRequirePaths(content) : content,
-    };
-  });
+  const files = codeBlocks.map(({ name, content }) => ({
+    name,
+    content: name === 'test.js' ? updateJsRequirePaths(content) : content,
+  }));
 
   files.push({
     name: 'binding.gyp',

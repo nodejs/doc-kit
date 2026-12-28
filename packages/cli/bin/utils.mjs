@@ -11,8 +11,8 @@ export const errorWrap =
   async (...args) => {
     try {
       return await fn(...args);
-    } catch (err) {
-      logger.error(err);
+    } catch (error) {
+      logger.error(error);
       process.exit(1);
     }
   };

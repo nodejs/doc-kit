@@ -1,5 +1,3 @@
-'use strict';
-
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -17,7 +15,7 @@ import { buildApiDocLink } from './utils/buildApiDocLink.mjs';
 export async function generate(input) {
   const config = getConfig('llms-txt');
 
-  const template = await readFile(config.templatePath, 'utf-8');
+  const template = await readFile(config.templatePath, 'utf8');
 
   const apiDocsLinks = input
     .filter(entry => entry.heading.depth === 1 && entry.heading.data.text)

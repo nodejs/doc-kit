@@ -143,3 +143,5 @@ defined. With the file named `fs.js`:
   (`exports.read = () => {}`), `module.exports.read = function () {}`, and
   classes exported as `module.exports.Agent = Agent` or
   `module.exports = Agent`.
+- Private methods (`#read() {}`) and computed names (`[Symbol.iterator]() {}`)
+  aren't linked.

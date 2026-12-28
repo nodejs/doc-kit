@@ -12,6 +12,39 @@ export const lazy = fn =>
   )();
 
 /**
+ * Creates a function that keeps what `fn` returns, by its first argument, the
+ * owner, and by a key made of the others. An owner's results are released along
+ * with it, and there is no other limit, so only use it where few keys repeat.
+ *
+ * Every call with the same key gets the same value, so it must not be mutated.
+ *
+ * @template {WeakKey} O
+ * @template {any[]} A
+ * @template T
+ * @param {(owner: O, ...args: A) => T} fn - The function to memoize
+ * @param {(...args: A) => unknown} [toKey] - Makes the key, the JSON of the arguments by default
+ * @returns {(owner: O, ...args: A) => T}
+ */
+export const memoize = (fn, toKey = (...args) => JSON.stringify(args)) => {
+  const owners = new WeakMap();
+
+  return (owner, ...args) => {
+    if (!owners.has(owner)) {
+      owners.set(owner, new Map());
+    }
+
+    const results = owners.get(owner);
+    const key = toKey(...args);
+
+    if (!results.has(key)) {
+      results.set(key, fn(owner, ...args));
+    }
+
+    return results.get(key);
+  };
+};
+
+/**
  * Checks if a value is a plain JavaScript object.
  * @param {*} value - The value to check
  * @returns {boolean} True if the value is a plain object, false otherwise
@@ -52,21 +85,26 @@ export const omitKeys = (obj, keys = []) =>
  * @param {...T} objects - Any number of objects to merge
  * @returns {T} A new object containing the deep merge of all provided objects
  */
-export const deepMerge = (...objects) => {
-  return objects.reduce((result, source) => {
+export const deepMerge = (...objects) =>
+  objects.reduce((result, source) => {
     for (const [key, sourceValue] of Object.entries(source)) {
       if (sourceValue === undefined) {
         continue;
       }
 
       const targetValue = result[key];
-      result[key] = isPlainObject(sourceValue)
-        ? deepMerge(isPlainObject(targetValue) ? targetValue : {}, sourceValue)
-        : Array.isArray(sourceValue)
+
+      if (isPlainObject(sourceValue)) {
+        result[key] = deepMerge(
+          isPlainObject(targetValue) ? targetValue : {},
+          sourceValue
+        );
+      } else {
+        result[key] = Array.isArray(sourceValue)
           ? sourceValue.slice()
           : sourceValue;
+      }
     }
 
     return result;
   }, {});
-};

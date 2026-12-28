@@ -1,5 +1,3 @@
-'use strict';
-
 import { generate, processChunk } from './generate.mjs';
 
 /**

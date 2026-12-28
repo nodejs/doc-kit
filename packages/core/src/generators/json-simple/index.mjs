@@ -1,5 +1,3 @@
-'use strict';
-
 import { generate } from './generate.mjs';
 
 /**
@@ -15,7 +13,7 @@ export default {
   name: 'json-simple',
 
   description:
-    'Generates the simple JSON version of the API docs, and returns it as a string',
+    'Generates the simple JSON version of the API docs, and returns its entries',
 
   dependsOn: '@doc-kit/core/metadata',
 

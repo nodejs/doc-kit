@@ -7,7 +7,7 @@ const REMOTE_CONFIG_URL = 'https://nodejs.org/site.json';
  * finish.
  */
 const navigate = (page, url) =>
-  page.evaluate(url => navigation.navigate(url).finished.then(() => {}), url);
+  page.evaluate(to => navigation.navigate(to).finished.then(() => {}), url);
 
 test.describe('Client-side navigation', () => {
   test.beforeEach(async ({ page }) => {

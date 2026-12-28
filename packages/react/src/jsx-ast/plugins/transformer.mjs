@@ -35,7 +35,6 @@ const findPageContent = tree =>
 /**
  * @template {import('unist').Node} T
  * @param {T} tree
- * @returns {T}
  */
 const transformer = tree => {
   visit(tree, 'element', (node, index, parent) => {

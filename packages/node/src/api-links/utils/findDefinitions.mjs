@@ -1,5 +1,3 @@
-'use strict';
-
 import { visit } from 'estree-util-visit';
 
 /**
@@ -18,8 +16,8 @@ function handleAssignmentExpression(node, nameToLineNumberMap, exports) {
 
   const { left: lhs, right: rhs } = expression;
 
-  if (lhs.type !== 'MemberExpression') {
-    // Not an assignment to a member, not relevant to us
+  if (lhs.type !== 'MemberExpression' || lhs.property.type !== 'Identifier') {
+    // Not an assignment to a named member, not relevant to us
     return;
   }
 
@@ -43,8 +41,7 @@ function handleAssignmentExpression(node, nameToLineNumberMap, exports) {
       // Something like `ClassName.prototype.asd = 123`
       object = lhs.object.object;
 
-      objectName = object.name ? object.name : object.object.name;
-      objectName = objectName.toLowerCase();
+      objectName = (object.name || object.object.name).toLowerCase();
 
       // Special case for buffer since some of the docs refer to it as `buf`
       //  https://github.com/nodejs/node/pull/22405#issuecomment-414452461
@@ -122,20 +119,21 @@ function handleClassDeclaration(node, nameToLineNumberMap, exports) {
   }
 
   // WASI -> wASI, Agent -> agent
-  const name = node.id.name[0].toLowerCase() + node.id.name.substring(1);
+  const name = node.id.name[0].toLowerCase() + node.id.name.slice(1);
 
   nameToLineNumberMap[node.id.name] = node.loc.start.line;
 
-  node.body.body.forEach(({ key, type, kind, loc }) => {
-    if (!loc || type !== 'MethodDefinition') {
-      return;
+  for (const { key, type, kind, computed, loc } of node.body.body) {
+    // Private (`#foo()`) and computed (`[foo]()`) methods aren't documented
+    if (type !== 'MethodDefinition' || computed || key.type !== 'Identifier') {
+      continue;
     }
 
     const outputKey =
       kind === 'constructor' ? `new ${node.id.name}` : `${name}.${key.name}`;
 
     nameToLineNumberMap[outputKey] = loc.start.line;
-  });
+  }
 }
 
 /**

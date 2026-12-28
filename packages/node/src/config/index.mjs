@@ -1,12 +1,10 @@
-'use strict';
-
 import { join } from 'node:path';
 
 import {
   CHANGELOG_URL,
   GITHUB_EDIT_URL,
-  populate,
-} from '@doc-kit/core/utils/configuration/templates.mjs';
+} from '@doc-kit/core/utils/configuration/constants.mjs';
+import { populate } from '@doc-kit/core/utils/configuration/templates.mjs';
 
 const NODE_REPOSITORY = { repository: 'nodejs/node', ref: 'HEAD' };
 
@@ -37,6 +35,8 @@ export default {
     editURL: `${GITHUB_EDIT_URL}/doc/api{path}.md`,
     pageURL: '{baseURL}/latest-{version}/api{path}.html',
     remoteConfigUrl: 'https://nodejs.org/site.json',
+    // nodejs.org publishes each page's source next to it
+    showMarkdownLink: true,
 
     head: {
       meta: [

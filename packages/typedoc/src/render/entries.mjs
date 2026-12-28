@@ -12,7 +12,7 @@ import { renderDefault, renderParts } from './comments.mjs';
  * @param {import('typedoc').Application} app
  * @param {import('typedoc').Reflection} owner
  */
-export const receiverOf = (app, owner) =>
+const receiverOf = (app, owner) =>
   app.options.getValue('docKitReceivers')[owner.name] ?? camelCase(owner.name);
 
 /**
@@ -103,7 +103,7 @@ const isOptional = parameter =>
  * @param {string} name
  * @param {import('typedoc').SignatureReflection} signature
  */
-export const callHeading = (name, signature) => {
+const callHeading = (name, signature) => {
   let params = '';
   let open = 0;
 

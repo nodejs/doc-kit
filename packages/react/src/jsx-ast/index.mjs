@@ -1,5 +1,3 @@
-'use strict';
-
 import { getHighlighter } from '@doc-kit/core/plugins/shiki/highlighter.mjs';
 
 import { AST_NODE_TYPES } from './constants.mjs';

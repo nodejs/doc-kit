@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, rejects, strictEqual } from 'node:assert';
+import { deepStrictEqual, ok, rejects, strictEqual } from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { loadGenerator } from '../../generators/loader.mjs';
@@ -280,14 +280,14 @@ describe('createParallelWorker', () => {
 
     const generator = {
       name: 'sequential',
-      async processChunk(items, indices) {
+      async processChunk(items) {
         mostRunning = Math.max(mostRunning, ++running);
 
         await new Promise(resolve => setImmediate(resolve));
 
         running--;
 
-        return indices.map(index => items[index]);
+        return items;
       },
     };
 
@@ -416,10 +416,10 @@ describe('createParallelWorker', () => {
       const events = [];
       const generator = {
         name: 'sequential',
-        async processChunk(items, indices) {
-          events.push(`chunk ${indices.map(index => items[index])}`);
+        async processChunk(items) {
+          events.push(`chunk ${items}`);
 
-          return indices.map(index => items[index]);
+          return items;
         },
       };
       const worker = createParallelWorker('sequential', generator, null, {

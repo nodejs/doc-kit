@@ -1,6 +1,5 @@
-'use strict';
-
-import { QUERIES, UNIST } from '#utils/queries/index.mjs';
+import { QUERIES } from '#utils/queries/constants.mjs';
+import { isLooselyTypedList } from '#utils/queries/utils.mjs';
 import { transformNodesToString } from '#utils/unist.mjs';
 
 import { DEFAULT_EXPRESSION, TRIMMABLE_PADDING_REGEX } from './constants.mjs';
@@ -18,9 +17,9 @@ const DEFAULT_MARKER = /^default:$/i;
  * @property {import('mdast').Node | undefined} annotation The leading `typeAnnotation` node, if any
  * @property {Array<import('mdast').PhrasingContent>} text The rest of the first paragraph: the description,
  * with leading separators trimmed and any `**Default:**` marker still in place
- * @property {Array<import('mdast').BlockContent>} blocks The item's further block content, excluding its nested typed list
+ * @property {Array<import('mdast').BlockContent>} blocks The item's further block content, excluding the typed items of its nested list
  * @property {string | undefined} default The `**Default:**` value as written (code span included), if any
- * @property {Array<import('mdast').ListItem>} items The items of the nested typed list, if any
+ * @property {Array<import('mdast').ListItem>} items The typed items of the nested list, if any
  */
 
 /**
@@ -94,8 +93,19 @@ export const extractListItem = item => {
     .replace(/\.$/, '');
 
   for (const node of rest) {
-    if (result.items.length === 0 && UNIST.isLooselyTypedList(node)) {
-      result.items = node.children;
+    if (result.items.length === 0 && isLooselyTypedList(node)) {
+      // A bullet of prose in the list has nothing to show as a typed item
+      const { typed = [], prose } = Object.groupBy(node.children, nested => {
+        const { name, prefix, annotation } = extractListItem(nested);
+
+        return (name ?? prefix ?? annotation) ? 'typed' : 'prose';
+      });
+
+      result.items = typed;
+
+      if (prose) {
+        result.blocks.push({ ...node, children: prose });
+      }
     } else {
       result.blocks.push(node);
     }

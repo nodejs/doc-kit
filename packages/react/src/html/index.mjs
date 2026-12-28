@@ -1,7 +1,6 @@
-'use strict';
-
 import { join } from 'node:path';
 
+import { JSON_TARGET } from './constants.mjs';
 import { generate } from './generate.mjs';
 import { processChunk } from './utils/render.mjs';
 
@@ -49,6 +48,15 @@ export default {
       Array.isArray(config.target) &&
       config.target.some(target => target.endsWith('orama-db')),
 
+    // Likewise for the link to the page's JSON, which `json` writes, also when
+    // `json-all` runs it.
+    showJSONLink:
+      Array.isArray(config.target) &&
+      config.target.some(target => JSON_TARGET.test(target)),
+
+    // No generator writes a page's Markdown: sites copy it with `pathsToCopy`.
+    showMarkdownLink: false,
+
     // Project-specific document `<head>` contents. `meta` and `links` are
     // arrays of attribute bags (boolean `true` renders a valueless attribute,
     // e.g. `crossorigin`); `html` holds arbitrary raw markup as an escape
@@ -70,6 +78,8 @@ export default {
       '#theme/Metabar': join(import.meta.dirname, './ui/components/MetaBar'),
       '#theme/Footer': join(import.meta.dirname, './ui/components/NoOp'),
       '#theme/Layout': join(import.meta.dirname, './ui/components/Layout'),
+      '#theme/CodeBox': join(import.meta.dirname, './ui/components/CodeBox'),
+      '#theme/CodeTabs': join(import.meta.dirname, './ui/components/CodeTabs'),
     },
     virtualImports: {},
 

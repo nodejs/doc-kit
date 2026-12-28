@@ -12,8 +12,8 @@ export default {
   description: 'Reports the rehype plugins loaded inside the worker',
   dependsOn: 'ast',
   markdown: { rehypePlugins: ['./rehype-plugin.mjs', '...'] },
-  processChunk: async (_input, itemIndices) =>
-    itemIndices.map(() =>
+  processChunk: async items =>
+    items.map(() =>
       getMarkdownPlugins('markdown-plugins-reporter').rehypePlugins.map(
         ([plugin, options]) => `${plugin.name} ${JSON.stringify(options)}`
       )

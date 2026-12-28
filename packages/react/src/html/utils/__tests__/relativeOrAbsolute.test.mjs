@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
-import {
+import getConfig, {
   setConfig,
-  default as getConfig,
 } from '@doc-kit/core/utils/configuration/index.mjs';
 
 import { relativeOrAbsolute } from '../relativeOrAbsolute.mjs';

@@ -1,5 +1,3 @@
-'use strict';
-
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 import { groupNodesByModule } from '@doc-kit/core/utils/generators.mjs';
 import { visit } from 'unist-util-visit';
@@ -134,9 +132,9 @@ const buildChunkPages = (input, { maxDepth, exclude }) => {
 
     const anchors = buildAnchorMap(chunks);
 
-    chunks.forEach((chunk, index) => {
+    for (const [index, chunk] of chunks.entries()) {
       pages.push(...buildChunkEntries(module, chunk, index, anchors));
-    });
+    }
   }
 
   return pages;

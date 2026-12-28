@@ -4,8 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-import {
-  default as getConfig,
+import getConfig, {
   setConfig,
 } from '@doc-kit/core/utils/configuration/index.mjs';
 
@@ -123,6 +122,21 @@ describe('Vite configuration', () => {
     assert.strictEqual(config.build.cssMinify, undefined);
   });
 
+  it('transforms CSS with PostCSS where Lightning CSS has no bindings', t => {
+    t.mock.property(process, 'arch', 'riscv64');
+
+    const config = createViteConfig({
+      sources: new Map(),
+      input: {},
+      server: false,
+      outDir: output,
+      config: getConfig('html'),
+    });
+
+    assert.strictEqual(config.css.transformer, 'postcss');
+    assert.strictEqual(config.build.cssMinify, false);
+  });
+
   it('keeps the server library self-contained', () => {
     const vite = {
       ssr: {
@@ -176,9 +190,9 @@ describe('Vite page compilation', () => {
     assert.doesNotMatch(code, /jsx-runtime/);
   });
 
-  it('builds an importable library module from a virtual entry', async context => {
+  it('builds an importable library module from a virtual entry', async t => {
     const outDir = await mkdtemp(join(tmpdir(), 'doc-kit-vite-library-test-'));
-    context.after(() => rm(outDir, { recursive: true, force: true }));
+    t.after(() => rm(outDir, { recursive: true, force: true }));
 
     const url = await buildServer({
       entry:

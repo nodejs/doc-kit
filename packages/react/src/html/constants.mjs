@@ -1,7 +1,4 @@
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-export const ROOT = dirname(fileURLToPath(import.meta.url));
+import { resolve } from 'node:path';
 
 /**
  * @typedef {Object} JSXImportConfig
@@ -20,15 +17,15 @@ export const JSX_IMPORTS = {
   },
   CodeBox: {
     name: 'CodeBox',
-    source: resolve(ROOT, './ui/components/CodeBox'),
+    source: '#theme/CodeBox',
   },
   CodeTabs: {
     name: 'CodeTabs',
-    source: resolve(ROOT, './ui/components/CodeTabs'),
+    source: '#theme/CodeTabs',
   },
   DocumentationIndex: {
     name: 'DocumentationIndex',
-    source: resolve(ROOT, './ui/components/DocumentationIndex'),
+    source: resolve(import.meta.dirname, './ui/components/DocumentationIndex'),
   },
   MDXTooltip: {
     name: 'MDXTooltip',
@@ -76,12 +73,28 @@ export const JSX_IMPORTS = {
 };
 
 /**
+ * The interactive components of the default layout, by island name. The client
+ * only has those that the theme in use renders.
+ */
+export const THEME_ISLANDS = {
+  Banner: resolve(import.meta.dirname, './ui/components/Banner'),
+  ThemeToggle: resolve(import.meta.dirname, './ui/components/ThemeToggle'),
+  SearchBox: resolve(import.meta.dirname, './ui/components/SearchBox'),
+  SideBar: '#theme/Sidebar',
+};
+
+/**
  * The bindings a page program imports from the component library for its JSX,
  * and which the bundler's `compile` must target (classic runtime): every
  * `<tag>` becomes a `_jsx(...)` call, every `<>` a `_Fragment`.
  */
 export const JSX_PRAGMA = '_jsx';
 export const JSX_PRAGMA_FRAG = '_Fragment';
+
+/**
+ * Matches the target of a generator that writes a page's JSON.
+ */
+export const JSON_TARGET = /(^|\/)json(-all)?$/;
 
 /**
  * Fonts to preload, by the name of their source file. The bundler hashes them

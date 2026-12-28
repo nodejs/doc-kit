@@ -1,5 +1,3 @@
-'use strict';
-
 import { styleText } from 'node:util';
 
 import { levelTags, levelToColorMap } from '#logger/constants.mjs';

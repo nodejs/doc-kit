@@ -36,13 +36,5 @@
     "packages/core/src/generators/metadata/maps/mdn.json",
     "packages/core/src/generators/json/generated/",
     "docs/specification.md"
-  ],
-  "overrides": [
-    {
-      "files": ["www/pages/**/*.md"],
-      "options": {
-        "proseWrap": "always"
-      }
-    }
   ]
 }

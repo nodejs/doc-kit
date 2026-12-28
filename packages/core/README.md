@@ -109,8 +109,8 @@ options such as `project`, `repository` or a generator's own section go in the
 configuration file. It also stores the configuration generators read with
 `getConfig()`, so a process runs one configuration at a time.
 
-Without an `output`, the JSON generators write nothing and only return their
-results.
+With `output` set to `null` (it defaults to `out`), the JSON generators write
+nothing and only return their results.
 
 ## Writing a generator
 

@@ -109,7 +109,4 @@ const { hits } = await search(db, { term: 'meow' });
 ```
 
 Each hit's `document` has the fields above; resolve its `href` against your
-site's root. A generator of your own that names
-`'@doc-kit/generator-react/orama-db'` in its `dependsOn` receives the same
-saved database (see
-[Creating generators](https://doc-kit.nodejs.org/creating-generators)).
+site's root.

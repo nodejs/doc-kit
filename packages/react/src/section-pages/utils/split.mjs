@@ -1,5 +1,3 @@
-'use strict';
-
 import { CHUNKABLE_TYPES, SELF_CONTAINED_TYPES } from '../constants.mjs';
 
 /**

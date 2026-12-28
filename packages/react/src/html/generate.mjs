@@ -1,18 +1,19 @@
-'use strict';
-
 import { rmSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
+import { DISABLED_SECTION } from '@doc-kit/core/incremental/constants.mjs';
+import { hashDirectory } from '@doc-kit/core/incremental/hash.mjs';
 import logger from '@doc-kit/core/logger/index.mjs';
+import { createChannel } from '@doc-kit/core/utils/channel.mjs';
 import getConfig from '@doc-kit/core/utils/configuration/index.mjs';
 
-import { createChannel } from '../jsx-ast/utils/channel.mjs';
 import { resolveBundler } from './bundlers/index.mjs';
 import { copyStaticAssets } from './utils/copying.mjs';
 import createProgramBuilder, { moduleFileName } from './utils/generate.mjs';
+import { pageFileName } from './utils/processing.mjs';
 import { createPageWriter } from './utils/render.mjs';
 
 const htmlLogger = logger.child('html');
@@ -25,10 +26,10 @@ const htmlLogger = logger.child('html');
  * page's head. The site is then built in pieces that are each as small as they
  * can be:
  *
- * 1. Each page's program is compiled (JSX to a plain module) and written to a
- * temporary directory as it arrives, so no page is held longer than that.
- * 2. Once the manifest arrives, the component library is bundled once, for the
+ * 1. Once the manifest arrives, the component library is bundled once, for the
  * server, and the client assets once; every page loads the same ones.
+ * 2. Each page that has to be rendered is compiled (JSX to a plain module) and
+ * written to a temporary directory.
  * 3. A composed page (with `parts`, which come before it) imports their
  * compiled programs, so nothing is built twice.
  * 4. The worker pool imports, renders, templates, minifies and writes the
@@ -36,10 +37,14 @@ const htmlLogger = logger.child('html');
  *
  * @type {import('./types').Generator['generate']}
  */
-export async function generate(input, worker) {
+export async function generate(
+  input,
+  worker,
+  { incremental = DISABLED_SECTION } = {}
+) {
   const config = getConfig('html');
 
-  const template = await readFile(config.templatePath, 'utf-8');
+  const template = await readFile(config.templatePath, 'utf8');
 
   // The built library and the compiled page programs live here until every
   // page is written; the directory is removed afterwards
@@ -54,7 +59,13 @@ export async function generate(input, worker) {
   process.once('exit', removeOnExit);
 
   try {
-    const building = buildSite(input, { worker, outDir, config, template });
+    const building = buildSite(input, {
+      worker,
+      outDir,
+      config,
+      template,
+      incremental,
+    });
 
     input = undefined;
 
@@ -69,9 +80,9 @@ export async function generate(input, worker) {
 }
 
 /**
- * Compiles each page's program into `outDir` as it arrives, bundles the
- * component library and the client assets once the manifest arrives, and has
- * the worker pool render the pages as they are compiled.
+ * Bundles the component library and the client assets once the manifest
+ * arrives, then compiles the pages into `outDir` and has the worker pool
+ * render them.
  *
  * @param {Parameters<import('./types').Generator['generate']>[0]} input
  * @param {object} options
@@ -79,19 +90,20 @@ export async function generate(input, worker) {
  * @param {string} options.outDir - Where the library and the programs are written
  * @param {import('./types').ResolvedWebConfiguration} options.config
  * @param {string} options.template - The page template
+ * @param {import('@doc-kit/core/incremental/types').IncrementalSection} options.incremental
  * @returns {Promise<void>}
  */
 const buildSite = async (input, options) => {
   // Not destructured in the parameters, so that clearing `input` below lets
   // go of it
-  const { worker, outDir, config, template } = options;
+  const { worker, outDir, config, template, incremental } = options;
 
   // Loaded here rather than with the generator, so the threads rendering
   // pages, which load this module too, never load what only this needs
   const { createVirtualImports } = await import('./utils/config.mjs');
 
   const bundler = await resolveBundler(config.bundler);
-  const { buildLibraryProgram, buildPageProgram, clientProgram } =
+  const { buildLibraryProgram, buildPageProgram, buildClientProgram } =
     createProgramBuilder();
 
   const modulesDir = join(outDir, 'pages');
@@ -99,26 +111,62 @@ const buildSite = async (input, options) => {
 
   // Pages are compiled before the library is built, so they import it from
   // this module, which re-exports it once it is
-  const libraryURL = pathToFileURL(join(outDir, 'page-library.mjs')).href;
+  const libraryModule = 'page-library.mjs';
+
+  // Adapters expect an empty directory, and `outDir` holds the pages
+  const libraryDir = join(outDir, 'library');
 
   /**
-   * Compiles a page's program to disk and describes it for the workers.
+   * A hash of each page, by `api`. A composed page's covers its parts', which
+   * come before it.
+   *
+   * @type {Map<string, string>}
+   */
+  const sources = new Map();
+
+  // The pages not compiled yet, by `api`
+  const uncompiled = new Map();
+
+  /**
+   * Compiles a page's program to disk after its parts', unless it already was.
+   *
+   * @param {string} api
+   */
+  const compile = async api => {
+    const page = uncompiled.get(api);
+
+    if (!page) {
+      return;
+    }
+
+    uncompiled.delete(api);
+
+    for (const part of page.parts ?? []) {
+      await compile(part);
+    }
+
+    const program = buildPageProgram(page, `../${libraryModule}`);
+    const code = await bundler.compile(program, `${api}.jsx`);
+
+    await writeFile(join(modulesDir, moduleFileName(api)), code);
+  };
+
+  /**
+   * Describes a page for the workers.
    *
    * @param {import('./types').Page} page
-   * @returns {Promise<import('./types').PageTask>}
+   * @returns {import('./types').PageTask}
    */
-  const compile = async page => {
-    const file = join(modulesDir, moduleFileName(page.data.api));
+  const describe = page => {
+    const { data, headings, readingTime, parts = [] } = page;
+    const file = join(modulesDir, moduleFileName(data.api));
 
-    await writeFile(
-      file,
-      await bundler.compile(
-        buildPageProgram(page, libraryURL),
-        `${page.data.api}.jsx`
-      )
+    uncompiled.set(data.api, page);
+
+    sources.set(
+      data.api,
+      incremental.digest(page, ...parts.map(api => sources.get(api)))
     );
-
-    const { data, headings, readingTime } = page;
 
     return {
       moduleURL: pathToFileURL(file).href,
@@ -135,8 +183,6 @@ const buildSite = async (input, options) => {
    * @returns {Promise<import('./types').ClientAssets>}
    */
   const bundle = async heads => {
-    // Adapters expect an empty directory, and `outDir` holds the pages
-    const libraryDir = join(outDir, 'library');
     await mkdir(libraryDir);
 
     const builtLibraryURL = await bundler.buildServer({
@@ -147,14 +193,16 @@ const buildSite = async (input, options) => {
     });
 
     await writeFile(
-      fileURLToPath(libraryURL),
+      join(outDir, libraryModule),
       `export * from ${JSON.stringify(builtLibraryURL)};\n`
     );
 
     htmlLogger.debug('Built the component library');
 
+    const { islands } = await import(builtLibraryURL);
+
     const assets = await bundler.buildClient({
-      entry: clientProgram,
+      entry: buildClientProgram(islands),
       virtualImports: createVirtualImports(heads, config.virtualImports, false),
       config,
     });
@@ -167,6 +215,29 @@ const buildSite = async (input, options) => {
   // The compiled pages, rendered once the bundles are built
   const rendering = createChannel();
 
+  /**
+   * @param {AsyncIterable<Array<import('./types').PageTask>>} batches
+   * @yields {Array<import('./types').PageTask>} Each batch's pages to render
+   */
+  async function* stalePages(batches) {
+    for await (const tasks of batches) {
+      const stale = incremental.partition(tasks, {
+        /** @param {import('./types').PageTask} task */
+        key: task => sources.get(task.data.api),
+        /** @param {import('./types').PageTask} task */
+        files: task => pageFileName(task.data),
+      });
+
+      if (stale.length > 0) {
+        for (const { data } of stale) {
+          await compile(data.api);
+        }
+
+        yield stale;
+      }
+    }
+  }
+
   let writing;
 
   /**
@@ -175,9 +246,22 @@ const buildSite = async (input, options) => {
    * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} heads - Every page's metadata
    */
   const startWriting = heads => {
-    writing = bundle(heads).then(assets =>
-      createPageWriter(worker)(rendering, { template, assets })
-    );
+    writing = bundle(heads).then(async assets => {
+      // The library covers the components, their dependencies and the list of
+      // pages
+      await incremental.salt(async () => [
+        await hashDirectory(libraryDir),
+        assets,
+        template,
+      ]);
+
+      incremental.record('client', ...(assets.emitted ?? []));
+
+      return createPageWriter(worker)(stalePages(rendering), {
+        template,
+        assets,
+      });
+    });
 
     // Awaited once every page is compiled
     writing.catch(() => {});
@@ -192,8 +276,8 @@ const buildSite = async (input, options) => {
   let manifest;
 
   /**
-   * Compiles each page as it arrives, and hands it over to be rendered. Its
-   * own function, so nothing holds the pages' code once it returns.
+   * Hands each page over to be rendered as it arrives. Its own function, so
+   * nothing holds the pages once it returns.
    *
    * @param {typeof input} pages
    */
@@ -212,7 +296,7 @@ const buildSite = async (input, options) => {
           continue;
         }
 
-        const task = await compile(item);
+        const task = describe(item);
 
         compiled.push(task);
         tasks.push(task);
@@ -238,7 +322,7 @@ const buildSite = async (input, options) => {
       manifest = undefined;
     }
 
-    htmlLogger.debug(`Compiled ${compiled.length} page programs`);
+    htmlLogger.debug(`Received ${compiled.length} pages`);
   } catch (error) {
     // Pages still waiting for a worker aren't written
     rendering.clear();

@@ -19,6 +19,7 @@ describe('serve', () => {
     await writeFile(join(root, 'index.html'), '<h1>Home</h1>');
     await writeFile(join(root, '404.html'), '<h1>Lost</h1>');
     await writeFile(join(root, 'assets', 'style.css'), 'body {}');
+    await writeFile(join(root, 'assets', 'index.html'), '<h1>Assets</h1>');
 
     server = await serve(root, { port: 0 });
     base = `http://localhost:${server.address().port}`;
@@ -58,8 +59,21 @@ describe('serve', () => {
     assert.equal(await response.text(), '<h1>Lost</h1>');
   });
 
+  it('redirects a directory to its URL with a trailing slash', async () => {
+    const response = await fetch(`${base}/assets?a=1`, { redirect: 'manual' });
+
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get('location'), '/assets/?a=1');
+
+    const followed = await fetch(`${base}/assets`);
+
+    assert.equal(followed.status, 200);
+    assert.equal(new URL(followed.url).pathname, '/assets/');
+    assert.equal(await followed.text(), '<h1>Assets</h1>');
+  });
+
   it('falls back to 404.html for directories without index.html', async () => {
-    const response = await fetch(`${base}/empty`);
+    const response = await fetch(`${base}/empty/`);
 
     assert.equal(response.status, 404);
     assert.equal(await response.text(), '<h1>Lost</h1>');
@@ -70,6 +84,6 @@ describe('serve', () => {
     // decoding them turns the path into one that escapes the root
     const response = await fetch(`${base}/a%2F..%2F..%2Fsecret.txt`);
 
-    assert.equal(response.status, 403);
+    assert.equal(response.status, 404);
   });
 });

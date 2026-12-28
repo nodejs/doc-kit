@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual } from 'node:assert';
+import { deepStrictEqual, strictEqual } from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -56,7 +56,6 @@ describe('createWorkerPool', () => {
         const [levelInWorker] = await pool.run({
           generatorSpecifier: reporterSpecifier,
           input: [null],
-          itemIndices: [0],
           extra: {},
           configuration: {},
         });
@@ -75,7 +74,6 @@ describe('createWorkerPool', () => {
       const [levelInWorker] = await pool.run({
         generatorSpecifier: reporterSpecifier,
         input: [null],
-        itemIndices: [0],
         extra: {},
         configuration: {},
       });
@@ -93,7 +91,6 @@ describe('createWorkerPool', () => {
       const [plugins] = await pool.run({
         generatorSpecifier: pluginsReporterSpecifier,
         input: [null],
-        itemIndices: [0],
         extra: {},
         configuration: {
           'markdown-plugins-reporter': {

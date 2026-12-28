@@ -5,7 +5,7 @@ import GitHubIcon from '@node-core/ui-components/Icons/Social/GitHub';
 import { repository, showSearchBox, navigation } from '#theme/config';
 import Logo from '#theme/Logo';
 
-import SearchBox from './SearchBox';
+import SearchBox from './SearchBox/index.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 
 /**

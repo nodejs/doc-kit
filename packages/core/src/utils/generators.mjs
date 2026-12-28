@@ -1,11 +1,9 @@
-'use strict';
-
 import { transformNodeToString } from './unist.mjs';
 
 /**
  * Retrieves the description of a given API doc entry. It first checks whether
  * the entry has a llm_description property. If not, it extracts the first
- * paragraph from the entry's content.
+ * paragraph from the entry's content, if it has any.
  *
  * @param {import('../generators/metadata/types').MetadataEntry} entry
  * @returns {string}
@@ -15,7 +13,7 @@ export const getEntryDescription = entry => {
     return entry.llm_description.trim();
   }
 
-  const descriptionNode = entry.content.children.find(
+  const descriptionNode = entry.content?.children.find(
     child => child.type === 'paragraph'
   );
 
@@ -36,9 +34,7 @@ export const getEntryDescription = entry => {
  *
  * @param {Array<import('../generators/metadata/types').MetadataEntry>} nodes The API metadata Nodes to be grouped
  */
-export const groupNodesByModule = nodes => {
-  return Map.groupBy(nodes, node => node.api);
-};
+export const groupNodesByModule = nodes => Map.groupBy(nodes, node => node.api);
 
 /**
  * Gives a value as the single chunk of an async generator.
@@ -71,5 +67,10 @@ export const getVersionFromSemVer = version =>
  * @param {Object} target - The object to assign properties to.
  * @param {Object} source - The source object
  */
-export const leftHandAssign = (target, source) =>
-  Object.keys(source).forEach(k => k in target || (target[k] = source[k]));
+export const leftHandAssign = (target, source) => {
+  for (const [key, value] of Object.entries(source)) {
+    if (!(key in target)) {
+      target[key] = value;
+    }
+  }
+};

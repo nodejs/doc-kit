@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import {
-  default as getConfig,
+import getConfig, {
   setConfig,
 } from '@doc-kit/core/utils/configuration/index.mjs';
 
@@ -102,7 +101,7 @@ describe('resolvePageRoot', () => {
     assert.strictEqual(result, '/');
   });
 
-  it('uses the configured base URL for synthetic pages with absolute URLs', async () => {
+  it('uses the configured base URL for synthetic pages with absolute URLs', () => {
     getConfig('html').useAbsoluteURLs = true;
     getConfig('html').baseURL = 'https://example.com/docs';
 
@@ -235,6 +234,16 @@ describe('buildHead', () => {
     );
     // `integrity: null` is dropped entirely.
     assert.match(result, /<link rel="icon" href="https:\/\/c\.example" \/>/);
+  });
+
+  it('escapes attribute values', () => {
+    const result = buildHead({
+      meta: [{ name: 'description', content: 'The "best" & more' }],
+      links: [],
+      html: [],
+    });
+
+    assert.match(result, /content="The &quot;best&quot; &amp; more"/);
   });
 
   it('appends raw HTML strings verbatim', () => {

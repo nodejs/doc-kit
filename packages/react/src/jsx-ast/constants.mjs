@@ -192,7 +192,7 @@ export const AST_NODE_TYPES = {
   },
 };
 
-// These positions are explicity before anything else
+// These positions are explicitly before anything else
 export const OVERRIDDEN_POSITIONS = [
   'index', // https://github.com/nodejs/node/blob/main/doc/api/index.md
   'synopsis', // https://github.com/nodejs/node/blob/main/doc/api/synopsis.md

@@ -58,6 +58,25 @@ const configurable = name => ({
 });
 
 describe('loadMarkdownPlugins', () => {
+  it('loads the configured parser, with its options, in place of its own', async () => {
+    const generator = {
+      name: 'parses',
+      markdown: { parser: plugin, remarkPlugins: ['parser', '...'] },
+    };
+
+    await loadMarkdownPlugins(generator);
+
+    assert.deepStrictEqual(getMarkdownPlugins('parses').remarkPlugins, [
+      [pluginFunction],
+    ]);
+
+    await loadMarkdownPlugins(generator, { parser: [other, { a: 1 }] });
+
+    assert.deepStrictEqual(getMarkdownPlugins('parses').remarkPlugins, [
+      [otherFunction, { a: 1 }],
+    ]);
+  });
+
   it('loads plugins as `processor.use()` takes them', async () => {
     await loadMarkdownPlugins(configurable('formats'), {
       remarkPlugins: [plugin, [other, { a: 1 }]],

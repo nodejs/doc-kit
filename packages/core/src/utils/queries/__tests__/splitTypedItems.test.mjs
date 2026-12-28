@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { u } from 'unist-builder';
 
-import { splitTypedItems } from '../index.mjs';
+import { splitTypedItems } from '../utils.mjs';
 
 const item = children => u('listItem', [u('paragraph', children)]);
 const typed = item([

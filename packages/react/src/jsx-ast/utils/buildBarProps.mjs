@@ -1,5 +1,3 @@
-'use strict';
-
 import { visit } from 'unist-util-visit';
 
 import { TOC_MAX_HEADING_DEPTH } from '../constants.mjs';
@@ -14,14 +12,13 @@ const FUNCTION_HEADING_TYPES = new Set(['method', 'ctor', 'classMethod']);
  *
  * @param {Array<import('@doc-kit/core/generators/metadata/types').MetadataEntry>} entries - API documentation entries
  */
-export const extractTextContent = entries => {
-  return entries.reduce((acc, entry) => {
+export const extractTextContent = entries =>
+  entries.reduce((acc, entry) => {
     visit(entry.content, ['text', 'code'], node => {
       acc += node.value || '';
     });
     return acc;
   }, '');
-};
 
 /**
  * Determines if an entry should be included in the Table of Contents.
@@ -58,11 +55,11 @@ export const headingLabel = data => {
 
   return (
     data.text
+      // Remove any prefixes (i.e. 'Class:'), except deprecation codes
+      // (i.e. 'DEP0001:') which are part of the label, as are colons in code
+      .replace(/^(?!DEP\d+:)[^:`]+:/, '')
       // Remove any containing code blocks
       .replace(/`/g, '')
-      // Remove any prefixes (i.e. 'Class:'), except deprecation codes
-      // (i.e. 'DEP0001:') which are part of the label
-      .replace(/^(?!DEP\d+:)[^:]+:/, '')
       // Trim the remaining whitespace
       .trim()
   );
@@ -73,12 +70,12 @@ export const headingLabel = data => {
  * @param {import('@doc-kit/core/generators/metadata/types').MetadataEntry} entry
  */
 const extractHeading = entry => {
-  const data = entry.heading.data;
+  const { depth, data } = entry.heading;
 
   return {
-    depth: entry.heading.depth,
+    depth,
     value: headingLabel(data),
-    stability: parseInt(entry.stability?.data.index ?? 2),
+    stability: parseInt(entry.stability?.data.index ?? 2, 10),
     slug: data.slug,
     data: { id: data.slug, type: data.type },
   };

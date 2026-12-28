@@ -1,0 +1,37 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "ignore": ["docs/showcase/**", "**/__tests__/fixtures/**"],
+  // Only their types are used, in JSDoc
+  "ignoreDependencies": [
+    "estree-jsx",
+    "hast",
+    "mdast-util-(from|to)-(hast|markdown)",
+  ],
+  "ignoreExportsUsedInFile": { "type": true },
+  // Resolved when a site is bundled
+  "ignoreUnresolved": ["#theme/.+"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.mjs", "e2e/*.{js,mjs}"],
+    },
+    "packages/core": {
+      // Loaded with `require`, so TypeScript does not load its types
+      "ignoreDependencies": ["satteri"],
+    },
+    "packages/node": {
+      "ignoreDependencies": ["acorn"],
+    },
+    "packages/react": {
+      "entry": ["src/jsx-ast/plugins/*.mjs"],
+      // Used by name in generators and stylesheets, and `react` is `preact`
+      "ignoreDependencies": [
+        "@fontsource.+",
+        "(recma|rehype|remark)-.+",
+        "react",
+      ],
+    },
+    "www": {
+      "entry": ["doc-kit.config.mjs", "theme/**/*.{jsx,mjs}"],
+    },
+  },
+}

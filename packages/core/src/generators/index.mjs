@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * Maps the shorthand names accepted by the CLI and configuration files
  * (e.g. `--target html`) to the import specifiers they resolve to.

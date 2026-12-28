@@ -36,7 +36,9 @@ const react = dirname(
   )
 );
 
-const html = (await readFile(join(import.meta.dirname, 'og.html'), 'utf-8'))
+const template = await readFile(join(import.meta.dirname, 'og.html'), 'utf8');
+
+const html = template
   .replace(
     '%INTER%',
     await font(

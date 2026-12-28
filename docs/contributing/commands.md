@@ -7,9 +7,8 @@ instead: `doc-kit generate --target` already runs custom generators.
 
 The CLI is built on [Commander](https://github.com/tj/commander.js). Each
 command is a module in `packages/cli/bin/commands/` whose default export is a
-Commander `Command`. `packages/cli/bin/cli.mjs` adds every command listed in
-`packages/cli/bin/commands/index.mjs` to the program. The commands that exist
-today are documented on the [CLI](../cli.md) page.
+Commander `Command`, which `packages/cli/bin/cli.mjs` adds to the program.
+The commands that exist today are documented on the [CLI](../cli.md) page.
 
 ## Create the command
 
@@ -39,15 +38,16 @@ before any command runs.
 
 ## Register it
 
-Import the command in `packages/cli/bin/commands/index.mjs` and add it to the
-exported array:
+Import the command in `packages/cli/bin/cli.mjs` and add it to the program:
 
-```js displayName="packages/cli/bin/commands/index.mjs"
-import generate from './generate.mjs';
-import myCommand from './my-command.mjs';
-import preview from './preview.mjs';
+```js displayName="packages/cli/bin/cli.mjs"
+import myCommand from './commands/my-command.mjs';
 
-export default [generate, preview, myCommand];
+const program = new Command()
+  // ...
+  .addCommand(generate)
+  .addCommand(preview)
+  .addCommand(myCommand);
 ```
 
 Nothing else needs to change. Commander builds the help text from the
@@ -98,11 +98,11 @@ either side of the command name (`doc-kit --log-level debug my-command` or
 - **Try it** from the repository root with
   `node --run run -- my-command --help`, which runs
   `node packages/cli/bin/cli.mjs`.
-- **Keep the command thin.** `@doc-kit/cli` publishes only `bin/` (see
-  `files` in `packages/cli/package.json`), and `node --run test` only picks up
-  tests under `packages/*/src/` and `scripts/`, never `bin/`. Put logic worth
-  testing in `@doc-kit/core`, with its tests in a `__tests__` directory next
-  to it.
+- **Keep the command thin.** `node --run test` only picks up tests under
+  `packages/*/src/` and `scripts/`, never `bin/`. Put logic worth testing in
+  `packages/cli/src/`, as `preview` does with its server (`src/serve.mjs`), or
+  in `@doc-kit/core` when other packages need it too, with its tests in a
+  `__tests__` directory next to it.
 - **Document it** with a section on the [CLI page](../cli.md) (`docs/cli.md`),
   using the same option-list format as the existing commands; with a
   `### <command>` section in the root `README.md`, showing the example

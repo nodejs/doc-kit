@@ -1,5 +1,3 @@
-'use strict';
-
 import { toString } from 'mdast-util-to-string';
 
 import { transformNodeToHeading } from '#generators/metadata/utils/transformers.mjs';

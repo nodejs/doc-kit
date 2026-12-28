@@ -15,12 +15,12 @@ describe('generateFileList', () => {
     const result = generateFileList(codeBlocks);
     const testFile = result.find(file => file.name === 'test.js');
 
-    assert(testFile.content.includes("'use strict';"));
+    assert.ok(testFile.content.includes("'use strict';"));
     // The generated file runs inside nodejs/node's `test/addons` tree, where
     // the helper is only reachable via this relative path.
-    assert(testFile.content.includes("require('../../common')"));
-    assert(testFile.content.includes('`./build/${common.buildType}/addon`'));
-    assert(!testFile.content.includes("'./build/Release/addon'"));
+    assert.ok(testFile.content.includes("require('../../common')"));
+    assert.ok(testFile.content.includes('`./build/${common.buildType}/addon`'));
+    assert.ok(!testFile.content.includes("'./build/Release/addon'"));
   });
 
   it('should preserve original code indentation in test.js', () => {
@@ -31,7 +31,7 @@ describe('generateFileList', () => {
     ]);
     const testFile = result.find(file => file.name === 'test.js');
 
-    assert(testFile.content.includes('  if (true) {\n    return 42;\n  }'));
+    assert.ok(testFile.content.includes('  if (true) {\n    return 42;\n  }'));
   });
 
   it('should preserve other files unchanged', () => {
@@ -51,10 +51,10 @@ describe('generateFileList', () => {
     const result = generateFileList(codeBlocks);
     const bindingFile = result.find(file => file.name === 'binding.gyp');
 
-    assert(bindingFile);
+    assert.ok(bindingFile);
     const config = JSON.parse(bindingFile.content);
     assert.equal(config.targets[0].target_name, 'addon');
-    assert(config.targets[0].sources.includes('addon.cc'));
+    assert.ok(config.targets[0].sources.includes('addon.cc'));
   });
 
   it('should handle empty input', () => {

@@ -1,7 +1,7 @@
 {
   "name": "@doc-kit/cli",
   "type": "module",
-  "version": "1.1.3",
+  "version": "1.2.0",
   "description": "The doc-kit command-line interface: runs @doc-kit/core generators from the terminal",
   "repository": {
     "type": "git",
@@ -9,9 +9,8 @@
     "directory": "packages/cli"
   },
   "license": "MIT",
-  "scripts": {
-    "run": "node bin/cli.mjs",
-    "watch": "node --watch bin/cli.mjs"
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
   },
   "bin": {
     "doc-kit": "./bin/cli.mjs"
@@ -19,12 +18,15 @@
   "files": [
     "bin",
     "src",
+    "!src/**/*.test.mjs",
+    "!src/**/__tests__",
     "CHANGELOG.md",
     "LICENSE",
     "README.md"
   ],
   "dependencies": {
     "@doc-kit/core": "workspace:*",
-    "commander": "^15.1.0"
+    "commander": "^15.1.0",
+    "serve-static": "^2.2.1"
   }
 }

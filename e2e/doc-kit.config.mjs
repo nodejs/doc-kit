@@ -6,6 +6,9 @@ export default {
     // spec intercepts (no real request is made).
     remoteConfigUrl: 'https://nodejs.org/site.json',
 
+    // A link to a file that is not a page, for the navigation spec
+    showJSONLink: true,
+
     // An island hydrating on its first click, for the press replay spec
     imports: {
       '#theme/Footer': join(

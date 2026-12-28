@@ -1,5 +1,3 @@
-'use strict';
-
 import { u as createTree } from 'unist-builder';
 import { visit } from 'unist-util-visit';
 
@@ -23,18 +21,6 @@ export const blocksToMarkdown = (nodes, mdx = false) => {
 
   return processor.stringify(createTree('root', nodes)).trim();
 };
-
-/**
- * Serialises phrasing (inline) nodes back to Markdown.
- *
- * @param {Array<import('mdast').PhrasingContent>} nodes
- * @param {boolean} [mdx] Whether the nodes come from an MDX document
- * @returns {string}
- */
-export const inlineToMarkdown = (nodes, mdx) =>
-  nodes.length === 0
-    ? ''
-    : blocksToMarkdown([createTree('paragraph', nodes)], mdx);
 
 /**
  * Collects the fenced code blocks of a body

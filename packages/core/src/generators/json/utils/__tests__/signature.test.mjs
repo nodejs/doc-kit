@@ -25,9 +25,9 @@ const type = (value, links = []) =>
 const strong = value => u('strong', [text(value)]);
 const item = (children, ...blocks) =>
   u('listItem', [u('paragraph', children), ...blocks]);
-const heading = (textValue, name = textValue, type) => ({
+const heading = (textValue, name = textValue, headingType) => ({
   depth: 3,
-  data: { text: textValue, name, type },
+  data: { text: textValue, name, type: headingType },
 });
 
 describe('buildSignature', () => {
@@ -213,10 +213,10 @@ describe('buildEventParameters', () => {
     ];
 
     assert.deepEqual(
-      buildEventParameters(items).map(({ name, type, description }) => [
-        name,
-        type.text,
-        description,
+      buildEventParameters(items).map(parameter => [
+        parameter.name,
+        parameter.type.text,
+        parameter.description,
       ]),
       [
         ['code', 'number', 'The exit code.'],

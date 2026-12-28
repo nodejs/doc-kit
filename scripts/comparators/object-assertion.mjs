@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -27,8 +27,8 @@ const getFileDiff = async file => {
   const basePath = join(BASE, file);
   const headPath = join(HEAD, file);
 
-  const baseContent = JSON.parse(await readFile(basePath, 'utf-8'));
-  const headContent = JSON.parse(await readFile(headPath, 'utf-8'));
+  const baseContent = JSON.parse(await readFile(basePath, 'utf8'));
+  const headContent = JSON.parse(await readFile(headPath, 'utf8'));
 
   try {
     assert.deepStrictEqual(headContent, baseContent);

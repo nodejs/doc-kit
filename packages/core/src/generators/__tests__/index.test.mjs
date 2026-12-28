@@ -30,49 +30,49 @@ const loadedGenerators = await Promise.all(
 
 describe('All Generators', () => {
   it('should expose public generators as a subset of all generators', () => {
-    Object.entries(publicGenerators).forEach(([name, specifier]) => {
+    for (const [name, specifier] of Object.entries(publicGenerators)) {
       assert.equal(allGenerators[name], specifier);
-    });
+    }
   });
 
   it('should resolve shorthand names to their specifiers', () => {
-    Object.entries(allGenerators).forEach(([name, specifier]) => {
+    for (const [name, specifier] of Object.entries(allGenerators)) {
       assert.equal(resolveGeneratorSpecifier(name), specifier);
       // Resolution must be idempotent for already-resolved specifiers
       assert.equal(resolveGeneratorSpecifier(specifier), specifier);
-    });
+    }
   });
 
   it('should have shorthand names matching their name property', () => {
-    loadedGenerators.forEach(([name, , generator]) => {
+    for (const [name, , generator] of loadedGenerators) {
       assert.equal(
         name,
         generator.name,
         `Alias "${name}" does not match its name property "${generator.name}"`
       );
-    });
+    }
   });
 
   it('should have valid dependsOn references', () => {
-    loadedGenerators.forEach(([name, , generator]) => {
+    for (const [name, , generator] of loadedGenerators) {
       if (generator.dependsOn) {
         assert.ok(
           validDependencies.includes(generator.dependsOn),
           `Generator "${name}" depends on "${generator.dependsOn}" which is not a valid generator specifier`
         );
       }
-    });
+    }
   });
 
   it('should have valid dependent references', () => {
-    loadedGenerators.forEach(([name, , generator]) => {
+    for (const [name, , generator] of loadedGenerators) {
       for (const dependent of enforceArray(generator.dependent ?? [])) {
         assert.ok(
           validDependencies.includes(dependent),
           `Generator "${name}" declares dependent "${dependent}" which is not a valid generator specifier`
         );
       }
-    });
+    }
   });
 
   it('should resolve deprecated aliases to loadable generators', async () => {

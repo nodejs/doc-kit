@@ -1,5 +1,3 @@
-'use strict';
-
 // What code in an unknown language is highlighted as
 export const FALLBACK_LANGUAGE = 'text';
 

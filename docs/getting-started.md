@@ -61,8 +61,8 @@ lists every other option.
 npx @doc-kit/cli generate
 ```
 
-The site is written to `out/`: one page per Markdown file, plus `all.html`
-with every page on one. Its pages load their scripts as modules and hydrate in
+The site is written to `out/`: one page per Markdown file, a `404.html`, and
+the search index. Its pages load their scripts as modules and hydrate in
 the browser, so serve them over HTTP rather than opening the files from disk:
 
 ```bash

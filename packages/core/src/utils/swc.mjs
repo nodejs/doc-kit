@@ -1,5 +1,3 @@
-'use strict';
-
 // TODO(@avivkeller): Once oxc-parser supports WASM, or the
 // bindings we need, remove this in favor of it. It's much
 // faster.
@@ -16,7 +14,10 @@ export const walk = (node, visitors) => {
   }
 
   if (Array.isArray(node)) {
-    node.forEach(child => walk(child, visitors));
+    for (const child of node) {
+      walk(child, visitors);
+    }
+
     return;
   }
 

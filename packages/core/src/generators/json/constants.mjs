@@ -1,5 +1,3 @@
-'use strict';
-
 // See the `version` in schema.json. These values should be in sync.
 export const SCHEMA_VERSION = '1.0.1';
 

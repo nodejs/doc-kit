@@ -3,7 +3,7 @@ import Badge from '@node-core/ui-components/Common/Badge';
 import MetaBar from '@node-core/ui-components/Containers/MetaBar';
 import GitHubIcon from '@node-core/ui-components/Icons/Social/GitHub';
 
-import { editURL, chunks } from '#theme/config';
+import { editURL, chunks, showJSONLink, showMarkdownLink } from '#theme/config';
 
 import { relativeOrAbsolute } from '../../utils/relativeOrAbsolute.mjs';
 import { STABILITY_KINDS, STABILITY_LABELS } from '../constants.mjs';
@@ -60,9 +60,9 @@ export default ({ metadata, headings = [], readingTime }) => {
       : `${metadata.basename}${extension}`;
 
   const viewAs = [
-    ['JSON', toModuleFile('.json')],
-    ['MD', toModuleFile('.md')],
-  ];
+    showJSONLink && ['JSON', toModuleFile('.json')],
+    showMarkdownLink && ['MD', toModuleFile('.md')],
+  ].filter(Boolean);
 
   return (
     <MetaBar
@@ -81,7 +81,7 @@ export default ({ metadata, headings = [], readingTime }) => {
             {chunks[modulePath]?.label ?? metadata.chunk.api}
           </a>
         ),
-        'View As': !metadata.synthetic && (
+        'View As': !metadata.synthetic && viewAs.length > 0 && (
           <ol>
             {viewAs.map(([viewTitle, path]) => {
               const Icon = iconMap[viewTitle];

@@ -1,6 +1,4 @@
-'use strict';
-
-import { GITHUB_BLOB_URL } from '@doc-kit/core/utils/configuration/templates.mjs';
+import { GITHUB_BLOB_URL } from '@doc-kit/core/utils/configuration/constants.mjs';
 
 import { generate } from './generate.mjs';
 

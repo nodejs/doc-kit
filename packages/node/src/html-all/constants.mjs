@@ -1,5 +1,3 @@
-'use strict';
-
 // The metadata of `all.html`
 export const ALL_PAGE_HEAD = {
   api: 'all',

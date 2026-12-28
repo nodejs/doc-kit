@@ -1,7 +1,9 @@
-'use strict';
-
 import { getEntryDescription } from '#utils/generators.mjs';
-import { splitTypedItems, UNIST } from '#utils/queries/index.mjs';
+import {
+  isHeading,
+  isStronglyTypedList,
+  splitTypedItems,
+} from '#utils/queries/utils.mjs';
 import { extractListItem } from '#utils/signature/extractListItem.mjs';
 
 import { KINDS_WITH_TYPED_LIST } from '../constants.mjs';
@@ -25,8 +27,7 @@ const isStabilityIndex = node =>
  */
 export const entryBody = entry =>
   entry.content.children.filter(
-    node =>
-      !UNIST.isHeading(node) && !(entry.stability && isStabilityIndex(node))
+    node => !isHeading(node) && !(entry.stability && isStabilityIndex(node))
   );
 
 /**
@@ -39,7 +40,7 @@ export const entryBody = entry =>
  */
 export const takeTypedItems = (body, kind) => {
   const index = KINDS_WITH_TYPED_LIST.has(kind)
-    ? body.findIndex(UNIST.isStronglyTypedList)
+    ? body.findIndex(isStronglyTypedList)
     : -1;
 
   if (index === -1) {

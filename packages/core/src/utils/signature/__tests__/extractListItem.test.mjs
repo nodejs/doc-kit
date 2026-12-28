@@ -103,6 +103,17 @@ describe('extractListItem', () => {
     assert.deepEqual(result.blocks, [note]);
   });
 
+  it('keeps a bullet of prose in the nested list a bullet', () => {
+    const typed = item([code('a'), text(' '), type('string')]);
+    const prose = item([text('...: Any other option is passed on.')]);
+    const result = extractListItem(
+      item([code('options')], u('list', [typed, prose]))
+    );
+
+    assert.deepEqual(result.items, [typed]);
+    assert.deepEqual(result.blocks, [u('list', [prose])]);
+  });
+
   it('leaves the source nodes untouched', () => {
     const paragraph = u('paragraph', [
       code('a'),

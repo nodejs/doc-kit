@@ -12,6 +12,7 @@ import {
 } from '#generators/loader.mjs';
 import logger from '#logger/index.mjs';
 import { parseChangelog, parseIndex } from '#parsers/markdown.mjs';
+import { DEFAULT_MAX_THREADS } from '#threading/constants.mjs';
 import { enforceArray } from '#utils/array.mjs';
 import { leftHandAssign } from '#utils/generators.mjs';
 import { resolveSpecifier } from '#utils/loaders.mjs';
@@ -22,7 +23,6 @@ import {
 import { resolveMarkdown } from '#utils/markdown/plugins.mjs';
 import { deepMerge } from '#utils/misc.mjs';
 
-import { DEFAULT_MAX_THREADS } from '../../threading/constants.mjs';
 import { DEFAULT_CHUNK_SIZE, DEFAULT_OUTPUT_DIRECTORY } from './constants.mjs';
 
 const configExplorer = cosmiconfig('doc-kit');
@@ -35,27 +35,25 @@ const configExplorer = cosmiconfig('doc-kit');
  */
 const detectProject = () => {
   try {
-    return JSON.parse(readFileSync('package.json', 'utf-8')).name;
+    return JSON.parse(readFileSync('package.json', 'utf8')).name;
   } catch {
     return undefined;
   }
 };
 
 /**
- * Get's the default configuration for the loaded generators
+ * Gets the default configuration for the loaded generators
  *
  * @param {Map<string, GeneratorMetadata>} generators - Loaded generators
  * @param {Partial<import('./types').Configuration>} config - The user configuration
  */
 export const getDefaultConfig = (generators, config) =>
   [...generators.values()].reduce(
-    (acc, generator) => {
-      acc[generator.name] =
-        'defaultConfiguration' in generator
-          ? typeof generator.defaultConfiguration === 'function'
-            ? generator.defaultConfiguration(config)
-            : generator.defaultConfiguration
-          : {};
+    (acc, { name, defaultConfiguration = {} }) => {
+      acc[name] =
+        typeof defaultConfiguration === 'function'
+          ? defaultConfiguration(config)
+          : defaultConfiguration;
 
       return acc;
     },
@@ -82,6 +80,7 @@ export const getDefaultConfig = (generators, config) =>
           ? 1
           : Math.min(availableParallelism(), DEFAULT_MAX_THREADS),
       chunkSize: DEFAULT_CHUNK_SIZE,
+      experimentalIncremental: false,
     })
   );
 
@@ -178,6 +177,10 @@ const configureMarkdown = (generator, markdown = {}, global) => {
     }
   }
 
+  if (pipeline.parser) {
+    configured.parser = markdown.parser ?? global.markdown.parser;
+  }
+
   return generator.markdown && configured;
 };
 
@@ -195,6 +198,12 @@ const transformConfig = async value => {
     value.version = coerce(value.version, { includePrerelease: true });
   }
 
+  for (const patterns of ['input', 'ignore']) {
+    if (value[patterns]) {
+      value[patterns] = enforceArray(value[patterns]);
+    }
+  }
+
   // Only parse if it's not already parsed
   if (value.changelog && !Array.isArray(value.changelog)) {
     value.changelog = await parseChangelog(value.changelog);
@@ -209,8 +218,25 @@ const transformConfig = async value => {
 };
 
 /**
+ * Reads a whole number, which the command line gives as text, raised to 1
+ * when lower
+ *
+ * @param {'threads' | 'chunkSize'} name - The option
+ * @param {number | string} value - Its configured value
+ */
+const toCount = (name, value) => {
+  const count = Number(value);
+
+  if (!Number.isInteger(count)) {
+    throw new Error(`\`${name}\` must be a whole number, got "${value}"`);
+  }
+
+  return Math.max(count, 1);
+};
+
+/**
  * Converts CLI options into a config
- * @param {import('../../../bin/commands/generate.mjs').CLIOptions} options
+ * @param {import('./types').CLIOptions} options
  * @returns {import('./types').Configuration}
  */
 export const createConfigFromCLIOptions = options => ({
@@ -230,6 +256,7 @@ export const createConfigFromCLIOptions = options => ({
   target: options.target,
   threads: options.threads,
   chunkSize: options.chunkSize,
+  experimentalIncremental: options.experimentalIncremental,
 });
 
 /**
@@ -255,7 +282,7 @@ export const assertRunnableOptions = config => {
  * Processes and validates configuration values including version coercion, changelog parsing,
  * and constraint enforcement for threads and chunk size.
  *
- * @param {import('../../../bin/commands/generate.mjs').CLIOptions} options - User-provided configuration options
+ * @param {import('./types').CLIOptions} options - User-provided configuration options
  * @returns {Promise<import('./types').Configuration>} The configuration
  */
 export const createRunConfiguration = async options => {
@@ -277,8 +304,8 @@ export const createRunConfiguration = async options => {
   );
 
   // These need to be coerced
-  merged.threads = Math.max(merged.threads, 1);
-  merged.chunkSize = Math.max(merged.chunkSize, 1);
+  merged.threads = toCount('threads', merged.threads);
+  merged.chunkSize = toCount('chunkSize', merged.chunkSize);
 
   if (process.arch === 'riscv64' && merged.threads > 1) {
     logger.warn(
@@ -320,7 +347,7 @@ let config;
 
 /**
  * Configuration setter
- * @param {import('./types').Configuration | import('../../../bin/commands/generate.mjs').CLIOptions} options
+ * @param {import('./types').Configuration | import('./types').CLIOptions} options
  * @returns {Promise<import('./types').Configuration>}
  */
 export const setConfig = async options =>

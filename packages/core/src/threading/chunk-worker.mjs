@@ -16,13 +16,7 @@ if (workerData?.logLevel !== undefined) {
  * @param {ParallelTaskOptions} opts - Task options from Piscina
  * @returns {Promise<unknown>} The processed result
  */
-export default async ({
-  generatorSpecifier,
-  input,
-  itemIndices,
-  extra,
-  configuration,
-}) => {
+export default async ({ generatorSpecifier, input, extra, configuration }) => {
   await setConfig(configuration);
 
   const generator = await loadGenerator(generatorSpecifier);
@@ -30,5 +24,5 @@ export default async ({
   // Plugins can't be sent to workers, which import the pipeline themselves
   await loadMarkdownPlugins(generator, configuration[generator.name]?.markdown);
 
-  return generator.processChunk(input, itemIndices, extra);
+  return generator.processChunk(input, extra);
 };

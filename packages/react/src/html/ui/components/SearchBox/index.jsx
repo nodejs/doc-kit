@@ -48,7 +48,11 @@ const followSearchHit = event => {
  * A search hit link that dismisses the modal when followed.
  * @param {Object} props - Anchor props, as passed by `SearchHit`.
  */
-const SearchHitLink = props => <a {...props} onClick={followSearchHit} />;
+const SearchHitLink = ({ href, children, ...props }) => (
+  <a {...props} href={href} onClick={followSearchHit}>
+    {children}
+  </a>
+);
 
 const SearchBox = ({ pathname }) => {
   const client = useOrama(pathname);
