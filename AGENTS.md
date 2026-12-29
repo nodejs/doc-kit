@@ -128,14 +128,6 @@ When `json/schema.json` changes, bump its `version` and `$id`,
   `type(scope): summary`. The scope is a package directory (`core`, `react`,
   `node`, `cli`, `typedoc`), left out when a change spans several. A breaking
   change takes `!`, as in `fix(core)!: …`.
-- End the message of every commit you wrote or helped write with an
-  `Assisted-by` trailer naming your model, and no `Co-authored-by` for
-  yourself:
-
-  ```
-  Assisted-by: <Model name and version> <vendor's no-reply address>
-  ```
-
 - A change to what a published package does needs a changeset. Write
   `.changeset/<kebab-name>.md` directly rather than running the interactive
   `node --run changeset`:
