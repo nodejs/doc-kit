@@ -114,7 +114,7 @@ The [documentation site](https://doc-kit.nodejs.org) is built with doc-kit from 
 
 - Thanks to all contributors and collaborators.
 - Thanks to [Cloudflare](https://cloudflare.com) for hosting the documentation site.
-- Thanks to [CodSpeed](https://codspeed.io/) for benchmarking pull requests.
+- Thanks to [CodSpeed](https://codspeed.io/?utm_source=oss-sponsorship&utm_medium=nodejs) for benchmarking pull requests.
 - Thanks to [Codecov](https://codecov.io/) for coverage reports.
 
 [code of conduct]: https://github.com/nodejs/admin/blob/main/CODE_OF_CONDUCT.md
