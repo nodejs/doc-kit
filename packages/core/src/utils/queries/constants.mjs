@@ -17,5 +17,5 @@ export const QUERIES = {
   // Runs of whitespace, to collapse into one space
   whitespace: /\s+/g,
   // ReGeX for determining a typed list's non-property names
-  typedListStarters: /^(Returns|Extends|Type):?\s*/,
+  typedListStarters: /^(Returns|Extends|Type)(?::\s*|\s+|$)/,
 };
