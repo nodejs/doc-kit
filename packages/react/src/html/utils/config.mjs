@@ -129,7 +129,7 @@ export function buildDocumentationIndex(input) {
     .map(entry => ({
       api: entry.api,
       path: entry.path,
-      name: renderAsHTML(parseInline(entry.heading.data.name, true)),
+      name: entry.heading.data.name,
       index: entry.stability?.data.index,
       description: renderAsHTML(parseInline(getEntryDescription(entry), true)),
     }));

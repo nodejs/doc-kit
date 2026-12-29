@@ -238,28 +238,6 @@ describe('buildDocumentationIndex', () => {
     ]);
   });
 
-  it('renders names to HTML, without the links entries cannot nest', () => {
-    const input = [
-      {
-        api: 'module',
-        path: '/module',
-        heading: {
-          depth: 1,
-          data: {
-            name: 'Modules: `node:module` API, see [module](/module)',
-          },
-        },
-        stability: { data: { index: '2' } },
-        llm_description: 'The `node:module` module.',
-        content: { type: 'root', children: [] },
-      },
-    ];
-
-    const [{ name }] = buildDocumentationIndex(input);
-
-    assert.equal(name, 'Modules: <code>node:module</code> API, see module');
-  });
-
   it('renders descriptions to HTML, without the links entries cannot nest', () => {
     const input = [
       {
