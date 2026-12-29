@@ -244,6 +244,31 @@ describe('web generate', () => {
     assert.doesNotMatch(introHTML, /View As/);
   });
 
+  it('renders inline markdown in <DocumentationIndex /> titles', async t => {
+    const { output } = await createTestConfiguration(t);
+
+    const mod = createEntry('module', 'Modules: `node:module` API');
+
+    await generate([
+      await buildContent([mod], mod),
+      {
+        data: createEntry('index', 'Index'),
+        headings: [],
+        content: await compilePage(
+          parseDocument('<DocumentationIndex />', { mdx: true })
+        ),
+      },
+    ]);
+
+    const indexHTML = await readFile(join(output, 'index.html'), 'utf8');
+    const [overview] = indexHTML.match(
+      /<nav[^>]*aria-label="Documentation index"[^>]*>[\s\S]*?<\/nav>/
+    );
+
+    assert.match(overview, /Modules: <code>node:module<\/code> API/);
+    assert.doesNotMatch(overview, /`node:module`/);
+  });
+
   it('links to JSON by default when the build writes it', async t => {
     for (const [target, linked] of [
       ['json', true],
