@@ -134,6 +134,32 @@ describe('resolveTypeAnnotations', () => {
     assert.deepEqual(warnings, []);
   });
 
+  it('links Unicode identifiers and types following a Unicode literal', () => {
+    const typeMap = { Résultat: 'result.html', Buffer: 'buffer.html' };
+
+    assert.deepEqual(linksIn("Résultat | '🚀' | Buffer", typeMap), [
+      ['Résultat', 'result.html'],
+      ['Buffer', 'buffer.html'],
+    ]);
+  });
+
+  it('keeps link offsets local to the annotation after a multibyte value', () => {
+    const nodes = ["'東京'", 'Buffer[]'].map(value => ({
+      type: 'typeAnnotation',
+      value,
+    }));
+
+    resolveTypeAnnotations(
+      { type: 'root', children: nodes },
+      { Buffer: 'buffer.html' },
+      'test.md'
+    );
+
+    assert.deepEqual(nodes[1].data.links, [
+      { start: 0, end: 6, text: 'Buffer', href: 'buffer.html' },
+    ]);
+  });
+
   it('resolves every annotation in a nested tree', () => {
     const STRING_URL =
       'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures#string_type';
