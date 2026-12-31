@@ -1,1 +1,10 @@
 * @nodejs/doc-kit
+CODEOWNERS @nodejs/web-admins
+.github @nodejs/web-infra
+.husky @nodejs/web-infra
+.cursor @nodejs/web-infra
+.nvmrc @nodejs/web-infra
+codecov.yml @nodejs/web-infra
+socket.yml @nodejs/web-infra
+knip.jsonc @nodejs/web-infra
+pnpm-workspace.yml @nodejs/web-infra
