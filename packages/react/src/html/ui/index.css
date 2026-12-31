@@ -83,6 +83,12 @@ is-land[data-island-name='SideBar'] {
   > aside {
     flex: 1 0 auto;
   }
+
+  /* ui-components clips item labels with `overflow: hidden`, so long API
+     names without natural break points get cut off; break them anywhere */
+  li > a > div > span {
+    word-break: break-all;
+  }
 }
 
 main {
