@@ -11,4 +11,22 @@ on:
 
 jobs:
   anti-slop:
-    uses: webpack/.github/.github/workflows/pr-quality.yml@a03552c758d8c244b3cfc2985aff7020469e0473
+    runs-on: ubuntu-slim
+    steps:
+      - uses: peakoss/anti-slop@85daca1880e9e1af197fc06ea03349daf08f4202 # v0.2.1
+        env:
+          IS_NEW: >-
+            ${{ contains(fromJSON('["FIRST_TIMER","FIRST_TIME_CONTRIBUTOR","NONE"]'),
+            github.event.pull_request.author_association) }}
+        with:
+          max-failures: ${{ env.IS_NEW == 'true' && 2 || 3 }}
+          global-merge-ratio-exclude-own: ${{ env.IS_NEW == 'true' }}
+          max-daily-forks: ${{ env.IS_NEW == 'true' && 4 || 7 }}
+          require-pr-template: true
+          require-conventional-title: true
+          require-conventional-commits: true
+          failure-pr-message: |
+            👋 Hi there! This PR was automatically flagged and closed by our quality checks.
+
+            If you believe this was a mistake, please review our contributing guidelines
+            and leave a comment explaining **why this is a mistake**.
