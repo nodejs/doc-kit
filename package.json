@@ -46,19 +46,19 @@
     "@types/unist": "^3.0.3",
     "c8": "~12.0.0",
     "eslint-node-test": "1.0.1",
-    "eslint-plugin-jsdoc": "65.9.1",
-    "eslint-plugin-react-x": "5.30.9",
+    "eslint-plugin-jsdoc": "65.10.1",
+    "eslint-plugin-react-x": "5.30.10",
     "husky": "9.1.7",
     "json-schema-to-typescript": "^16.0.0",
-    "knip": "6.57.0",
+    "knip": "6.58.0",
     "lint-staged": "17.7.1",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
-    "oxlint-plugin-eslint": "1.98.0",
+    "oxlint-plugin-eslint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
     "serve": "14.2.8",
-    "tinybench": "6.2.5",
+    "tinybench": "6.2.6",
     "typescript": "^6.0.3",
-    "wrangler": "4.176.1"
+    "wrangler": "4.177.0"
   }
 }
