@@ -420,10 +420,10 @@ importers:
         version: 13.2.2
       preact:
         specifier: ^11.3.0
-        version: 11.3.0(preact-render-to-string@6.8.4)
+        version: 11.3.0(preact-render-to-string@6.8.2)
       preact-render-to-string:
-        specifier: 6.8.4
-        version: 6.8.4(preact@11.3.0)
+        specifier: 6.8.2
+        version: 6.8.2(preact@11.3.0)
       satteri:
         specifier: ~0.12.0
         version: 0.12.0(@bruits/satteri-wasm32-wasip1@0.12.0)
@@ -476,7 +476,7 @@ importers:
         version: 1.66.1
       preact:
         specifier: ^11.3.0
-        version: 11.3.0(preact-render-to-string@6.8.4)
+        version: 11.3.0(preact-render-to-string@6.8.2)
 
 packages:
 
@@ -3813,8 +3813,8 @@ packages:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
 
-  preact-render-to-string@6.8.4:
-    resolution: {integrity: sha512-OsrJuD6MuGhgmrwdqjPU4iJaCLcgLLz9XUBVZmrjzqTgdLZ1dzlCOue+i2L4Tv9gSSw9rhTff5Zgu5lTfP4iZA==}
+  preact-render-to-string@6.8.2:
+    resolution: {integrity: sha512-Hdx7cKD3AMYgt795TdddBpUbuGEFoL/VeA6s7VrBt9Gjt0r6rCy5wMp5xkDjQ9cbKj62frHsEx1x8yV6EjoOpg==}
     peerDependencies:
       preact: '>=10 || >= 11.0.0-0'
 
@@ -7788,13 +7788,13 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.3.0
 
-  preact-render-to-string@6.8.4(preact@11.3.0):
+  preact-render-to-string@6.8.2(preact@11.3.0):
     dependencies:
-      preact: 11.3.0(preact-render-to-string@6.8.4)
+      preact: 11.3.0(preact-render-to-string@6.8.2)
 
-  preact@11.3.0(preact-render-to-string@6.8.4):
+  preact@11.3.0(preact-render-to-string@6.8.2):
     optionalDependencies:
-      preact-render-to-string: 6.8.4(preact@11.3.0)
+      preact-render-to-string: 6.8.2(preact@11.3.0)
 
   prelude-ls@1.2.1: {}
 
