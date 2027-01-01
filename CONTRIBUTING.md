@@ -375,11 +375,13 @@ only see what is in `out/`.
 
 ## Benchmarks
 
-Generation speed and memory are measured with [CodSpeed](https://codspeed.io)
+Generation speed ([walltime](https://codspeed.io/docs/instruments/walltime)) and
+memory are measured with [CodSpeed](https://codspeed.io)
 (`bench/generate.bench.mjs`), on one thread. Each target in
-`bench/doc-kit.config.mjs` builds the [showcase](docs/showcase/index.md), which is also on the website. A
-pull request measures only the targets its changes can affect
-(`bench/affected.mjs`), and CodSpeed reports the others from the base's run.
+`bench/doc-kit.config.mjs` builds the [showcase](docs/showcase/index.md), which is also on the website.
+
+Pull requests and commits on `main` measure only the targets their changes can
+affect (`bench/affected.mjs`), and CodSpeed reports the others from the baseline.
 
 ```bash
 node --run bench
