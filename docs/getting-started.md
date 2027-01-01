@@ -55,7 +55,20 @@ export default {
 over the file. The [configuration reference](./configuration.md)
 lists every other option.
 
-## Build and preview
+## Write
+
+```bash
+npx @doc-kit/cli dev
+```
+
+Open <http://localhost:3000/kittens.html>: the page updates as you edit your
+docs, styles and components. See [`doc-kit dev`](./cli.md#doc-kit-dev) for its
+options.
+
+> [!TIP]
+> Add a `docs/index.md` and it becomes the site's home page, `index.html`.
+
+## Build
 
 ```bash
 npx @doc-kit/cli generate
@@ -66,16 +79,8 @@ the search index. Its pages load their scripts as modules and hydrate in
 the browser, so serve them over HTTP rather than opening the files from disk:
 
 ```bash
-npx @doc-kit/cli preview
+npx serve out
 ```
-
-Then open <http://localhost:3000/kittens.html>. `preview` serves what
-`generate` built; pass it any `generate` option, such as
-`--config-file doc-kit.config.mjs`, and it builds first. Any other static
-server works too, such as `npx serve out`.
-
-> [!TIP]
-> Add a `docs/index.md` and it becomes the site's home page, `index.html`.
 
 ## Make it yours
 

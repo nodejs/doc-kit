@@ -14,7 +14,7 @@ npx @doc-kit/cli generate -t html -t orama-db -i "docs/**/*.md" -o out
 
 `orama-db` adds the [search index](https://doc-kit.nodejs.org/generators/orama-db)
 for the search box. The pages load their scripts as modules, so serve `out/`
-over HTTP (`npx @doc-kit/cli preview`) rather than opening it from disk.
+over HTTP (`npx serve out`) rather than opening it from disk.
 [Publishing your docs](https://doc-kit.nodejs.org/publishing) covers hosting.
 
 | Path                      | Contents                                                                                                                    |
@@ -588,6 +588,9 @@ the worker threads.
   - `virtualImports` {Object} In-memory modules to make available, by module
     ID, `#theme/config` included.
   - `config` {Object} The resolved `html` configuration.
+
+[`doc-kit dev`](../cli.md#doc-kit-dev) uses the same two methods, with a temporary
+`config.output`, and calls them again when a file changes.
 
 Both builds must compile the components' JSX for Preact, handle CSS imports and
 CSS modules, resolve the `config.imports` aliases, and serve the

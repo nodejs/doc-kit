@@ -10,7 +10,12 @@ import { useAbsoluteURLs, baseURL } from '#theme/config';
  * @param {string} from - Current page path (e.g., '/api/fs')
  * @returns {string}
  */
-export const relativeOrAbsolute = (to, from) =>
-  useAbsoluteURLs
-    ? new URL(`.${to}`, baseURL.replace(/\/?$/, '/')).href
-    : relative(to, from);
+export const relativeOrAbsolute = (to, from) => {
+  if (useAbsoluteURLs) {
+    return new URL(`.${to}`, baseURL.replace(/\/?$/, '/')).href;
+  }
+
+  // Hosts serve `404.html` at any missing URL, so its links start at the root,
+  // as its assets do
+  return from === '/404' && to.startsWith('/') ? to : relative(to, from);
+};

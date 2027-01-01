@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { after, before, describe, it } from 'node:test';
 
 const CLI = join(import.meta.dirname, '../../bin/cli.mjs');
@@ -42,41 +43,43 @@ describe('doc-kit', () => {
     assert.match(output, /Both a `target` and an `input` must be provided/);
   });
 
-  it('reports a missing directory to preview', async () => {
-    const { code, stdout, stderr } = await run('preview');
-    const output = stdout + stderr;
-
-    assert.equal(code, 1);
-    assert.match(output, /Nothing to serve/);
-  });
-
-  it('reports a missing --output directory to preview, rather than building', async () => {
-    const { code, stdout, stderr } = await run('preview', '-o', 'missing');
-    const output = stdout + stderr;
-
-    assert.equal(code, 1);
-    assert.match(output, /Nothing to serve: `missing` does not exist/);
-  });
-
   it('rejects an invalid --port', async () => {
-    const { code, stdout, stderr } = await run('preview', '--port', 'abc');
+    const { code, stdout, stderr } = await run('dev', '--port', 'abc');
 
     assert.equal(code, 1);
-    assert.match(stdout + stderr, /Invalid port/);
+    assert.match(stdout + stderr, /argument 'abc' is invalid/);
+  });
+
+  it('fails when `dev` has no target it can serve', async () => {
+    const { code, stdout, stderr } = await run(
+      'dev',
+      '-t',
+      'json',
+      '-i',
+      '*.md'
+    );
+
+    assert.equal(code, 1);
+    assert.match(stdout + stderr, /needs a target it can serve/);
   });
 
   // Windows has no signals to handle
   const skip = process.platform === 'win32';
 
   it('exits, rather than being killed, on Ctrl+C', { skip }, async () => {
-    // What `preview` serves by default
-    await mkdir(join(cwd, 'out'));
+    await writeFile(join(cwd, 'index.md'), '# Title');
 
-    const child = spawn(process.execPath, [CLI, 'preview', '--port', '0'], {
-      cwd,
-    });
+    const child = spawn(
+      process.execPath,
+      [CLI, 'dev', '-t', 'html', '-i', '*.md', '--port', '0'],
+      { cwd }
+    );
 
-    await once(child.stdout, 'data');
+    for await (const line of createInterface({ input: child.stdout })) {
+      if (line.includes('Serving at')) {
+        break;
+      }
+    }
 
     child.kill('SIGINT');
 

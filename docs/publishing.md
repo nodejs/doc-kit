@@ -51,19 +51,16 @@ other global options.
 ## Check it locally
 
 ```bash
-npx @doc-kit/cli preview
+npx serve out
 ```
 
-`preview` serves the output directory on <http://localhost:3000>; see
-[`doc-kit preview`](./cli.md#doc-kit-preview) for its options.
+This serves the output directory on <http://localhost:3000>. Any other static
+file server works too.
 
 Always open the pages over HTTP, never straight from disk. The pages load
 their scripts as JavaScript modules, request their stylesheet with CORS, and
 fetch the search index. Browsers block all three for `file://` pages, which
 then show up unstyled and inert.
-
-The preview server is for checking a build. It doesn't compress responses or
-set cache headers, so leave those to your host.
 
 ## Ship what the pages link to
 
@@ -135,7 +132,8 @@ Pages reach each other and their assets through relative URLs, so a site
 works under any path, such as a GitHub Pages project site at
 `https://<owner>.github.io/<repo>/`. Two pages load their assets from the root
 of the domain instead: `404.html`, which hosts serve at any missing URL, and
-`all.html`. Turn on `useAbsoluteURLs`, and they load them from `baseURL`:
+`all.html`. The links on `404.html` start there, too.
+Turn on `useAbsoluteURLs`, and they use `baseURL` instead:
 
 ```js displayName="doc-kit.config.mjs"
 export default {

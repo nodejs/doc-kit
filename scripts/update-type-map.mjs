@@ -17,4 +17,4 @@ const map = {
   ...creatingMapping(compat.javascript.builtins),
 };
 
-writeFile(MDN_TYPE_MAP, JSON.stringify(map, null, 2));
+await writeFile(MDN_TYPE_MAP, JSON.stringify(map, null, 2));

@@ -184,7 +184,7 @@ These sit at the top level, next to `target` and `global`:
   **Default:** `10`.
 - `discardResults` {boolean} Keep none of the requested generators' results,
   so each can be let go as soon as it's produced. `doc-kit generate` and
-  `doc-kit preview` set it. **Default:** `false`.
+  `doc-kit dev` set it. **Default:** `false`.
 - `experimentalIncremental` {boolean} Reuse the previous build's output,
   rebuilding only what changed and removing the files whose sources are gone.
   The state is stored in `<output>/.doc-kit/`, which shouldn't be deployed.

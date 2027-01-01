@@ -29,31 +29,17 @@ A run needs at least a target and an input, from flags or a
 [configuration file](#configuration). Run `npx @doc-kit/cli generate --help`,
 or see the [CLI reference](https://doc-kit.nodejs.org/cli), for every option.
 
-## Preview the output
+## Work on your docs
 
-To verify the output locally, `preview` serves it over HTTP. Passing any
-`generate` option besides `-o, --output` builds first; otherwise the output
-directory (`./out` by default) is served as it is, without reading your
-configuration file.
+`dev` serves the site from memory, and updates the browser as you edit your
+Markdown, components and styles:
 
 ```bash
-npx @doc-kit/cli preview --host localhost --port 3000
+npx @doc-kit/cli dev -t html -i "path/to/docs/**/*.md"
 ```
 
-If your build wrote somewhere other than `./out`, name that directory with
-`-o`, or pass your configuration file to build and serve what it describes:
-
-```bash
-npx @doc-kit/cli preview -o dist
-npx @doc-kit/cli preview --config-file doc-kit.config.mjs
-```
-
-It builds once and doesn't watch for changes, so run it again after editing.
-
-> [!WARNING]
-> The preview server is not meant to be a secure server. Use it for local
-> testing only, and don't expose it to a network. To put your docs online, see
-> [Publishing your docs](https://doc-kit.nodejs.org/publishing).
+It is for local use only: don't expose it to a network. To check a build and put
+it online, see [Publishing your docs](https://doc-kit.nodejs.org/publishing).
 
 ## Configuration
 

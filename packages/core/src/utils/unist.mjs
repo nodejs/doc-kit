@@ -2,7 +2,7 @@
  * Escapes HTML entities ("<" and ">") in a string
  * @param {string} string The string
  */
-const escapeHTMLEntities = string =>
+export const escapeHTMLEntities = string =>
   string.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
