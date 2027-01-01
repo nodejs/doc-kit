@@ -51,14 +51,33 @@ const parseAliases = values => {
   // span begins at the first token, which is the start of our source
   const spanOffset = program.span.start;
 
+  // SWC spans count UTF-8 bytes. Both the alias prefixes and String.slice
+  // count UTF-16 code units. Only non-ASCII batches need a conversion table.
+  const bytes = Buffer.byteLength(source);
+  let offsets;
+
+  if (bytes !== source.length) {
+    offsets = new Uint32Array(bytes + 1);
+    let byteOffset = 0;
+    let stringOffset = 0;
+
+    for (const char of source) {
+      byteOffset += Buffer.byteLength(char);
+      stringOffset += char.length;
+      offsets[byteOffset] = stringOffset;
+    }
+  }
+
   const identifiersPerAlias = values.map(() => []);
 
   /**
    *
    */
   const record = node => {
-    const start = node.span.start - spanOffset;
-    const end = node.span.end - spanOffset;
+    const startByte = node.span.start - spanOffset;
+    const endByte = node.span.end - spanOffset;
+    const start = offsets?.[startByte] ?? startByte;
+    const end = offsets?.[endByte] ?? endByte;
 
     const index = Math.max(
       0,
