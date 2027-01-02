@@ -3,6 +3,7 @@ import Badge from '@node-core/ui-components/Common/Badge';
 import { documentationIndex } from '#theme/config';
 
 import { relativeOrAbsolute } from '../../utils/relativeOrAbsolute.mjs';
+import { renderLabel } from '../../utils/renderLabel.jsx';
 import { STABILITY_KINDS, STABILITY_LABELS } from '../constants.mjs';
 import styles from './index.module.css';
 
@@ -27,7 +28,7 @@ const IndexEntry = ({ path, name, index, description }) => {
   return (
     <a className={styles.entry} href={`${relativeOrAbsolute(path, '/')}.html`}>
       <span className={styles.title}>
-        <span className={styles.name}>{name}</span>
+        <span className={styles.name}>{renderLabel(name)}</span>
 
         {index !== undefined && (
           <Badge

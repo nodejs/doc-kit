@@ -244,6 +244,40 @@ describe('web generate', () => {
     assert.doesNotMatch(introHTML, /View As/);
   });
 
+  it('renders inline code in <DocumentationIndex /> titles', async t => {
+    const { output } = await createTestConfiguration(t);
+
+    const mod = createEntry('module', 'Modules: `node:module` API');
+    const guide = Object.assign(
+      createEntry('getting-started', '1. Getting started'),
+      { llm_description: 'Guide body.' }
+    );
+
+    await generate([
+      await buildContent([mod], mod),
+      await buildContent([guide], guide),
+      {
+        data: createEntry('index', 'Index'),
+        headings: [],
+        content: await compilePage(
+          parseDocument('<DocumentationIndex />', { mdx: true })
+        ),
+      },
+    ]);
+
+    const indexHTML = await readFile(join(output, 'index.html'), 'utf8');
+    const [overview] = indexHTML.match(
+      /<nav[^>]*aria-label="Documentation index"[^>]*>[\s\S]*?<\/nav>/
+    );
+
+    assert.match(
+      overview,
+      /<span>Modules: <\/span><code>node:module<\/code><span> API<\/span>/
+    );
+    assert.doesNotMatch(overview, /`node:module`/);
+    assert.match(overview, />1\. Getting started<\/span>/);
+  });
+
   it('links to JSON by default when the build writes it', async t => {
     for (const [target, linked] of [
       ['json', true],
