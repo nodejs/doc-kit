@@ -6,6 +6,7 @@ import { u } from 'unist-builder';
 import { setConfig } from '#utils/configuration/index.mjs';
 
 import { buildEntry, entryBody, takeTypedItems } from '../entry.mjs';
+import { buildSignature } from '../signature.mjs';
 
 await setConfig({ target: ['json'] });
 
@@ -35,6 +36,36 @@ describe('takeTypedItems', () => {
       { ...list, children: [list.children[2]] },
       paragraph('After.'),
     ]);
+  });
+
+  it('keeps a TypeScript note after a return value without a colon', () => {
+    const returns = item([text('Returns '), type('boolean')]);
+    const note = item([text('TypeScript callers should check the path.')]);
+
+    assert.deepEqual(takeTypedItems([typedList(returns, note)], 'method'), {
+      body: [typedList(note)],
+      items: [returns],
+    });
+  });
+
+  it('keeps a ReturnsValue note from replacing the declared return', () => {
+    const heading = { data: { text: '`isReady()`' } };
+    const returns = item([
+      text('Returns: '),
+      type('boolean'),
+      text(' Whether the file is ready.'),
+    ]);
+    const note = item([text('ReturnsValue is a caller-defined alias.')]);
+    const { body, items } = takeTypedItems(
+      [typedList(returns, note)],
+      'method'
+    );
+
+    assert.deepEqual(buildSignature(heading, items).returns, {
+      type: { text: 'boolean', links: [] },
+      description: 'Whether the file is ready.',
+    });
+    assert.deepEqual(body, [typedList(note)]);
   });
 
   it('removes a fully typed list from the body', () => {
